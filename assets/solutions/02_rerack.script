@@ -96,7 +96,7 @@ walk_to 19
 as otto
 expect otto pips 0
 walk_to 14                 # coffee: battery full
-expect otto pips 3
+expect otto pips 1
 walk_to 21
 tap 3                      # Clippy
 press U

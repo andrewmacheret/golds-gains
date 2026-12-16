@@ -4,7 +4,7 @@ use whey_sim::body::{self, FIRST_ENTITY, Support};
 use whey_sim::fixed::*;
 use whey_sim::heroes::{ANDEAD, FELYNA, OTTO, URUK};
 use whey_sim::tiles::Tile;
-use whey_sim::world::{Charge, Ev};
+use whey_sim::world::{Charge, Ev, PIP_MAX};
 use whey_sim::*;
 
 const N: Buttons = Buttons::NONE;
@@ -336,7 +336,7 @@ fn hold_until(w: &mut World, hero: usize, b: Buttons, max: u32, done: impl Fn(&W
 }
 
 #[test]
-fn an_empty_resource_fizzles_until_a_pickup_refills_it() {
+fn a_spent_unit_comes_back_from_the_same_snack() {
     let mut w = room_with(&FLAT.replace("F     O", "F   s O"), "Exit(at: 'e'), Snack(at: 's')", "start: (felyna: 0)");
     idle(&mut w, 20);
     assert_eq!(w.heroes[FELYNA].pips, 0);
@@ -344,28 +344,52 @@ fn an_empty_resource_fizzles_until_a_pickup_refills_it() {
     assert!(saw(&w, |e| matches!(e, Ev::Fizzle)), "no fizzle");
     assert!(!saw(&w, |e| matches!(e, Ev::Flame)), "flamed on empty");
     idle(&mut w, 30);
-    hold_until(&mut w, FELYNA, Buttons::RIGHT, 120, |w| w.heroes[FELYNA].pips == 3);
-    idle(&mut w, 30);
-    tap(&mut w, FELYNA, Buttons::A1);
-    assert_eq!(w.heroes[FELYNA].pips, 2, "a spell costs one pip");
+    let snack = (FIRST_ENTITY..w.bodies.len())
+        .find(|&j| matches!(w.bodies[j].kind, Kind::Item(body::ItemKind::Snack)))
+        .unwrap();
+    for round in 0..3 {
+        hold_until(&mut w, FELYNA, Buttons::RIGHT, 120, |w| w.heroes[FELYNA].pips == PIP_MAX);
+        assert!(w.bodies[snack].alive, "round {round}: the beans are still there");
+        hold_until(&mut w, FELYNA, Buttons::LEFT, 120, |w| !w.bodies[FELYNA].overlaps(&w.bodies[snack]));
+        idle(&mut w, 30);
+        tap(&mut w, FELYNA, Buttons::A1);
+        assert_eq!(w.heroes[FELYNA].pips, 0, "round {round}: a spell spends the unit");
+        idle(&mut w, 30);
+    }
+    assert_eq!(PIP_MAX, 1, "every hero holds one unit");
 }
 
 #[test]
-fn outlets_charge_otto_once() {
-    let mut w = room_with(&FLAT.replace("O     ", "O   o "), "Exit(at: 'e'), Outlet(at: 'o')", "start: (otto: 0)");
+fn outlets_and_coffee_recharge_otto_every_time() {
+    let mut w = room_with(
+        &FLAT.replace("O     ", "O   o ").replace("U     A", "U  k  A"),
+        "Exit(at: 'e'), Outlet(at: 'o'), Coffee(at: 'k')",
+        "start: (otto: 0)",
+    );
     idle(&mut w, 20);
-    hold_until(&mut w, OTTO, Buttons::RIGHT, 120, |w| w.heroes[OTTO].pips == 3);
-    idle(&mut w, 10);
-    tap(&mut w, OTTO, Buttons::A3);
-    assert!(w.bodies[body::CLIPPY].alive);
-    assert_eq!(w.heroes[OTTO].pips, 2);
-    tap(&mut w, OTTO, Buttons::A3);
+    for round in 0..2 {
+        hold_until(&mut w, OTTO, Buttons::RIGHT, 120, |w| w.heroes[OTTO].pips == 1);
+        run(&mut w, 40, inp(OTTO, Buttons::LEFT));
+        idle(&mut w, 10);
+        tap(&mut w, OTTO, Buttons::A3);
+        assert!(w.bodies[body::CLIPPY].alive, "round {round}: Clippy");
+        assert_eq!(w.heroes[OTTO].pips, 0);
+        tap(&mut w, OTTO, Buttons::A3);
+        idle(&mut w, 30);
+    }
+    // Uruk throws the coffee to Otto: it charges him and is still there afterwards.
+    let coffee = (FIRST_ENTITY..w.bodies.len())
+        .find(|&j| matches!(w.bodies[j].kind, Kind::Item(body::ItemKind::Coffee)))
+        .unwrap();
+    w.bodies[coffee].x = w.bodies[OTTO].x;
+    w.bodies[coffee].y = w.bodies[OTTO].y - tiles(1);
     idle(&mut w, 30);
-    assert_eq!(w.heroes[OTTO].pips, 2, "a used outlet stays dead");
+    assert_eq!(w.heroes[OTTO].pips, 1, "coffee charges him");
+    assert!(w.bodies[coffee].alive, "the coffee is never used up");
 }
 
 #[test]
-fn andead_devours_a_defeated_rat_for_rage_and_health() {
+fn andead_gnaws_a_defeated_rat_for_rage_and_health_again_and_again() {
     let mut w =
         room_with(&FLAT.replace("A  ", "Ar "), "Exit(at: 'e'), Rat(at: 'r', asleep: true)", "start: (andead: 0)");
     idle(&mut w, 5);
@@ -378,8 +402,14 @@ fn andead_devours_a_defeated_rat_for_rage_and_health() {
     idle(&mut w, 20);
     tap(&mut w, ANDEAD, Buttons::ATTACK);
     assert_eq!(w.heroes[ANDEAD].pips, 0);
-    tap(&mut w, ANDEAD, Buttons::A2);
-    assert!(!w.bodies[corpse].alive, "the corpse is eaten");
-    assert_eq!(w.heroes[ANDEAD].pips, 3);
-    assert_eq!(w.bodies[ANDEAD].hp, 5);
+    for round in 0..2 {
+        tap(&mut w, ANDEAD, Buttons::A2);
+        assert!(w.bodies[corpse].alive, "round {round}: the corpse stays put");
+        assert_eq!(w.heroes[ANDEAD].pips, 1);
+        idle(&mut w, 70);
+        tap(&mut w, ANDEAD, Buttons::ATTACK);
+        assert_eq!(w.heroes[ANDEAD].pips, 0, "round {round}: SMASH spends the Rage");
+        idle(&mut w, 70);
+    }
+    assert_eq!(w.bodies[ANDEAD].hp, 7);
 }

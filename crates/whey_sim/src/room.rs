@@ -240,6 +240,9 @@ impl RoomDef {
         }
         let h = rows.len() as i32;
         let w = rows.iter().map(|r| r.len()).max().unwrap_or(0) as i32;
+        if let Some((y, r)) = rows.iter().enumerate().find(|(_, r)| r.len() as i32 != w) {
+            return Err(RoomError(format!("{key}: tile row {y} is {} wide, the room is {w}", r.len())));
+        }
         let mut grid = TileGrid::new(w, h);
         let mut heroes = [None; 4];
         let mut anchors = Vec::new();

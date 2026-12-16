@@ -93,7 +93,13 @@ pub fn hero_cards(c: &mut Canvas, art: &Art, w: &World, hud: &Hud) {
         let hs = &w.heroes[h];
         let heart_end = pips(c, art, (nx, y + 13), (b.hp.max(0), b.max_hp), ("hud.heart", "hud.heart.empty"));
         let icon = PIP_ICONS[h];
-        pips(c, art, (heart_end + 4, y + 13), (hs.pips as i32, 3), (icon, &format!("{icon}.empty")));
+        pips(
+            c,
+            art,
+            (heart_end + 4, y + 13),
+            (hs.pips as i32, whey_sim::world::PIP_MAX as i32),
+            (icon, &format!("{icon}.empty")),
+        );
         let (status, col) = hero_status(art, w, h, claimed.is_some());
         if !status.is_empty() {
             c.text(name_end + 5, y + 3, &status, col);
@@ -368,9 +374,11 @@ pub fn pause(c: &mut Canvas, art: &Art, def: &RoomDef, m: &PauseMenu) {
     }
     let mut y = my + m.items.len() as i32 * row + 20;
     for (k, hint) in m.hints.iter().enumerate() {
-        for l in whey_art::canvas::wrap(&format!("HINT {}: {hint}", k + 1), 560) {
-            centred(c, y, &l, art.color("teal"), ink);
-            y += 10;
+        let text = format!("HINT {}: {hint}", k + 1);
+        let lh = if glyph::has_tokens(&text) { 12 } else { 10 };
+        for l in glyph::rich_wrap(&text, 560, m.device) {
+            rich_centred(c, art, y, &l, m.device, art.color("teal"));
+            y += lh;
         }
         y += 3;
     }

@@ -776,33 +776,25 @@ fn edible(w: &World, j: usize) -> bool {
     b.alive && !b.frozen && matches!(b.kind, Kind::Item(ItemKind::Food | ItemKind::Corpse))
 }
 
-/// Eat the food or corpse Andead is holding, or the nearest one within reach: full Rage, +2 hearts.
+/// Gnaw the food or corpse Andead is holding, or the nearest one within reach: full Rage,
+/// +2 hearts. There's always more meat on the bone, so it stays put for next time.
 fn devour(w: &mut World) {
-    let held = w.bodies[ANDEAD].carrying.map(|c| c as usize).filter(|&c| edible(w, c));
-    let target = held.or_else(|| {
+    let held = w.bodies[ANDEAD].carrying.is_some_and(|c| edible(w, c as usize));
+    let near = || {
         let b = &w.bodies[ANDEAD];
         let reach = (b.x - px(10), b.y, b.right() + px(10), b.bottom() + px(2));
-        let cx = b.cx();
         (FIRST_ENTITY..w.bodies.len())
-            .filter(|&j| edible(w, j) && w.bodies[j].carried_by.is_none() && w.bodies[j].overlaps_rect(reach))
-            .min_by_key(|&j| ((w.bodies[j].cx() - cx).abs(), j))
-    });
-    let Some(j) = target else {
+            .any(|j| edible(w, j) && w.bodies[j].carried_by.is_none() && w.bodies[j].overlaps_rect(reach))
+    };
+    if !held && !near() {
         w.say(ANDEAD, "hrm? (nothing to eat)", 40);
         return;
-    };
+    }
     let a = &w.bodies[ANDEAD];
     if w.heroes[ANDEAD].pips == PIP_MAX && a.hp >= a.max_hp {
         w.say(ANDEAD, "(full)", 40);
         return;
     }
-    if held.is_some() {
-        w.bodies[ANDEAD].carrying = None;
-    }
-    let o = &mut w.bodies[j];
-    o.alive = false;
-    o.carried_by = None;
-    o.flight = None;
     w.heroes[ANDEAD].pips = PIP_MAX;
     let a = &mut w.bodies[ANDEAD];
     a.hp = (a.hp + 2).min(a.max_hp);

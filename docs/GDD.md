@@ -84,18 +84,20 @@ PG-13 gym-bro comedy: puns, fart jokes, trash talk, MLM pitches, and no real pro
 
 All four share **Move, Jump, Interact** (pick up, throw, use) and a basic **Attack**. Each also has **up to 4 specials**, unlocked as the story goes (2–3 at the start), plus **one flaw**. Hearts are deliberately lopsided.
 
-### 4.0 Hero resources (pips)
+### 4.0 Hero resources (one unit each)
 
 *Added in the Stage 3 playtest revision: "we need abilities that run out to recharge, like felyna's farts."*
 
-Every hero has **3 pips** of their own resource, modelled on Felyna's Gas. Special moves cost 1 pip each; moving, jumping, grabbing, throwing at normal power and the basic attack are free. Pips are refilled by hero-themed pickups placed in the room, and **resetting a room refills everything**. Rooms set each hero's starting pips (often 0 or 1), so where the refills are and who reaches them is part of the puzzle. Pips are counts, never timers (pillar 5). The HUD card shows hearts and pips for every hero.
+*Revised after the second playtest: "you have 1 unit of rage / fart / whatever, and when you eat a battery / food / whatever, it sticks around, so have to go walk back to it and use it to recharge."*
 
-| Hero | Resource | Costs 1 pip | Free | Refill |
+Every hero holds **1 unit** of their own resource (one pip on the HUD), modelled on Felyna's Gas. A special move uses it; moving, jumping, grabbing, throwing at normal power and the basic attack are free. **Refills are never used up.** Protein stations, snacks and beans, coffee (including carried or thrown coffee), outlets, food and corpses all stay where they are and work any number of times. A hero who has used their unit walks back to a refill. **Running out is always recoverable** and never forces a room reset. Rooms may start a hero empty. Puzzles are gated by *where* the refills are and how far each hero must travel to them, never by counts (pillar 5). Resetting a room puts everything back as it started. Replay tests prove that wasting a unit in each room still leads to a clear.
+
+| Hero | Resource | Uses the unit | Free | Refill (reusable) |
 |---|---|---|---|---|
-| Uruk | **Swoll** | Swoll Aura (only when it actually heals or revives someone), Command Andead | Chalk Bolt, Spot Me, climbing | **Protein station** (single use each) |
-| Andead | **Rage** | SMASH, a full-power (power 3) Heave throw. With no Rage he can still throw at power 2. | Heave, Back Day, Devour | **Devour** food or a defeated enemy's corpse: full Rage and +2 hearts |
+| Uruk | **Swoll** | Swoll Aura (only when it actually heals or revives someone), Command Andead | Chalk Bolt, Spot Me, climbing | **Protein station** (never runs out) |
+| Andead | **Rage** | SMASH, a full-power (power 3) Heave throw. With no Rage he can still throw at power 2. | Heave, Back Day, Devour | **Devour** food or a defeated enemy's corpse: Rage and +2 hearts. The meal stays, so he can come back for seconds |
 | Felyna | **Gas** | Butt Thruster, Thunderous Belch, Fartflame, Sleeping Gas | Wild Shape, Jimothy, the revert toot | **Snacks and beans** |
-| Otto | **Battery** | Protect Sheet, Freeze Panes (unfreezing is free), Clippy | Apply Slicer, Show Formulas | **Coffee** (touch it, or have it carried or thrown to him) or a **wall outlet** (single use each) |
+| Otto | **Battery** | Protect Sheet, Freeze Panes (unfreezing is free), Clippy | Apply Slicer, Show Formulas | **Coffee** (touch it, or have it carried or thrown to him) or a **wall outlet** (both reusable) |
 
 ### 4.1 Dr. Uruk Huge — *The Leader* (Orc War Cleric) — ❤️×6
 > "Do you even lift, mortal? …No, seriously, I can get you a discount."
@@ -104,7 +106,7 @@ Every hero has **3 pips** of their own resource, modelled on Felyna's Gas. Speci
 |---|---|---|
 | *Passive* **Dog Collar of Jump** | Highest jump in the party. Can climb climbing holds. | Reaches ledges nobody else can |
 | **Spot Me** (Interact) | Picks up and throws allies and light objects. Shows an arc preview. Throws made mid-jump release at the apex automatically. | Throw Felyna, Otto or Jimothy across gaps |
-| **Swoll Aura** | Heals and revives allies nearby. Costs 1 Swoll pip (free if nobody needed it); protein stations refill Swoll. | Revive a downed Otto; tank-and-heal set pieces |
+| **Swoll Aura** | Heals and revives allies nearby. Uses his Swoll (free if nobody needed it); protein stations refill Swoll. | Revive a downed Otto; tank-and-heal set pieces |
 | **"ANDEAD! HERE!" / "SMASH!"** | Point at a spot or target. Andead goes there, or charges it. This overrides whoever is controlling Andead. | The "aim Andead" puzzles |
 | **Chalk Bolt** (Attack) | Thrown chalk puff. Damages, briefly blinds, and **reveals invisible things** (tripwires, hidden platforms, ghost globolds). | Reveal-then-solve rooms |
 | **MLM Pitch** *(Zone 1)* | Gym Rats within earshot stop to listen, stunned, for as long as Uruk keeps pitching. Uruk can't move while pitching. | Hold guards in place while others act |
@@ -123,7 +125,7 @@ Every hero has **3 pips** of their own resource, modelled on Felyna's Gas. Speci
 | **Heave** (Interact) | Lifts and throws heavy things (45-lb plates, dumbbells, kegs, boulders) and allies, including **Uruk** ("fastball special"). Pushes crates. | Weights on plates; launching allies |
 | **Back Day** | Crouches into a sturdy platform. An ally who jumps off his back as he stands up gets a **super jump**. Can carry an ally on his shoulders. | Stacks and launches |
 | **SMASH** (1 Rage) | Big overhead swing that breaks cracked walls, flips heavy switches and stuns enemies. After DOD: **Hammer of Measure Twice** (shockwave flips and launches objects). | Breakables; heavy levers |
-| **Devour** | Eats corpses and food: refills his Rage, heals 2 hearts, removes the body. | Stops necromancers re-raising corpses… but sometimes you *need* that corpse |
+| **Devour** | Eats corpses and food: refills his Rage and heals 2 hearts. The body stays, so it can be gnawed again and nothing soft-locks. | Later zones: chewing a corpse could stop a necromancer re-raising it (it stays, but "chewed") |
 
 **Flaw — Mindless Charge:** when an enemy enters his line of sight on the same level, Andead grunts, a big **"!"** pops up, and after a short wind-up he **charges in a straight line** until he hits something.
 - It's 100% predictable and telegraphed. Only Uruk's command cancels or redirects it.
@@ -134,7 +136,7 @@ Every hero has **3 pips** of their own resource, modelled on Felyna's Gas. Speci
 ### 4.3 Felyna Cloudaker — *The Shapeshifter* (Circle of the Moon Druid, raised by Yetis) — ❤️×4
 > "Sorry. *Nature.*"
 
-**Elf form: gas spells.** Each costs 1 **Gas** pip. She holds 3 pips and refills by eating snacks (beans, protein bars, spider eggs…).
+**Elf form: gas spells.** Each uses her one unit of **Gas**. She refills by eating snacks (beans, protein bars, spider eggs…), which never run out.
 
 | Spell | Effect | Puzzle use |
 |---|---|---|
@@ -216,7 +218,8 @@ Most puzzles are built from these interactions. More will be found during Stage 
 - **1–4 players, joined in a lobby.** The title screen is a join lobby. Each device (keyboard half A, keyboard half B, or a gamepad) presses **Jump** to join explicitly, and sees itself listed with its hero. **Attack** leaves, **Left/Right** picks a hero, **Up/Down** picks the starting room, **Interact** opens help, and **Jump** again starts. No other key joins, so a stray press can't add a player.
 - **Solo play is first-class.** One player controls all four heroes, swapping between them; the lobby, help and HUD say so.
 - **Pause menu** (Esc / Start): Resume, Help & Controls, Show hint, Restart room, Skip room, Players (join, drop out or change hero mid-game; the last player can't drop out), Return to title (keeps the players), Quit game. If every player's device disconnects, the Players menu opens by itself.
-- **Help pages:** a controls page (every action for all three device types, with the reader's column highlighted) and one page per hero (hearts, resource and refills, flaw, and each ability's button on the reader's device, pip cost and a one-line description). Left/Right turns pages; the last page viewed is saved in a small settings file and reopens next time. Room signs and corner hints draw buttons as keycaps for the reader's own device.
+- **Help pages:** a controls page (every action for all three device types, with the reader's column highlighted) and one page per hero (hearts, resource and refills, flaw, and each ability's button on the reader's device, cost and a one-line description). Left/Right turns pages; the last page viewed is saved in a small settings file and reopens next time. Room hints draw buttons as keycaps for the reader's own device.
+- **Signs:** each room has exactly **one sign**, and it is pure flavor in the campaign's voice (gym rules, MLM pitches, spreadsheets, globolds). A sign never hints at or describes the solution. Help is opt-in: the pause menu's *Show hint* reveals hints one at a time, and F10 watches the recorded solution. Controls teaching lives on the help pages.
 - **Swap:** press LB/RB to cycle to the next *unclaimed* hero. With 4 players, two players can agree to trade (both press Swap).
 - **Unclaimed heroes:**
   - They stay put, *Lost Vikings*-style.
@@ -240,7 +243,7 @@ Most puzzles are built from these interactions. More will be found during Stage 
 2. **Deterministic.** Same inputs give the same result. Physics is simple and tile-based, not a physics engine.
 3. **No timing walls.** Nothing requires a frame-perfect input. If something moves, it's slow, or Otto can freeze it.
 4. **Readable.** You can see the whole problem. Hidden things are hinted (chalk dust, Show Formulas).
-5. **Counts, not clocks.** Resources are counted: Swoll, Rage, Gas and Battery pips (§4.0), one skeleton per room, one frozen object.
+5. **Counts, not clocks.** Resources are counted: one unit each of Swoll, Rage, Gas and Battery (§4.0), one skeleton per room, one frozen object. Refills are places, not counts.
 6. **Every hero matters.** Rooms list the heroes they require, and the difficulty curve tracks how many must cooperate.
 7. **Replay-verified.** Every room ships with a recorded solution that's checked automatically in CI.
 
@@ -264,6 +267,7 @@ Most puzzles are built from these interactions. More will be found during Stage 
   4. Uruk, carrying the Armadillo, super-jumps off Andead's back and throws at the apex (auto-release; the arc preview shows it lands).
   5. The arrow pops the bubble, and Felyna lands on the ledge.
 - **Twist:** she shifts back to elf to pull the lever. **Toot.** It wakes the sleeping rat below the party, so plan for that before you start.
+- *Prototype:* the sleeping rat was cut, and the room has an outlet and a protein station by the start, so a botched throw is just a walk back and a retry.
 
 **② "Always Rerack Your Weights" — Free Weights**
 - **Setup:** a door that opens only when its platform weighs **exactly** 135 lb.

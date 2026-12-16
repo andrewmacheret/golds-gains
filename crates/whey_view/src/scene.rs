@@ -198,12 +198,10 @@ pub fn mechanisms(c: &mut Canvas, art: &Art, w: &World, formulas: bool) {
         }
     }
     for s in &w.statics {
-        let name = match (s.kind, s.used) {
-            (StaticKind::Fountain, _) => "fountain",
-            (StaticKind::Station, false) => "protein_station",
-            (StaticKind::Station, true) => "protein_station.empty",
-            (StaticKind::Outlet, false) => "outlet",
-            (StaticKind::Outlet, true) => "outlet.empty",
+        let name = match s.kind {
+            StaticKind::Fountain => "fountain",
+            StaticKind::Station => "protein_station",
+            StaticKind::Outlet => "outlet",
         };
         draw_sprite(c, art, name, w.tick, s.tx * TILE + 8, (s.ty + 1) * TILE + OY - 1, &Blit::default());
     }

@@ -1,12 +1,12 @@
 room: 02_rerack
 ticks: 3614
-hash: 4a77544a528c3387
-check: 600 22207e4397f7f525
-check: 1200 286b84f935b07116
-check: 1800 be3a52e07edd7bca
-check: 2400 a1b8da2826d19e9b
-check: 3000 7c46e9ba5aa91ba0
-check: 3600 0d2842ef5ad1ba0a
+hash: 0e613bf9f6648462
+check: 600 46589b4b2d6e6729
+check: 1200 6e42514fd8456408
+check: 1800 50abed737df09e33
+check: 2400 949ed48277d2e0ae
+check: 3000 f883a90566325698
+check: 3600 3e92a859cbb5ff2a
 ---
 0 A L
 34 A .

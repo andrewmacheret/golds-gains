@@ -53,15 +53,20 @@ pub const HEROES: [HeroHelp; 4] = [
         hp: 6,
         resource: "SWOLL",
         icon: "hud.charge",
-        refill: "PROTEIN STATION (ONE USE EACH)",
+        refill: "A PROTEIN STATION. IT NEVER RUNS OUT.",
         refill_sprites: &["protein_station"],
         flaw: "SUPPLEMENTS! A SHAKE GIVES 3 HUGE JUMPS, THEN HE CRASHES. THE FOUNTAIN CURES IT.",
         forms: &["uruk.idle"],
         abilities: &[
             ab(&[Act::Jump], "HIGH JUMP", Free, "THE HIGHEST JUMPER. HOLD {UP} ON CLIMBING HOLDS TO CLIMB."),
-            ab(&[Act::Interact], "SPOT ME", Free, "PICK UP A FRIEND OR A WEIGHT. PRESS AGAIN TO THROW."),
+            ab(&[Act::Interact], "SPOT ME", Free, "PICK UP A FRIEND OR A WEIGHT UP TO 25 LB. PRESS AGAIN TO THROW."),
             ab(&[Act::UpDown], "THROW POWER", Free, "WHILE CARRYING: SETS THE ARC. POWER 0 SETS IT DOWN."),
-            ab(&[Act::Jump, Act::Interact], "APEX THROW", Free, "THROW WHILE RISING: LETS GO AT THE TOP OF THE JUMP."),
+            ab(
+                &[Act::Jump, Act::Interact],
+                "APEX THROW",
+                Free,
+                "THROW WHILE RISING: HE LETS GO AT THE TOP OF THE JUMP, FOR EXTRA HEIGHT.",
+            ),
             ab(&[Act::Attack], "CHALK", Free, "TOSS CHALK. HITS ENEMIES AND TARGET BUTTONS."),
             ab(&[Act::A1], "SWOLL AURA", Pip, "HEALS AND REVIVES FRIENDS NEARBY. FREE IF NOBODY NEEDED IT."),
             ab(&[Act::A2], "COMMAND", Pip, "SHOUT AT ANDEAD: COME HERE, HEEL, OR STOP CHARGING."),
@@ -73,17 +78,22 @@ pub const HEROES: [HeroHelp; 4] = [
         hp: 8,
         resource: "RAGE",
         icon: "hud.rage",
-        refill: "DEVOUR FOOD OR A DEFEATED ENEMY",
+        refill: "DEVOUR FOOD OR A DEFEATED ENEMY, AS OFTEN AS YOU LIKE.",
         refill_sprites: &["food", "corpse"],
-        flaw: "CHARGES AT ANY AWAKE ENEMY HE SEES. WHEN NOBODY DRIVES HIM, HE FOLLOWS URUK.",
+        flaw: "CHARGES AT ANY AWAKE ENEMY HE SEES, EVEN THROUGH GLASS (ONLY A CHARGE BREAKS A MIRROR). WHEN NOBODY DRIVES HIM, HE FOLLOWS URUK.",
         forms: &["andead.idle"],
         abilities: &[
             ab(&[Act::Interact], "HEAVE", Free, "LIFT ANYTHING, EVEN 45S AND FRIENDS. PRESS AGAIN TO THROW."),
             ab(&[Act::UpDown], "THROW POWER", Free, "WHILE CARRYING: SETS THE ARC. POWER 0 SETS IT DOWN."),
-            ab(&[Act::UpDown], "BIG HEAVE", Pip, "POWER 3 COSTS 1 RAGE. WITH NO RAGE HE TOPS OUT AT 2."),
+            ab(&[Act::UpDown], "BIG HEAVE", Pip, "POWER 3 USES HIS RAGE. WITHOUT RAGE HE TOPS OUT AT 2."),
             ab(&[Act::Attack], "SMASH", Pip, "BREAKS CRACKED WALLS, HITS LEVERS AND ENEMIES."),
             ab(&[Act::A1], "BACK DAY", Free, "BRACE. A FRIEND WHO JUMPS OFF HIS BACK SUPER-JUMPS."),
-            ab(&[Act::A2], "DEVOUR", Free, "EAT FOOD OR A DEFEATED ENEMY: FULL RAGE AND +2 HEARTS."),
+            ab(
+                &[Act::A2],
+                "DEVOUR",
+                Free,
+                "EAT FOOD OR A DEFEATED ENEMY: RAGE AND +2 HEARTS. THE MEAL STAYS FOR SECONDS.",
+            ),
         ],
     },
     HeroHelp {
@@ -92,7 +102,7 @@ pub const HEROES: [HeroHelp; 4] = [
         hp: 4,
         resource: "GAS",
         icon: "hud.gas",
-        refill: "SNACKS AND BEANS",
+        refill: "SNACKS AND BEANS. THEY NEVER RUN OUT.",
         refill_sprites: &["snack"],
         flaw: "TURNING BACK INTO AN ELF LETS OUT A LOUD TOOT. IT WAKES UP SLEEPERS.",
         forms: &["felyna.idle", "panther.idle", "armadillo.idle"],
@@ -111,7 +121,7 @@ pub const HEROES: [HeroHelp; 4] = [
         hp: 2,
         resource: "BATTERY",
         icon: "hud.battery",
-        refill: "COFFEE, OR A WALL OUTLET (ONE USE EACH)",
+        refill: "COFFEE OR A WALL OUTLET. NEITHER RUNS OUT.",
         refill_sprites: &["coffee", "outlet"],
         flaw: "ONLY 2 HEARTS, AND HE RUNS AWAY FROM RATS.",
         forms: &["otto.idle"],
@@ -139,10 +149,11 @@ pub const CONTROL_ROWS: [(Act, &str); 10] = [
     (Act::Reset, "RESET ROOM (HOLD)"),
 ];
 
-pub const RULES: [&str; 4] = [
+pub const RULES: [&str; 5] = [
     "GET ALL FOUR HEROES TO THE EXIT DOOR.",
     "PLAYING ALONE? YOU CONTROL ALL FOUR. {SWAP} SWITCHES HERO; THE REST WAIT (ANDEAD FOLLOWS URUK).",
-    "SPECIAL MOVES COST PIPS. PICKUPS REFILL THEM. RESETTING THE ROOM REFILLS EVERYTHING.",
+    "{INTERACT} PULLS LEVERS AND PICKS THINGS UP. WHILE CARRYING, {UD} SETS THROW POWER (0 SETS IT DOWN).",
+    "EACH HERO HOLDS ONE SPECIAL MOVE. USED IT? WALK BACK TO A REFILL: REFILLS NEVER RUN OUT.",
     "STUCK? HOLD {RESET} TO RESET THE ROOM, OR ASK FOR A HINT IN THE MENU.",
 ];
 
@@ -265,7 +276,7 @@ fn hero_page(c: &mut Canvas, art: &Art, h: usize, d: DeviceKind, frame: u32) {
     }
     x += 14;
     x += c.text_outline(x, y, help.resource, colour, ink(art)) + 6;
-    for _ in 0..3 {
+    for _ in 0..whey_sim::world::PIP_MAX {
         draw_sprite_centred(c, art, help.icon, 0, x + 3, y + 3, &Blit::default());
         x += 8;
     }

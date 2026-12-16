@@ -2,23 +2,23 @@
 as felyna
 expect felyna pips 0
 walk_to 8                  # beans: full gas
-expect felyna pips 3
+expect felyna pips 1
 face right
 tap 1                      # Fartflame burns the web
 wait 20
-expect felyna pips 2
+expect felyna pips 1           # still standing in the beans: they never run out
 
 as andead
 expect andead pips 0
 walk_to 16.5
 tap 2                      # Devour the drumstick: full Rage
 wait 30
-expect andead pips 3
+expect andead pips 1
 walk_to 18
 face right
 tap X                      # SMASH the cracked wall
 wait 40
-expect andead pips 2
+expect andead pips 0
 
 as uruk
 walk_to 26
@@ -33,7 +33,7 @@ until grounded
 as otto
 expect otto pips 0
 walk_to 25                 # past the outlet: battery charged
-expect otto pips 3
+expect otto pips 1
 tap 3                      # summon Clippy
 press U
 until clippy above 12 within 120

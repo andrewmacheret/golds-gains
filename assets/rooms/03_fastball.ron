@@ -2,10 +2,10 @@ Room(
     name: "Fastball Special",
     subtitle: "Uruk throws. Andead lifts. Otto worries.",
     hints: [
-        "Nobody can jump that high alone. Not even off Andead's back.",
-        "Felyna's Armadillo is the perfect ball (and fits through mouseholes). Uruk can throw from the top of a super-jump.",
-        "The archer shoots anything that flies. Otto's Protect Sheet (hold 1, release) soaks one hit.",
-        "Shifting back to elf always toots. Kyle is a light sleeper. Save some gas.",
+        "Nobody can jump that high alone. Not even off Andead's Back Day ({A1}) springboard.",
+        "Felyna's Armadillo is the perfect ball, and it fits through mouseholes. Uruk can throw ({INTERACT}) from the top of a super-jump.",
+        "The archer shoots anything that flies. Otto's Protect Sheet (hold {A1}, release) soaks one hit.",
+        "Armadillos can't pull levers. {A3} turns her back into an elf.",
     ],
     tiles: r#"
 ########################################
@@ -13,7 +13,7 @@ Room(
 #.......................k##............#
 #.......................=##............#
 #........................##............#
-#..........................r..l#.......#
+#.............................l#.......#
 #......................#########.......#
 #......................................#
 #......................................#
@@ -26,7 +26,7 @@ Room(
 #......................................#
 #......................................#
 #......................................#
-#.aUA.FO.b....c.....................e..#
+#oaUA.FO.p..........................e..#
 ##################g.........############
 ##################..........############
 ##################..........############
@@ -55,15 +55,13 @@ Room(
 ........................................
 ........................................
 "#,
-    start: (felyna: 1, otto: 1),
     entities: [
-        Sign(at: 'a', text: "THE LEVER ON THE HIGH SHELF LOWERS THE BRIDGE. THE PIT IS TOO WIDE TO JUMP."),
-        Sign(at: 'b', text: "ANDEAD'S {A1} BACK DAY MAKES HIM A SPRINGBOARD. JUMP ON HIS BACK TO SUPER-JUMP."),
-        Sign(at: 'c', text: "URUK: {INTERACT} WHILE RISING THROWS AT THE TOP OF THE JUMP. NO BEANS UP THERE: SAVE YOUR GAS."),
+        Sign(at: 'a', text: "GLOBOLD ARCHERY CLUB. MEMBERS ONLY. ASK ABOUT OUR PLATINUM TIER: NOW WITH 20% MORE ARROWS!"),
         Gate(at: 'g', id: "bridge", size: (10, 1), mode: Bridge, cond: Lever("lever"), latch: true),
         Lever(at: 'l', id: "lever"),
-        Rat(at: 'r', name: Some("Kyle"), asleep: true, facing: Left),
         Archer(at: 'k', facing: Left, watch: Some((17, 1, 6, 12)), armored: true),
+        Outlet(at: 'o'),
+        Station(at: 'p'),
         Exit(at: 'e'),
     ],
 )

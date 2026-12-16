@@ -1,8 +1,8 @@
 room: 01_workshop
 ticks: 1648
-hash: d5c6837de9da23db
-check: 600 c0d733c8f748433f
-check: 1200 ff833c6c48c77e12
+hash: 0e4e5e9e2ab86e6a
+check: 600 0a01296926ae04bb
+check: 1200 7746540f5437febd
 ---
 0 F R
 24 F .

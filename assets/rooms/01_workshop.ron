@@ -2,10 +2,11 @@ Room(
     name: "DOD's Workshop",
     subtitle: "Every hero is useless alone. Mostly.",
     hints: [
-        "Felyna's gas is empty: walk her into the beans.",
-        "Andead's Rage is empty: Devour the drumstick next to him.",
-        "Otto's battery is dead: walk him past the outlet.",
-        "Uruk jumps onto the shelf; Clippy flies through the bars.",
+        "{SWAP} switches hero. Each one has a job in here, and nobody can do them all.",
+        "Felyna is out of gas. Walk her into the beans, then Fartflame ({A1}) the web.",
+        "Andead has no Rage. Devour ({A2}) the drumstick, then SMASH ({ATTACK}) the cracked wall.",
+        "Otto's battery is dead: walk him past the outlet. Clippy ({A3}) flies through the bars.",
+        "Uruk jumps highest, so the shelf lever is his. Both levers open the door.",
     ],
     tiles: r#"
 ########################################
@@ -26,7 +27,7 @@ Room(
 #.........#.........#.......k.#........#
 #.........#.........#.....====d........#
 #.........w.........%..................#
-#aU.A.FOsbw...m..f.c%g.o...........e...#
+#aU.A.FOs.w...m..f..%..o...........e...#
 ########################################
 ########################################
 ########################################
@@ -55,12 +56,9 @@ Room(
 ........................................
 ........................................
 "#,
-    start: (uruk: 3, andead: 0, felyna: 0, otto: 0),
+    start: (andead: 0, felyna: 0, otto: 0),
     entities: [
-        Sign(at: 'a', text: "DOD'S WORKSHOP. GET ALL FOUR HEROES TO THE DOOR. {SWAP} SWITCHES HERO."),
-        Sign(at: 'b', text: "FELYNA IS OUT OF GAS. BEANS REFILL IT. THEN {A1} FARTFLAME BURNS WEBS."),
-        Sign(at: 'c', text: "ANDEAD HAS NO RAGE. {A2} DEVOUR FOOD, THEN {ATTACK} SMASH CRACKED WALLS."),
-        Sign(at: 'g', text: "BOTH LEVERS OPEN THE DOOR. URUK JUMPS HIGHEST. OTTO'S {A3} CLIPPY FLIES THROUGH BARS."),
+        Sign(at: 'a', text: "DOD'S WORKSHOP. CLASS IS IN SESSION. DO NOT TOUCH THE CRATE MARKED DEFINITELY NOT TNT. IT IS DEFINITELY NOT TNT."),
         Snack(at: 's'),
         Food(at: 'f'),
         Outlet(at: 'o'),

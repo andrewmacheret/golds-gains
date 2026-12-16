@@ -76,16 +76,17 @@ Other keys: **F10** watches the room's solution, **F9** records your attempt to
 
 ### The heroes
 
-Every hero has three pips of a special resource, shown on their card at the top of the screen.
-Special moves cost one pip; walking, jumping, grabbing and basic attacks are free. Pickups in
-each room refill pips, and resetting a room refills everything.
+Every hero holds one unit of a special resource, shown as a single pip on their card at the top
+of the screen. A special move uses it; walking, jumping, grabbing and basic attacks are free.
+Refills never run out: protein stations, snacks, coffee, outlets and food stay put, so a hero who
+has used their move walks back to a refill and goes again. Running out never forces a restart.
 
 | Hero | Resource | Spent by | Refilled by |
 |---|---|---|---|
-| Uruk | Swoll | Swoll Aura (only if it heals someone), Command | Protein stations (one use each) |
-| Andead | Rage | SMASH, a full-power (3) Heave throw | Devouring food or a defeated enemy (also +2 hearts) |
+| Uruk | Swoll | Swoll Aura (only if it heals someone), Command | Protein stations |
+| Andead | Rage | SMASH, a full-power (3) Heave throw | Devouring food or a defeated enemy (also +2 hearts); the meal stays |
 | Felyna | Gas | Butt Thruster, Thunderous Belch, Fartflame, Sleeping Gas | Snacks and beans |
-| Otto | Battery | Protect Sheet, Freeze Panes, Clippy | Coffee, or a wall outlet (one use each) |
+| Otto | Battery | Protect Sheet, Freeze Panes, Clippy | Coffee (even carried or thrown to him) or a wall outlet |
 
 When carrying something, Up and Down set the throw power, and an arc shows where it will land.
 
@@ -126,7 +127,8 @@ When carrying something, Up and Down set the throw power, and an arc shows where
    archer.
 4. **Mirror, Mirror**: Andead hates what he sees.
 
-Stuck? Open the menu for hints, or press F10 to watch the solution.
+Each room has one sign, and it's only there for flavor. Stuck? Open the menu for hints, or press
+F10 to watch the solution. Both are opt-in.
 
 ## Development
 

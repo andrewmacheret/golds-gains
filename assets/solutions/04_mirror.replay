@@ -1,9 +1,9 @@
 room: 04_mirror
 ticks: 1854
-hash: 87259221fb59acdb
-check: 600 c54cd930d32593ed
-check: 1200 2220fec78aedf159
-check: 1800 1ce2bb540a1dd7c3
+hash: 2ce659871afd5af1
+check: 600 85fcf6f2d5cf069f
+check: 1200 910e67299bdb0257
+check: 1800 f84e68144058aa91
 ---
 0 U R
 140 U .

@@ -2,9 +2,10 @@ Room(
     name: "Mirror, Mirror",
     subtitle: "Andead hates what he sees.",
     hints: [
-        "Andead won't charge at nothing. He needs an awake rat on the far side of the glass.",
-        "The gap above the mirror is just big enough for a well-thrown rat.",
-        "Wake Kyle only once he's behind the mirror, or Andead will flatten him on this side.",
+        "Only a charging Andead breaks a mirror, and he only charges an awake enemy he can see. Glass counts.",
+        "Andead has no Rage. Uruk can fetch the drumstick off the ledge, and Andead can Devour ({A2}) it as often as he likes.",
+        "Kyle is napping, so Andead can carry him. A full-power heave ({UP} while carrying) clears the mirror.",
+        "Wake Kyle only once he's behind the glass, or Andead will flatten him on this side.",
         "Shifting back to elf always toots. Kyle is a light sleeper.",
     ],
     tiles: r#"
@@ -26,7 +27,7 @@ Room(
 #...............===.......M............#
 #.........................M............#
 #.........................M............#
-#.aUA.FO.b..r........c....M.........e..#
+#.aUA.FO....r.............M.........e..#
 ########################################
 ########################################
 ########################################
@@ -57,10 +58,8 @@ Room(
 "#,
     start: (andead: 0),
     entities: [
-        Sign(at: 'a', text: "ONLY A CHARGING ANDEAD BREAKS A MIRROR. HE CHARGES ANY AWAKE ENEMY HE SEES, EVEN THROUGH GLASS."),
-        Sign(at: 'b', text: "SHH! KYLE IS NAPPING. ANDEAD CAN CARRY HIM. A FULL-POWER HEAVE COSTS 1 RAGE."),
+        Sign(at: 'a', text: "LOCKER ROOM MIRROR. LOOKING SWOLE, CHAMP! THIS MIRROR IS SPONSORED BY UPLINK ENERGAINZ. ASK ME HOW TO BE YOUR OWN BOSS!"),
         Food(at: 'f'),
-        Sign(at: 'c', text: "LOCKER ROOM. NO RATS ALLOWED."),
         Rat(at: 'r', name: Some("Kyle"), asleep: true, facing: Right),
         Exit(at: 'e'),
     ],

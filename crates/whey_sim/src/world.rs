@@ -108,8 +108,9 @@ pub struct Aim {
     pub target: Option<Target>,
 }
 
-/// Every hero's resource holds this many pips; refills top it up to full.
-pub const PIP_MAX: u8 = 3;
+/// Every hero holds one unit of their resource. Refill sources are never used up, so a hero
+/// who runs dry can always walk back for more.
+pub const PIP_MAX: u8 = 1;
 
 /// Per-hero state beyond the body. Fields unused by a hero stay at defaults.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -244,7 +245,6 @@ pub struct Static {
     pub kind: StaticKind,
     pub tx: i32,
     pub ty: i32,
-    pub used: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -486,11 +486,9 @@ impl World {
                     b.place_on_tile(tx, ty);
                     w.bodies.push(b);
                 }
-                EntityDef::Fountain { .. } => {
-                    w.statics.push(Static { kind: StaticKind::Fountain, tx, ty, used: false })
-                }
-                EntityDef::Station { .. } => w.statics.push(Static { kind: StaticKind::Station, tx, ty, used: false }),
-                EntityDef::Outlet { .. } => w.statics.push(Static { kind: StaticKind::Outlet, tx, ty, used: false }),
+                EntityDef::Fountain { .. } => w.statics.push(Static { kind: StaticKind::Fountain, tx, ty }),
+                EntityDef::Station { .. } => w.statics.push(Static { kind: StaticKind::Station, tx, ty }),
+                EntityDef::Outlet { .. } => w.statics.push(Static { kind: StaticKind::Outlet, tx, ty }),
             }
         }
         // Settle everything onto the floor so the first tick is stable.

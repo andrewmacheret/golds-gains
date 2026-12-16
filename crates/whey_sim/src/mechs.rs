@@ -130,7 +130,7 @@ pub fn update(w: &mut World) {
     }
 }
 
-/// A pickup is used up: take it out of whoever is holding it.
+/// A one-shot pickup (a supplement shake) is used up: take it out of whoever is holding it.
 fn consume(w: &mut World, i: usize) {
     if let Some(c) = w.bodies[i].carried_by {
         w.bodies[c as usize].carrying = None;
@@ -162,7 +162,6 @@ pub fn contacts(w: &mut World) {
                     && w.heroes[FELYNA].pips < PIP_MAX
                     && w.bodies[FELYNA].overlaps(&w.bodies[i])
                 {
-                    consume(w, i);
                     w.heroes[FELYNA].pips = PIP_MAX;
                     w.emit_at(Ev::Snack, FELYNA);
                     let v = w.rng.below(6) as u8;
@@ -174,7 +173,6 @@ pub fn contacts(w: &mut World) {
             }
             ItemKind::Coffee => {
                 if !w.heroes[OTTO].downed && w.heroes[OTTO].pips < PIP_MAX && w.bodies[OTTO].overlaps(&w.bodies[i]) {
-                    consume(w, i);
                     w.heroes[OTTO].pips = PIP_MAX;
                     w.emit_at(Ev::Coffee, OTTO);
                     w.say(OTTO, "Coffee. Battery at 100%.", 60);
@@ -201,17 +199,15 @@ pub fn contacts(w: &mut World) {
                 }
             }
             StaticKind::Station => {
-                if !st.used && w.heroes[URUK].pips < PIP_MAX {
+                if w.heroes[URUK].pips < PIP_MAX {
                     w.heroes[URUK].pips = PIP_MAX;
-                    w.statics[s].used = true;
                     w.emit_at(Ev::Station, URUK);
                     w.say(URUK, "Swoll recharged!", 60);
                 }
             }
             StaticKind::Outlet => {
-                if !st.used && w.heroes[OTTO].pips < PIP_MAX {
+                if w.heroes[OTTO].pips < PIP_MAX {
                     w.heroes[OTTO].pips = PIP_MAX;
-                    w.statics[s].used = true;
                     w.emit_at(Ev::Plug, OTTO);
                     w.say(OTTO, "Charging... 100%.", 60);
                 }
