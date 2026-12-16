@@ -502,6 +502,106 @@ TTTTTTTTTTTTTTTTTTTTTT
 .NN................NN.
 end
 
+# coffee to go (recharges Otto's Battery)
+sprite coffee
+outline k
+stitch
+rim
+frame 8
+..w.w...
+.w.w....
+bbbbbbbb
+wwwwwwww
+.wwwwww.
+.bbbbbb.
+.bwyywb.
+.bbyybb.
+.wwwwww.
+..wwww..
+end
+
+# a turkey drumstick (Andead Devours it for Rage)
+sprite food
+outline k
+stitch
+rim
+frame 8
+...oooo...
+..ooOooo..
+.oooooooo.
+.ooooooOo.
+..oOoooo..
+...oooO...
+....ww....
+....ww....
+...wwww...
+...w..w...
+end
+
+# a knocked-out gym rat (Andead Devours it for Rage)
+sprite corpse
+outline k
+stitch
+rim
+frame 8
+..mm..........
+.mnnm..nnnn...
+nnnnnnnnnnnnn.
+nknkknnnnnnnnm
+nnknnnnlllnnnm
+mnknnnnlllnnn.
+.nnnnnnnnnnnn.
+..NN..NN..NN..
+end
+
+# wall outlet on a stand (recharges Otto's Battery once)
+sprite outlet
+outline k
+rim
+frame 8
+.wwwwwwwww.
+wwlllllllww
+wlwkwwwkwlw
+wlwkwwwkwlw
+wlwwwwwwwlw
+wllwwkwwllw
+wllllllllww
+wwwwyywwwww
+.wwwyyyyww.
+.wwwwyywww.
+...nnnnn...
+....nnn....
+....nnn....
+....nnn....
+....nnn....
+..nnnnnnn..
+.NNNNNNNNN.
+end
+
+# used up: dim and dark
+sprite outlet.empty
+outline k
+rim
+frame 8
+.WWWWWWWWW.
+WWnnnnnnnWW
+WnWkWWWkWnW
+WnWkWWWkWnW
+WnWWWWWWWnW
+WnnWWkWWnnW
+WnnnnnnnnWW
+WWWWNNWWWWW
+.WWWNNNNWW.
+.WWWWNNWWW.
+...NNNNN...
+....NNN....
+....NNN....
+....NNN....
+....NNN....
+..NNNNNNN..
+.NNNNNNNNN.
+end
+
 # closed gate: one 16x16 segment of a metal shutter (tiles vertically)
 sprite gate.door
 origin 0 0

@@ -1,6 +1,6 @@
 //! Focused mechanic tests on tiny hand-built rooms.
 
-use whey_sim::body::{FIRST_ENTITY, Support};
+use whey_sim::body::{self, FIRST_ENTITY, Support};
 use whey_sim::fixed::*;
 use whey_sim::heroes::{ANDEAD, FELYNA, OTTO, URUK};
 use whey_sim::tiles::Tile;
@@ -10,7 +10,12 @@ use whey_sim::*;
 const N: Buttons = Buttons::NONE;
 
 fn room(tiles: &str, entities: &str) -> World {
-    let text = format!("Room(name: \"T\", tiles: r#\"\n{tiles}\n\"#, entities: [{entities}])");
+    room_with(tiles, entities, "")
+}
+
+/// A test room with extra RoomFile fields, e.g. `start: (felyna: 0)`.
+fn room_with(tiles: &str, entities: &str, extra: &str) -> World {
+    let text = format!("Room(name: \"T\", tiles: r#\"\n{tiles}\n\"#, entities: [{entities}], {extra})");
     World::new(&RoomDef::parse(&text, "t").unwrap())
 }
 
@@ -315,4 +320,65 @@ fn same_inputs_same_world() {
     }
     assert_eq!(a.hash(), b.hash());
     assert_eq!(a.tick, 600);
+}
+
+// --- Resources -------------------------------------------------------------------------
+
+/// Hold `b` for `hero` until `done` (or panic after `max` ticks).
+fn hold_until(w: &mut World, hero: usize, b: Buttons, max: u32, done: impl Fn(&World) -> bool) {
+    for _ in 0..max {
+        if done(w) {
+            return;
+        }
+        w.step(&inp(hero, b));
+    }
+    panic!("gave up after {max} ticks");
+}
+
+#[test]
+fn an_empty_resource_fizzles_until_a_pickup_refills_it() {
+    let mut w = room_with(&FLAT.replace("F     O", "F   s O"), "Exit(at: 'e'), Snack(at: 's')", "start: (felyna: 0)");
+    idle(&mut w, 20);
+    assert_eq!(w.heroes[FELYNA].pips, 0);
+    w.step(&inp(FELYNA, Buttons::A1));
+    assert!(saw(&w, |e| matches!(e, Ev::Fizzle)), "no fizzle");
+    assert!(!saw(&w, |e| matches!(e, Ev::Flame)), "flamed on empty");
+    idle(&mut w, 30);
+    hold_until(&mut w, FELYNA, Buttons::RIGHT, 120, |w| w.heroes[FELYNA].pips == 3);
+    idle(&mut w, 30);
+    tap(&mut w, FELYNA, Buttons::A1);
+    assert_eq!(w.heroes[FELYNA].pips, 2, "a spell costs one pip");
+}
+
+#[test]
+fn outlets_charge_otto_once() {
+    let mut w = room_with(&FLAT.replace("O     ", "O   o "), "Exit(at: 'e'), Outlet(at: 'o')", "start: (otto: 0)");
+    idle(&mut w, 20);
+    hold_until(&mut w, OTTO, Buttons::RIGHT, 120, |w| w.heroes[OTTO].pips == 3);
+    idle(&mut w, 10);
+    tap(&mut w, OTTO, Buttons::A3);
+    assert!(w.bodies[body::CLIPPY].alive);
+    assert_eq!(w.heroes[OTTO].pips, 2);
+    tap(&mut w, OTTO, Buttons::A3);
+    idle(&mut w, 30);
+    assert_eq!(w.heroes[OTTO].pips, 2, "a used outlet stays dead");
+}
+
+#[test]
+fn andead_devours_a_defeated_rat_for_rage_and_health() {
+    let mut w = room_with(&FLAT.replace("A  ", "Ar "), "Exit(at: 'e'), Rat(at: 'r', asleep: true)", "start: (andead: 0)");
+    idle(&mut w, 5);
+    let rat = (FIRST_ENTITY..w.bodies.len()).find(|&j| w.bodies[j].is_enemy()).unwrap();
+    w.bodies[ANDEAD].hp = 3;
+    w.hurt(rat, 9, None);
+    assert!(!w.bodies[rat].alive);
+    let corpse = w.bodies.len() - 1;
+    assert!(matches!(w.bodies[corpse].kind, Kind::Item(body::ItemKind::Corpse)));
+    idle(&mut w, 20);
+    tap(&mut w, ANDEAD, Buttons::ATTACK);
+    assert_eq!(w.heroes[ANDEAD].pips, 0);
+    tap(&mut w, ANDEAD, Buttons::A2);
+    assert!(!w.bodies[corpse].alive, "the corpse is eaten");
+    assert_eq!(w.heroes[ANDEAD].pips, 3);
+    assert_eq!(w.bodies[ANDEAD].hp, 5);
 }

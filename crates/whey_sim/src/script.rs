@@ -187,6 +187,7 @@ impl Runner {
                     "climbing" => hs.climbing,
                     "elf" | "panther" | "armadillo" => hs.form.name().eq_ignore_ascii_case(state),
                     "in_exit" => crate::body::point_in(w.exit, b.cx(), b.cy()),
+                    "pips" => hs.pips == num::<u8>(rest.first(), "pip count")?,
                     _ => return Err(format!("unknown condition {state:?}")),
                 }
             }

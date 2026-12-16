@@ -2,7 +2,7 @@
 
 use crate::body::*;
 use crate::fixed::*;
-use crate::heroes::{FELYNA, URUK};
+use crate::heroes::{FELYNA, OTTO, URUK};
 use crate::room::{Cond, GateMode, lb10};
 use crate::tiles::Tile;
 use crate::world::*;
@@ -130,6 +130,15 @@ pub fn update(w: &mut World) {
     }
 }
 
+/// A pickup is used up: take it out of whoever is holding it.
+fn consume(w: &mut World, i: usize) {
+    if let Some(c) = w.bodies[i].carried_by {
+        w.bodies[c as usize].carrying = None;
+    }
+    w.bodies[i].alive = false;
+    w.bodies[i].carried_by = None;
+}
+
 pub fn contacts(w: &mut World) {
     // Pickups.
     for i in FIRST_ENTITY..w.bodies.len() {
@@ -140,11 +149,7 @@ pub fn contacts(w: &mut World) {
         match kind {
             ItemKind::Shake => {
                 if !w.heroes[URUK].downed && w.bodies[URUK].overlaps(&w.bodies[i]) {
-                    if let Some(c) = w.bodies[i].carried_by {
-                        w.bodies[c as usize].carrying = None;
-                    }
-                    w.bodies[i].alive = false;
-                    w.bodies[i].carried_by = None;
+                    consume(w, i);
                     let h = &mut w.heroes[URUK];
                     h.haste = 3;
                     h.crashed = false;
@@ -153,13 +158,9 @@ pub fn contacts(w: &mut World) {
                 }
             }
             ItemKind::Snack => {
-                if !w.heroes[FELYNA].downed && w.heroes[FELYNA].gas < 3 && w.bodies[FELYNA].overlaps(&w.bodies[i]) {
-                    if let Some(c) = w.bodies[i].carried_by {
-                        w.bodies[c as usize].carrying = None;
-                    }
-                    w.bodies[i].alive = false;
-                    w.bodies[i].carried_by = None;
-                    w.heroes[FELYNA].gas = 3;
+                if !w.heroes[FELYNA].downed && w.heroes[FELYNA].pips < PIP_MAX && w.bodies[FELYNA].overlaps(&w.bodies[i]) {
+                    consume(w, i);
+                    w.heroes[FELYNA].pips = PIP_MAX;
                     w.emit_at(Ev::Snack, FELYNA);
                     let v = w.rng.below(6) as u8;
                     w.emit_at(Ev::Belch(v), FELYNA);
@@ -168,15 +169,26 @@ pub fn contacts(w: &mut World) {
                     w.noise(x, y, 6);
                 }
             }
+            ItemKind::Coffee => {
+                if !w.heroes[OTTO].downed && w.heroes[OTTO].pips < PIP_MAX && w.bodies[OTTO].overlaps(&w.bodies[i]) {
+                    consume(w, i);
+                    w.heroes[OTTO].pips = PIP_MAX;
+                    w.emit_at(Ev::Coffee, OTTO);
+                    w.say(OTTO, "Coffee. Battery at 100%.", 60);
+                }
+            }
+            ItemKind::Food | ItemKind::Corpse => {}
         }
     }
-    // Fountains and supplement stations.
+    // Fountains, supplement stations and outlets.
     for s in 0..w.statics.len() {
         let r = static_rect(&w.statics[s]);
-        if w.heroes[URUK].downed || !w.bodies[URUK].overlaps_rect(r) {
+        let st = w.statics[s].clone();
+        let h = if st.kind == StaticKind::Outlet { OTTO } else { URUK };
+        if w.heroes[h].downed || !w.bodies[h].overlaps_rect(r) {
             continue;
         }
-        match w.statics[s].kind {
+        match st.kind {
             StaticKind::Fountain => {
                 if w.heroes[URUK].crashed || w.heroes[URUK].haste > 0 {
                     w.heroes[URUK].crashed = false;
@@ -186,11 +198,19 @@ pub fn contacts(w: &mut World) {
                 }
             }
             StaticKind::Station => {
-                if w.heroes[URUK].charges < 3 {
-                    w.heroes[URUK].charges = 3;
+                if !st.used && w.heroes[URUK].pips < PIP_MAX {
+                    w.heroes[URUK].pips = PIP_MAX;
                     w.statics[s].used = true;
                     w.emit_at(Ev::Station, URUK);
-                    w.say(URUK, "Swoll Aura recharged!", 60);
+                    w.say(URUK, "Swoll recharged!", 60);
+                }
+            }
+            StaticKind::Outlet => {
+                if !st.used && w.heroes[OTTO].pips < PIP_MAX {
+                    w.heroes[OTTO].pips = PIP_MAX;
+                    w.statics[s].used = true;
+                    w.emit_at(Ev::Plug, OTTO);
+                    w.say(OTTO, "Charging... 100%.", 60);
                 }
             }
         }

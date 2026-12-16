@@ -304,6 +304,8 @@ pub(crate) fn raw(sfx: Sfx) -> Vec<f32> {
         Sfx::Explosion => explosion(),
         Sfx::Bounce => bounce(),
         Sfx::Snore => snore(),
+        Sfx::Chomp => chomp(),
+        Sfx::PowerUp => power_up(),
     }
 }
 
@@ -1275,6 +1277,29 @@ fn crash() -> Vec<f32> {
         ..note(Waveform::Saw, 55.0, 0.4, 0.25, 0.1)
     };
     layer(&mut out, sfxr(&last, 453), 0.72, 1.0);
+    out
+}
+
+fn chomp() -> Vec<f32> {
+    let mut out = Vec::new();
+    for k in 0..3u64 {
+        let at = k as f32 * 0.17;
+        layer(&mut out, thump(0.08, 120.0, 55.0, 0.6, 470 + k), at, 0.9);
+        layer(&mut out, crackle(0.1, 300.0, 0.8, 1400.0, 473 + k), at + 0.01, 0.7);
+    }
+    layer(&mut out, belch(&grunt_params(), 476), 0.52, 0.8);
+    soft_clip(&mut out, 1.8);
+    out
+}
+
+fn power_up() -> Vec<f32> {
+    let mut out = Vec::new();
+    for (k, m) in [72.0, 76.0, 79.0, 84.0, 88.0].into_iter().enumerate() {
+        let p = SfxrParams { duty: 0.3, ..note(Waveform::Square, m, 0.02, 0.05, 0.25) };
+        layer(&mut out, sfxr(&p, 480 + k as u64), k as f32 * 0.045, 0.6 + k as f32 * 0.08);
+    }
+    let buzz = SfxrParams { wave: Waveform::Noise, freq: 2400.0, sustain: 0.18, decay: 0.08, hpf_cutoff: 1800.0, ..D };
+    layer(&mut out, sfxr(&buzz, 486), 0.0, 0.2);
     out
 }
 

@@ -492,6 +492,10 @@ fn throw_power(w: &mut World, i: usize) {
     if w.pressed(i, Buttons::DOWN) {
         w.heroes[i].power = w.heroes[i].power.saturating_sub(1);
     }
+    // Andead's Big Heave (power 3) costs Rage; with none left he tops out at 2.
+    if i == ANDEAD && w.heroes[ANDEAD].pips == 0 {
+        w.heroes[ANDEAD].power = w.heroes[ANDEAD].power.min(2);
+    }
 }
 
 fn on_one_way(w: &World, i: usize) -> bool {
@@ -560,11 +564,9 @@ fn jump(w: &mut World, i: usize) {
         && !w.heroes[FELYNA].boosted
     {
         w.heroes[FELYNA].jump_buffer = 0;
-        if w.heroes[FELYNA].gas == 0 {
-            w.say(FELYNA, "*squeak* (out of gas)", 50);
+        if !spend(w, FELYNA) {
             return;
         }
-        w.heroes[FELYNA].gas -= 1;
         w.heroes[FELYNA].boosted = true;
         let dx = w.cur[i].dx();
         let b = &mut w.bodies[FELYNA];
@@ -603,6 +605,9 @@ fn overlaps_holds(w: &World, i: usize) -> bool {
 
 fn interact_carry(w: &mut World, i: usize) {
     if w.bodies[i].carrying.is_some() {
+        if i == ANDEAD && w.heroes[ANDEAD].power == 3 && !spend(w, ANDEAD) {
+            return;
+        }
         if i == URUK && !w.bodies[i].grounded && w.bodies[i].vy < 0 && w.heroes[i].power > 0 {
             w.heroes[i].auto_release = true;
         } else {
@@ -659,9 +664,8 @@ fn uruk_actions(w: &mut World) {
 }
 
 fn swoll_aura(w: &mut World) {
-    if w.heroes[URUK].charges == 0 {
-        w.say(URUK, "Out of protein! Find a station.", 80);
-        w.emit_at(Ev::Fizzle, URUK);
+    if w.heroes[URUK].pips == 0 {
+        out_of_pips(w, URUK);
         return;
     }
     let (ux, uy) = (w.bodies[URUK].cx(), w.bodies[URUK].cy());
@@ -684,7 +688,7 @@ fn swoll_aura(w: &mut World) {
         }
     }
     if did {
-        w.heroes[URUK].charges -= 1;
+        w.heroes[URUK].pips -= 1;
         w.emit_at(Ev::Heal, URUK);
         w.say(URUK, "FEEL THE SWOLL!", 60);
     } else {
@@ -693,6 +697,9 @@ fn swoll_aura(w: &mut World) {
 }
 
 fn command(w: &mut World) {
+    if !spend(w, URUK) {
+        return;
+    }
     w.emit_at(Ev::Command, URUK);
     let a = &mut w.heroes[ANDEAD];
     if a.charge != Charge::Idle {
@@ -743,7 +750,15 @@ fn andead_actions(w: &mut World) {
         toggle_brace(w);
         return;
     }
-    if w.pressed(ANDEAD, Buttons::ATTACK) && w.heroes[ANDEAD].cooldown == 0 && w.bodies[ANDEAD].carrying.is_none() {
+    if w.pressed(ANDEAD, Buttons::A2) {
+        devour(w);
+        return;
+    }
+    if w.pressed(ANDEAD, Buttons::ATTACK)
+        && w.heroes[ANDEAD].cooldown == 0
+        && w.bodies[ANDEAD].carrying.is_none()
+        && spend(w, ANDEAD)
+    {
         w.heroes[ANDEAD].cooldown = 34;
         w.heroes[ANDEAD].action = 12;
         w.say(ANDEAD, "SMASH!", 30);
@@ -754,6 +769,45 @@ fn andead_actions(w: &mut World) {
     if w.heroes[ANDEAD].action > 0 {
         w.bodies[ANDEAD].vx = 0;
     }
+}
+
+fn edible(w: &World, j: usize) -> bool {
+    let b = &w.bodies[j];
+    b.alive && !b.frozen && matches!(b.kind, Kind::Item(ItemKind::Food | ItemKind::Corpse))
+}
+
+/// Eat the food or corpse Andead is holding, or the nearest one within reach: full Rage, +2 hearts.
+fn devour(w: &mut World) {
+    let held = w.bodies[ANDEAD].carrying.map(|c| c as usize).filter(|&c| edible(w, c));
+    let target = held.or_else(|| {
+        let b = &w.bodies[ANDEAD];
+        let reach = (b.x - px(10), b.y, b.right() + px(10), b.bottom() + px(2));
+        let cx = b.cx();
+        (FIRST_ENTITY..w.bodies.len())
+            .filter(|&j| edible(w, j) && w.bodies[j].carried_by.is_none() && w.bodies[j].overlaps_rect(reach))
+            .min_by_key(|&j| ((w.bodies[j].cx() - cx).abs(), j))
+    });
+    let Some(j) = target else {
+        w.say(ANDEAD, "hrm? (nothing to eat)", 40);
+        return;
+    };
+    let a = &w.bodies[ANDEAD];
+    if w.heroes[ANDEAD].pips == PIP_MAX && a.hp >= a.max_hp {
+        w.say(ANDEAD, "(full)", 40);
+        return;
+    }
+    if held.is_some() {
+        w.bodies[ANDEAD].carrying = None;
+    }
+    let o = &mut w.bodies[j];
+    o.alive = false;
+    o.carried_by = None;
+    o.flight = None;
+    w.heroes[ANDEAD].pips = PIP_MAX;
+    let a = &mut w.bodies[ANDEAD];
+    a.hp = (a.hp + 2).min(a.max_hp);
+    w.emit_at(Ev::Devour, ANDEAD);
+    w.say(ANDEAD, "NOM NOM NOM. RAGE!", 60);
 }
 
 fn smash(w: &mut World) {
@@ -836,13 +890,30 @@ fn felyna_actions(w: &mut World) {
 }
 
 fn spell(w: &mut World, f: fn(&mut World)) {
-    if w.heroes[FELYNA].gas == 0 {
-        w.say(FELYNA, "*squeak* (out of gas)", 50);
-        w.emit_at(Ev::Fizzle, FELYNA);
-        return;
+    if spend(w, FELYNA) {
+        f(w);
     }
-    w.heroes[FELYNA].gas -= 1;
-    f(w);
+}
+
+/// Spend one resource pip, or grumble and fizzle when there are none left.
+fn spend(w: &mut World, h: usize) -> bool {
+    if w.heroes[h].pips > 0 {
+        w.heroes[h].pips -= 1;
+        return true;
+    }
+    out_of_pips(w, h);
+    false
+}
+
+fn out_of_pips(w: &mut World, h: usize) {
+    let line = match h {
+        URUK => "Out of Swoll! Need protein.",
+        ANDEAD => "...hrrm. HUNGRY. (no Rage)",
+        FELYNA => "*squeak* (out of gas)",
+        _ => "Battery's dead! Outlet? Coffee?",
+    };
+    w.say(h, line, 70);
+    w.emit_at(Ev::Fizzle, h);
 }
 
 fn front_box(b: &Body, w: i32, h: i32) -> (i32, i32, i32, i32) {
@@ -1050,11 +1121,19 @@ fn otto_actions(w: &mut World) {
         return;
     }
     if w.pressed(OTTO, Buttons::A1) {
+        if w.heroes[OTTO].pips == 0 {
+            out_of_pips(w, OTTO);
+            return;
+        }
         let t = bubble_candidates(w).first().copied();
         w.heroes[OTTO].aim = Some(Aim { kind: AimKind::Bubble, target: t });
         return;
     }
     if w.pressed(OTTO, Buttons::A2) {
+        if w.heroes[OTTO].pips == 0 && w.heroes[OTTO].frozen.is_none() {
+            out_of_pips(w, OTTO);
+            return;
+        }
         let list = freeze_candidates(w);
         let t = w.heroes[OTTO].frozen.filter(|f| list.contains(f)).or(list.first().copied());
         w.heroes[OTTO].aim = Some(Aim { kind: AimKind::Freeze, target: t });
@@ -1067,6 +1146,9 @@ fn otto_actions(w: &mut World) {
         return;
     }
     if w.pressed(OTTO, Buttons::A3) && w.bodies[OTTO].grounded {
+        if !spend(w, OTTO) {
+            return;
+        }
         summon(w, CLIPPY, OTTO);
         w.say(OTTO, "I summon CLIPPY!", 50);
         return;
@@ -1084,6 +1166,13 @@ fn otto_actions(w: &mut World) {
 fn cast_bubble(w: &mut World, t: Target) {
     let Target::Body(j) = t else { return };
     let j = j as usize;
+    if w.bodies[j].bubble {
+        w.say(OTTO, "Already protected.", 40);
+        return;
+    }
+    if !spend(w, OTTO) {
+        return;
+    }
     if let Some(old) = w.heroes[OTTO].bubble_on {
         w.bodies[old as usize].bubble = false;
     }
@@ -1118,6 +1207,9 @@ fn cast_freeze(w: &mut World, t: Target) {
     if w.heroes[OTTO].frozen == Some(t) {
         unfreeze(w);
         w.say(OTTO, "Unfreeze Panes.", 40);
+        return;
+    }
+    if !spend(w, OTTO) {
         return;
     }
     unfreeze(w);

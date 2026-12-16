@@ -55,10 +55,11 @@ Room(
 ........................................
 ........................................
 "#,
+    start: (felyna: 1, otto: 1),
     entities: [
-        Sign(at: 'a', text: "FREE WEIGHTS. PULL THE LEVER ON THE HIGH SHELF TO LOWER THE BRIDGE. THE PIT IS TOO WIDE TO JUMP."),
-        Sign(at: 'b', text: "ANDEAD'S BACK DAY (1 / U / Y) TURNS HIM INTO A SPRINGBOARD. JUMP ON HIS BACK TO SUPER-JUMP."),
-        Sign(at: 'c', text: "URUK: PRESS INTERACT WHILE RISING TO THROW AT THE TOP OF THE JUMP. UP / DOWN SETS THE POWER. WATCH THE ARROW GUY."),
+        Sign(at: 'a', text: "THE LEVER ON THE HIGH SHELF LOWERS THE BRIDGE. THE PIT IS TOO WIDE TO JUMP."),
+        Sign(at: 'b', text: "ANDEAD'S {A1} BACK DAY MAKES HIM A SPRINGBOARD. JUMP ON HIS BACK TO SUPER-JUMP."),
+        Sign(at: 'c', text: "URUK: {INTERACT} WHILE RISING THROWS AT THE TOP OF THE JUMP. NO BEANS UP THERE: SAVE YOUR GAS."),
         Gate(at: 'g', id: "bridge", size: (10, 1), mode: Bridge, cond: Lever("lever"), latch: true),
         Lever(at: 'l', id: "lever"),
         Rat(at: 'r', name: Some("Kyle"), asleep: true, facing: Left),

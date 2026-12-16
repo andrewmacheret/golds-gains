@@ -22,8 +22,8 @@ Room(
 #......................................#
 #......................................#
 #......................................#
-#.........................M............#
-#.........................M............#
+#................f........M............#
+#...............===.......M............#
 #.........................M............#
 #.........................M............#
 #.aUA.FO.b..r........c....M.........e..#
@@ -55,9 +55,11 @@ Room(
 ........................................
 ........................................
 "#,
+    start: (andead: 0),
     entities: [
-        Sign(at: 'a', text: "GYM MIRROR AHEAD. ONLY A CHARGING ANDEAD CAN BREAK ONE. HE CHARGES AT ANY AWAKE ENEMY HE CAN SEE, EVEN THROUGH GLASS."),
-        Sign(at: 'b', text: "SHH! KYLE IS NAPPING. ANDEAD CAN CARRY A SLEEPING RAT (INTERACT). UP / DOWN SETS THE THROW POWER."),
+        Sign(at: 'a', text: "ONLY A CHARGING ANDEAD BREAKS A MIRROR. HE CHARGES ANY AWAKE ENEMY HE SEES, EVEN THROUGH GLASS."),
+        Sign(at: 'b', text: "SHH! KYLE IS NAPPING. ANDEAD CAN CARRY HIM. A FULL-POWER HEAVE COSTS 1 RAGE."),
+        Food(at: 'f'),
         Sign(at: 'c', text: "LOCKER ROOM. NO RATS ALLOWED."),
         Rat(at: 'r', name: Some("Kyle"), asleep: true, facing: Right),
         Exit(at: 'e'),

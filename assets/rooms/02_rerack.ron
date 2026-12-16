@@ -21,7 +21,7 @@ Room(
 #......................#######.........#
 #............................#.........#
 #............................#.........#
-#..v...........r.u...........#.........#
+#..v...........r.uk..........#.........#
 ######........#####..........#.........#
 #....#.......................d.........#
 #....%.................................#
@@ -54,10 +54,12 @@ Room(
 ........................................
 ........................................
 "#,
+    start: (otto: 0),
     entities: [
-        Sign(at: 'a', text: "FREE WEIGHTS. HOUSE RULE: ALWAYS RERACK YOUR WEIGHTS. THE DOOR OPENS WHEN THE PAN WEIGHS EXACTLY 135 LB."),
-        Sign(at: 'b', text: "ONLY ANDEAD LIFTS THE 45S. URUK HANDLES 25 LB AND UNDER. OTTO'S FORMULAS SHOW EVERY WEIGHT, EVEN YOURS."),
-        Sign(at: 'c', text: "THE PAN. UP / DOWN WHILE CARRYING SETS THROW POWER; POWER 0 SETS THINGS DOWN GENTLY."),
+        Sign(at: 'a', text: "HOUSE RULE: ALWAYS RERACK YOUR WEIGHTS. THE DOOR OPENS AT EXACTLY 135 LB ON THE PAN."),
+        Sign(at: 'b', text: "ONLY ANDEAD LIFTS 45S. URUK LIFTS 25 AND UNDER. OTTO'S {A3}... NEEDS COFFEE FIRST."),
+        Sign(at: 'c', text: "THE PAN. {UP} / {DOWN} WHILE CARRYING SETS THROW POWER. POWER 0 SETS THINGS DOWN."),
+        Coffee(at: 'k'),
         Scale(at: 's', id: "pan", width: 5),
         Gate(at: 'd', id: "door", size: (1, 3), mode: Door, cond: ScaleExact("pan", 135.0), latch: true),
         Exit(at: 'e'),

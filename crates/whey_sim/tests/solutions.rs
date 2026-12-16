@@ -109,7 +109,22 @@ fn replays_are_deterministic() {
     }
 }
 
+// --- DOD's Workshop ---------------------------------------------------------------------
+
+#[test]
+fn workshop_smash_needs_rage_from_the_drumstick() {
+    let src = upto(&solution("01_workshop"), "walk_to 16.5") + "walk_to 18\nface right\ntap X\nwait 40\nexpect andead pips 0\n";
+    let w = play("01_workshop", &src);
+    assert_eq!(w.grid.get(20, 17), Tile::Cracked, "Andead smashed with no Rage");
+}
+
 // --- Always Rerack Your Weights ---------------------------------------------------------
+
+#[test]
+fn rerack_clippy_needs_the_coffee() {
+    let w = play("02_rerack", "as otto\ntap 3\nwait 10\nexpect otto pips 0\n");
+    assert!(!w.bodies[whey_sim::body::CLIPPY].alive, "Clippy summoned on a dead battery");
+}
 
 #[test]
 fn rerack_wrong_weight_keeps_the_door_shut() {
@@ -145,11 +160,13 @@ fn fastball_solution_lands_on_the_shelf() {
 
 #[test]
 fn fastball_without_the_protect_sheet_is_shot_down() {
-    let w = fastball_throw(|s| without(&s, "cast bubble"));
+    let w = fastball_throw(|s| without(&s, "cast bubble").replace("expect otto pips 0\n", ""));
     assert!(!on_shelf(&w));
     // Even drifting the super-jump for extra distance.
     let w = fastball_throw(|s| {
-        without(&s, "cast bubble").replace("tap J                      # super-jump", "press R\ntap J")
+        without(&s, "cast bubble")
+            .replace("expect otto pips 0\n", "")
+            .replace("tap J                      # super-jump", "press R\ntap J")
     });
     assert!(!on_shelf(&w));
 }
@@ -162,14 +179,36 @@ fn fastball_elf_cannot_reach_the_lever() {
             let s = s
                 .replace("tap 3                      # panther\nwait 6\ntap 3                      # armadillo\nexpect armadillo\n", "")
                 .replace("tap J                      # super-jump", "press R\ntap J");
-            if bubble { s } else { without(&s, "cast bubble") }
+            if bubble { s } else { without(&s, "cast bubble").replace("expect otto pips 0\n", "") }
         });
         let f = &w.bodies[heroes::FELYNA];
         assert!(f.cx() < tiles(27), "an elf got past the mousehole to x={}", to_px(f.cx()));
     }
 }
 
+#[test]
+fn fastball_otto_has_one_battery_for_the_protect_sheet() {
+    // Spend the only Battery cell on Uruk and Felyna can't be protected.
+    let sol = solution("03_fastball");
+    let src = upto(&sol, "cast bubble felyna") + "cast bubble uruk\nexpect otto pips 0\ncast bubble felyna\n";
+    let (_, w, res) = script::run(&def("03_fastball"), &src);
+    assert!(res.is_err(), "Otto cast a second Protect Sheet");
+    assert!(!w.bodies[whey_sim::heroes::FELYNA].bubble);
+}
+
 // --- Mirror, Mirror ---------------------------------------------------------------------
+
+#[test]
+fn mirror_heave_needs_rage() {
+    // No Devour: Andead can't wind up a full-power heave, and power 2 falls short of the gap.
+    let base = "as andead\nwalk_to 11\nface right\ntap I\nexpect carrying\n";
+    let (_, _, res) = script::run(&def("04_mirror"), &format!("{base}power 3\n"));
+    assert!(res.is_err(), "power 3 without Rage");
+    let src = format!("{base}power 2\nwalk_to 21.75\nface right\ntap I\nwait 120\nexpect andead pips 0\n");
+    let w = play("04_mirror", &src);
+    let kyle = w.bodies.iter().find(|b| b.is_enemy()).unwrap();
+    assert!(kyle.cx() < tiles(26), "a power-2 heave cleared the mirror (x={})", to_px(kyle.cx()));
+}
 
 #[test]
 fn mirror_waking_kyle_on_this_side_wastes_him() {

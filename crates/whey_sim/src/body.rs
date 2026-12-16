@@ -96,8 +96,16 @@ impl Form {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub enum ItemKind {
+    /// Beans: refill Felyna's Gas on touch.
     Snack,
+    /// Uplink EnerGainZ: Uruk can't resist.
     Shake,
+    /// Coffee: recharges Otto's Battery on touch.
+    Coffee,
+    /// A drumstick: Andead Devours it for Rage.
+    Food,
+    /// What's left of a defeated enemy. Andead Devours it for Rage.
+    Corpse,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]

@@ -113,6 +113,10 @@ pub enum Sfx {
     Bounce,
     /// Sleeping rat snore (quiet).
     Snore,
+    /// Andead Devours something: big wet crunches.
+    Chomp,
+    /// Otto's laptop recharging: a rising electric arpeggio.
+    PowerUp,
 }
 
 impl Sfx {
@@ -185,6 +189,8 @@ impl Sfx {
         Sfx::Explosion,
         Sfx::Bounce,
         Sfx::Snore,
+        Sfx::Chomp,
+        Sfx::PowerUp,
     ];
 
     /// Stable snake_case file-ish name, e.g. `"jump_uruk"`, `"toot_3"`, `"belch_0"`.
@@ -243,6 +249,8 @@ impl Sfx {
             Sfx::Explosion => "explosion",
             Sfx::Bounce => "bounce",
             Sfx::Snore => "snore",
+            Sfx::Chomp => "chomp",
+            Sfx::PowerUp => "power_up",
         };
         s.to_owned()
     }
@@ -252,7 +260,7 @@ impl Sfx {
         match self {
             Sfx::Toot(_) | Sfx::Belch(_) | Sfx::Explosion => 1.0,
             Sfx::Smash => 0.9,
-            Sfx::Break | Sfx::Thruster | Sfx::HeavyLand | Sfx::Grunt => 0.8,
+            Sfx::Break | Sfx::Thruster | Sfx::HeavyLand | Sfx::Grunt | Sfx::Chomp => 0.8,
             Sfx::SuperJump
             | Sfx::Hurt
             | Sfx::Downed

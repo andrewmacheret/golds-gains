@@ -140,6 +140,15 @@ pub enum EntityDef {
     Station {
         at: char,
     },
+    Coffee {
+        at: char,
+    },
+    Food {
+        at: char,
+    },
+    Outlet {
+        at: char,
+    },
 }
 
 impl EntityDef {
@@ -158,7 +167,10 @@ impl EntityDef {
             | EntityDef::Snack { at }
             | EntityDef::Shake { at }
             | EntityDef::Fountain { at }
-            | EntityDef::Station { at } => *at,
+            | EntityDef::Station { at }
+            | EntityDef::Coffee { at }
+            | EntityDef::Food { at }
+            | EntityDef::Outlet { at } => *at,
         }
     }
 }
@@ -176,6 +188,24 @@ struct RoomFile {
     bg: String,
     #[serde(default)]
     entities: Vec<EntityDef>,
+    /// Resource pips each hero starts the room with (all full unless a room says otherwise).
+    #[serde(default)]
+    start: StartPips,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(default)]
+struct StartPips {
+    uruk: u8,
+    andead: u8,
+    felyna: u8,
+    otto: u8,
+}
+
+impl Default for StartPips {
+    fn default() -> Self {
+        StartPips { uruk: 3, andead: 3, felyna: 3, otto: 3 }
+    }
 }
 
 /// A parsed room, ready to build a `World` from.
@@ -193,6 +223,8 @@ pub struct RoomDef {
     pub heroes: [(i32, i32); 4],
     pub anchors: Vec<(char, i32, i32)>,
     pub entities: Vec<EntityDef>,
+    /// Starting resource pips (Uruk, Andead, Felyna, Otto).
+    pub pips: [u8; 4],
 }
 
 impl RoomDef {
@@ -283,6 +315,7 @@ impl RoomDef {
             heroes: hero_tiles,
             anchors,
             entities: file.entities,
+            pips: [file.start.uruk, file.start.andead, file.start.felyna, file.start.otto],
         })
     }
 

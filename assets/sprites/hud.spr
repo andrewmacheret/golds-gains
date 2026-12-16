@@ -66,6 +66,52 @@ NKKKKN
 ..NN..
 end
 
+sprite hud.rage
+outline k
+frame 8
+..r...
+.rro.r
+.roorr
+rroyor
+rooyyr
+.RooR.
+end
+
+sprite hud.rage.empty
+outline k
+frame 8
+..N...
+.NKK.N
+.NKKNN
+NKKKKN
+NKKKKN
+.NKKN.
+end
+
+sprite hud.battery
+outline k
+frame 8
+..ll..
+lttttl
+ltwttl
+ltttyl
+ltyttl
+ltttTl
+lTTTTl
+end
+
+sprite hud.battery.empty
+outline k
+frame 8
+..NN..
+NKKKKN
+NKKKKN
+NKKKKN
+NKKKKN
+NKKKKN
+NNNNNN
+end
+
 # off-screen ally indicator, points right (rotate as needed)
 sprite hud.arrow
 outline k

@@ -74,8 +74,29 @@ tap I
 wait 10
 walk_to 21
 expect scale pan 120
+walk_to 19
+tap J
+wait 12
+press L
+until grounded
+release
+walk_to 18
+face right
+tap I                      # the coffee
+expect carrying
+walk_to 20
+until grounded
+walk_to 15
+power 0
+face left
+tap I                      # set it down for Otto
+wait 10
+walk_to 19
 
 as otto
+expect otto pips 0
+walk_to 14                 # coffee: battery full
+expect otto pips 3
 walk_to 21
 tap 3                      # Clippy
 press U

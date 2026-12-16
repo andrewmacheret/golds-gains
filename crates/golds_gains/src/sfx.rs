@@ -28,6 +28,8 @@ pub fn sfx_for(ev: &Event, w: &World) -> Option<Sfx> {
         Ev::Flame => Sfx::Flame,
         Ev::SleepGas => Sfx::GasHiss,
         Ev::Snack => Sfx::Snack,
+        Ev::Devour => Sfx::Chomp,
+        Ev::Coffee | Ev::Plug => Sfx::PowerUp,
         Ev::Slurp | Ev::Drink => Sfx::Drink,
         Ev::Crash => Sfx::Crash,
         Ev::Station | Ev::Heal | Ev::Revive(_) => Sfx::Heal,

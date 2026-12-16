@@ -34,6 +34,9 @@ pub enum Ev {
     Crash,
     Drink,
     Station,
+    Coffee,
+    Plug,
+    Devour,
     Smash,
     Break,
     ChargeAlert,
@@ -105,6 +108,9 @@ pub struct Aim {
     pub target: Option<Target>,
 }
 
+/// Every hero's resource holds this many pips; refills top it up to full.
+pub const PIP_MAX: u8 = 3;
+
 /// Per-hero state beyond the body. Fields unused by a hero stay at defaults.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct HeroState {
@@ -120,8 +126,9 @@ pub struct HeroState {
     pub auto_release: bool,
     /// Generic action timer (SMASH wind-up, pounce).
     pub action: i32,
+    /// The hero's ability resource: Uruk's Swoll, Andead's Rage, Felyna's Gas, Otto's Battery.
+    pub pips: u8,
     // Uruk
-    pub charges: u8,
     pub haste: u8,
     pub crashed: bool,
     pub climbing: bool,
@@ -134,7 +141,6 @@ pub struct HeroState {
     /// Stay put when unclaimed (after HERE), otherwise follow Uruk.
     pub anchored: bool,
     // Felyna
-    pub gas: u8,
     pub form: Form,
     pub familiar: bool,
     // Otto
@@ -159,7 +165,7 @@ impl HeroState {
             power: 2,
             auto_release: false,
             action: 0,
-            charges: 3,
+            pips: PIP_MAX,
             haste: 0,
             crashed: false,
             climbing: false,
@@ -168,7 +174,6 @@ impl HeroState {
             calm: 0,
             goto: None,
             anchored: false,
-            gas: 3,
             form: Form::Elf,
             familiar: false,
             aim: None,
@@ -228,7 +233,10 @@ pub struct Gate {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub enum StaticKind {
     Fountain,
+    /// Uplink protein station: refills Uruk's Swoll once.
     Station,
+    /// Wall outlet: recharges Otto's Battery once.
+    Outlet,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -332,7 +340,7 @@ impl World {
             tick: 0,
             grid: room.grid.clone(),
             bodies: Vec::new(),
-            heroes: [HeroState::new(), HeroState::new(), HeroState::new(), HeroState::new()],
+            heroes: std::array::from_fn(|h| HeroState { pips: room.pips[h].min(PIP_MAX), ..HeroState::new() }),
             levers: Vec::new(),
             buttons: Vec::new(),
             scales: Vec::new(),
@@ -464,8 +472,13 @@ impl World {
                     b.place_on_tile(tx, ty);
                     w.bodies.push(b);
                 }
-                EntityDef::Snack { .. } | EntityDef::Shake { .. } => {
-                    let k = if matches!(e, EntityDef::Snack { .. }) { ItemKind::Snack } else { ItemKind::Shake };
+                EntityDef::Snack { .. } | EntityDef::Shake { .. } | EntityDef::Coffee { .. } | EntityDef::Food { .. } => {
+                    let k = match e {
+                        EntityDef::Snack { .. } => ItemKind::Snack,
+                        EntityDef::Shake { .. } => ItemKind::Shake,
+                        EntityDef::Coffee { .. } => ItemKind::Coffee,
+                        _ => ItemKind::Food,
+                    };
                     let mut b = Body::new(Kind::Item(k), 8, 10, 1, 0);
                     b.place_on_tile(tx, ty);
                     w.bodies.push(b);
@@ -474,6 +487,7 @@ impl World {
                     w.statics.push(Static { kind: StaticKind::Fountain, tx, ty, used: false })
                 }
                 EntityDef::Station { .. } => w.statics.push(Static { kind: StaticKind::Station, tx, ty, used: false }),
+                EntityDef::Outlet { .. } => w.statics.push(Static { kind: StaticKind::Outlet, tx, ty, used: false }),
             }
         }
         // Settle everything onto the floor so the first tick is stable.
@@ -726,11 +740,25 @@ impl World {
                     self.bodies[i].alive = false;
                     self.emit_at(Ev::Defeat(i as u16), i);
                     self.drop_carried(i);
+                    self.leave_corpse(i);
                 }
                 true
             }
             _ => false,
         }
+    }
+
+    /// A defeated enemy leaves a body behind: something heavy to carry, or a snack for Andead.
+    fn leave_corpse(&mut self, i: usize) {
+        let (cx, bottom, facing) = (self.bodies[i].cx(), self.bodies[i].bottom(), self.bodies[i].facing);
+        let mut c = Body::new(Kind::Item(ItemKind::Corpse), 14, 8, 1, self.bodies[i].weight);
+        c.x = cx - px(7);
+        c.y = bottom - px(8);
+        c.facing = facing;
+        if self.rect_blocked(c.rect(), false) {
+            c.y = self.bodies[i].y;
+        }
+        self.bodies.push(c);
     }
 
     pub fn pop_bubble(&mut self, i: usize) {

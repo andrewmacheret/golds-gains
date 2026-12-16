@@ -95,7 +95,7 @@ pub fn hero_cards(c: &mut Canvas, art: &Art, w: &World, hud: &Hud) {
         let mut status_col = art.color("gold");
         match h {
             URUK => {
-                pips(c, art, (heart_end + 3, y + 13), (hs.charges as i32, 3), ("hud.charge", "hud.charge.empty"));
+                pips(c, art, (heart_end + 3, y + 13), (hs.pips as i32, 3), ("hud.charge", "hud.charge.empty"));
                 if hs.crashed {
                     status = "CRASH".into();
                     status_col = art.color("red");
@@ -118,7 +118,7 @@ pub fn hero_cards(c: &mut Canvas, art: &Art, w: &World, hud: &Hud) {
                 };
             }
             FELYNA => {
-                pips(c, art, (heart_end + 3, y + 13), (hs.gas as i32, 3), ("hud.gas", "hud.gas.empty"));
+                pips(c, art, (heart_end + 3, y + 13), (hs.pips as i32, 3), ("hud.gas", "hud.gas.empty"));
                 status = match hs.form {
                     Form::Elf if hs.familiar => "JIMOTHY".into(),
                     Form::Elf => String::new(),

@@ -7,8 +7,10 @@ tap 3                      # armadillo
 expect armadillo
 
 as otto
+expect otto pips 1
 walk_to 10
 cast bubble felyna
+expect otto pips 0
 
 as andead
 walk_to 16
@@ -40,6 +42,7 @@ until felyna still within 120
 expect felyna above 6
 
 as felyna
+expect felyna pips 1           # one fart left: don't waste it
 expect enemy 0 asleep
 tap 3                      # revert to elf... *TOOT*
 expect elf
@@ -47,6 +50,7 @@ until enemy 0 awake within 5
 face left
 tap 2                      # Sleeping Gas while Kyle is still groggy
 until enemy 0 asleep within 40
+expect felyna pips 0
 walk_to 30
 tap I                      # pull the lever: the bridge extends
 expect gate bridge open

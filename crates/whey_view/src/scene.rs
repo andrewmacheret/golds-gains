@@ -201,6 +201,8 @@ pub fn mechanisms(c: &mut Canvas, art: &Art, w: &World, formulas: bool) {
             (StaticKind::Fountain, _) => "fountain",
             (StaticKind::Station, false) => "protein_station",
             (StaticKind::Station, true) => "protein_station.empty",
+            (StaticKind::Outlet, false) => "outlet",
+            (StaticKind::Outlet, true) => "outlet.empty",
         };
         draw_sprite(c, art, name, w.tick, s.tx * TILE + 8, (s.ty + 1) * TILE + OY - 1, &Blit::default());
     }
@@ -318,6 +320,9 @@ fn body_sprite(w: &World, i: usize, fx: &Fx) -> (String, u32, i32) {
         }
         Kind::Item(ItemKind::Snack) => (s("snack"), anim, 0),
         Kind::Item(ItemKind::Shake) => (s("shake"), anim, 0),
+        Kind::Item(ItemKind::Coffee) => (s("coffee"), anim, 0),
+        Kind::Item(ItemKind::Food) => (s("food"), anim, 0),
+        Kind::Item(ItemKind::Corpse) => (s("corpse"), anim, 0),
         Kind::Rat(ai) => {
             let name = if b.asleep || b.frozen && b.stun > 0 {
                 s("rat.sleep")
