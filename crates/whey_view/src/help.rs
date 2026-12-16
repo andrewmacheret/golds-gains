@@ -1,4 +1,4 @@
-//! The paged help screen: one general controls page, then one page per hero.
+//! The paged help screen: a general controls page, one page per hero, then the refills.
 
 use whey_art::canvas::text_width;
 use whey_art::{Art, Blit, Canvas, Rgba};
@@ -7,9 +7,10 @@ use crate::glyph::{self, Act, DeviceKind, keycap, keycap_width, rich_outline, ri
 use crate::scene::draw_sprite_centred;
 use crate::ui::{HERO_NAMES, big_text, big_width};
 use crate::{W, draw_sprite};
+use whey_sim::world::Refill;
 
-pub const PAGES: usize = 5;
-pub const PAGE_NAMES: [&str; PAGES] = ["CONTROLS", "URUK", "ANDEAD", "FELYNA", "OTTO"];
+pub const PAGES: usize = 6;
+pub const PAGE_NAMES: [&str; PAGES] = ["CONTROLS", "URUK", "ANDEAD", "FELYNA", "OTTO", "REFILLS"];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Cost {
@@ -33,8 +34,8 @@ pub struct HeroHelp {
     pub hp: i32,
     pub resource: &'static str,
     pub icon: &'static str,
-    pub refill: &'static str,
-    pub refill_sprites: &'static [&'static str],
+    /// Another way to charge, besides the refills that name this hero.
+    pub refill_extra: &'static str,
     pub flaw: &'static str,
     pub forms: &'static [&'static str],
     pub abilities: &'static [Ability],
@@ -53,12 +54,12 @@ pub const HEROES: [HeroHelp; 4] = [
         hp: 6,
         resource: "SWOLL",
         icon: "hud.charge",
-        refill: "A PROTEIN STATION. IT NEVER RUNS OUT.",
-        refill_sprites: &["protein_station"],
-        flaw: "SUPPLEMENTS! A SHAKE GIVES 3 HUGE JUMPS, THEN HE CRASHES. THE FOUNTAIN CURES IT.",
+        refill_extra: "",
+        flaw: "SUPPLEMENTS! PRE-WORKOUT GIVES 3 HUGE JUMPS, THEN HE CRASHES. A WATER FOUNTAIN CURES IT.",
         forms: &["uruk.idle"],
         abilities: &[
             ab(&[Act::Jump], "HIGH JUMP", Free, "THE HIGHEST JUMPER. HOLD {UP} ON CLIMBING HOLDS TO CLIMB."),
+            ab(&[Act::Jump], "SUPER-JUMP", Free, "JUMP OFF A BRACED ANDEAD'S BACK. ONLY URUK HAS THE LEGS FOR IT."),
             ab(&[Act::Interact], "SPOT ME", Free, "PICK UP A FRIEND OR A WEIGHT UP TO 25 LB. PRESS AGAIN TO THROW."),
             ab(&[Act::UpDown], "THROW POWER", Free, "WHILE CARRYING: SETS THE ARC. POWER 0 SETS IT DOWN."),
             ab(
@@ -78,22 +79,22 @@ pub const HEROES: [HeroHelp; 4] = [
         hp: 8,
         resource: "RAGE",
         icon: "hud.rage",
-        refill: "DEVOUR FOOD OR A DEFEATED ENEMY, AS OFTEN AS YOU LIKE.",
-        refill_sprites: &["food", "corpse"],
+        refill_extra: "DEVOUR ({A2}) A DEFEATED ENEMY",
         flaw: "CHARGES AT ANY AWAKE ENEMY HE SEES, EVEN THROUGH GLASS (ONLY A CHARGE BREAKS A MIRROR). WHEN NOBODY DRIVES HIM, HE FOLLOWS URUK.",
         forms: &["andead.idle"],
         abilities: &[
-            ab(&[Act::Interact], "HEAVE", Free, "LIFT ANYTHING, EVEN 45S AND FRIENDS. PRESS AGAIN TO THROW."),
+            ab(&[Act::Interact], "HEAVE", Free, "LIFT 45S, FRIENDS AND SLEEPING ENEMIES. PRESS AGAIN TO THROW."),
             ab(&[Act::UpDown], "THROW POWER", Free, "WHILE CARRYING: SETS THE ARC. POWER 0 SETS IT DOWN."),
             ab(&[Act::UpDown], "BIG HEAVE", Pip, "POWER 3 USES HIS RAGE. WITHOUT RAGE HE TOPS OUT AT 2."),
             ab(&[Act::Attack], "SMASH", Pip, "BREAKS CRACKED WALLS, HITS LEVERS AND ENEMIES."),
-            ab(&[Act::A1], "BACK DAY", Free, "BRACE. A FRIEND WHO JUMPS OFF HIS BACK SUPER-JUMPS."),
+            ab(&[Act::A1], "BACK DAY", Free, "BRACE, AND URUK CAN SUPER-JUMP OFF HIS BACK. {A1} AGAIN TO STAND UP."),
             ab(
                 &[Act::A2],
                 "DEVOUR",
                 Free,
-                "EAT FOOD OR A DEFEATED ENEMY: RAGE AND +2 HEARTS. THE MEAL STAYS FOR SECONDS.",
+                "GNAW A DEFEATED ENEMY: RAGE AND +2 HEARTS. THE REMAINS STAY PUT FOR SECONDS.",
             ),
+            ab(&[], "MUSCLE", Free, "RUSTED, STIFF LEVERS NEED URUK OR ANDEAD. FAMILIARS CAN'T BUDGE THEM."),
         ],
     },
     HeroHelp {
@@ -102,15 +103,14 @@ pub const HEROES: [HeroHelp; 4] = [
         hp: 4,
         resource: "GAS",
         icon: "hud.gas",
-        refill: "SNACKS AND BEANS. THEY NEVER RUN OUT.",
-        refill_sprites: &["snack"],
+        refill_extra: "",
         flaw: "TURNING BACK INTO AN ELF LETS OUT A LOUD TOOT. IT WAKES UP SLEEPERS.",
         forms: &["felyna.idle", "panther.idle", "armadillo.idle"],
         abilities: &[
-            ab(&[Act::Jump], "BUTT THRUSTER", Pip, "JUMP AGAIN IN MID-AIR (ELF ONLY)."),
-            ab(&[Act::Attack], "THUNDER BELCH", Pip, "SHOVES LIGHT THINGS AND STUNS ENEMIES."),
-            ab(&[Act::A1], "FARTFLAME", Pip, "BURNS WEBS AND SINGES ENEMIES."),
-            ab(&[Act::A2], "SLEEPING GAS", Pip, "A CLOUD THAT PUTS ENEMIES TO SLEEP."),
+            ab(&[Act::Jump], "BUTT THRUSTER", Pip, "A FART OUT THE BACK: JUMP AGAIN IN MID-AIR (ELF ONLY)."),
+            ab(&[Act::Attack], "THUNDER BELCH", Pip, "OUT THE FRONT: SHOVES LIGHT THINGS AND STUNS ENEMIES."),
+            ab(&[Act::A1], "FARTFLAME", Pip, "OUT THE BACK: BURNS WEBS AND SINGES ENEMIES. FACE AWAY TO AIM."),
+            ab(&[Act::A2], "SLEEPING GAS", Pip, "OUT THE BACK: A CLOUD BEHIND HER PUTS ENEMIES TO SLEEP."),
             ab(&[Act::A3], "SHAPESHIFT", Free, "ELF > PANTHER (POUNCE: {ATTACK}) > ARMADILLO (THROWABLE)."),
             ab(&[Act::Interact], "JIMOTHY", Free, "AS AN ELF, SEND HER RACCOON INTO VENTS. {A3} CALLS HIM BACK."),
         ],
@@ -121,8 +121,7 @@ pub const HEROES: [HeroHelp; 4] = [
         hp: 2,
         resource: "BATTERY",
         icon: "hud.battery",
-        refill: "COFFEE OR A WALL OUTLET. NEITHER RUNS OUT.",
-        refill_sprites: &["coffee", "outlet"],
+        refill_extra: "",
         flaw: "ONLY 2 HEARTS, AND HE RUNS AWAY FROM RATS.",
         forms: &["otto.idle"],
         abilities: &[
@@ -153,7 +152,7 @@ pub const RULES: [&str; 5] = [
     "GET ALL FOUR HEROES TO THE EXIT DOOR.",
     "PLAYING ALONE? YOU CONTROL ALL FOUR. {SWAP} SWITCHES HERO; THE REST WAIT (ANDEAD FOLLOWS URUK).",
     "{INTERACT} PULLS LEVERS AND PICKS THINGS UP. WHILE CARRYING, {UD} SETS THROW POWER (0 SETS IT DOWN).",
-    "EACH HERO HOLDS ONE SPECIAL MOVE. USED IT? WALK BACK TO A REFILL: REFILLS NEVER RUN OUT.",
+    "EVERYONE STARTS EMPTY AND HOLDS ONE CHARGE. USED IT? WALK BACK TO A REFILL: THEY NEVER RUN OUT.",
     "STUCK? HOLD {RESET} TO RESET THE ROOM, OR ASK FOR A HINT IN THE MENU.",
 ];
 
@@ -164,14 +163,34 @@ fn ink(art: &Art) -> Rgba {
     art.color("ink")
 }
 
+/// One line of flavor per refill, for the REFILLS page.
+pub fn refill_blurb(r: Refill) -> &'static str {
+    match r {
+        Refill::Station => "UPLINK BRANDED. FIRST SCOOP FREE, THE NEXT FORTY ON AUTO-SHIP.",
+        Refill::Drumstick => "NOBODY KNOWS WHERE IT CAME FROM. ANDEAD DIDN'T ASK.",
+        Refill::Beans => "THE MAGICAL FRUIT. FELYNA CALLS THEM SPELL COMPONENTS.",
+        Refill::Outlet => "OTTO'S LAPTOP HAS BEEN ON 2% SINCE THE Q3 REVIEW.",
+        Refill::Burrito => "FELYNA WANTS THE BEANS. ANDEAD WANTS THE REST, WRAPPER INCLUDED.",
+        Refill::Proffee => "PROTEIN PLUS COFFEE. GAINS FOR URUK, A CLEAN INBOX FOR OTTO.",
+        Refill::Cola => "BUBBLES FOR FELYNA, CAFFEINE FOR OTTO. DO NOT SHAKE.",
+        Refill::GainzBar => "37 G PROTEIN, 0 G FLAVOR. SIGN UP TWO FRIENDS FOR A FREE BOX!",
+        Refill::Platter => "CHEAT DAY! ZERO CALORIES IF NOBODY LOGS IT IN A SPREADSHEET.",
+    }
+}
+
+/// Every refill that charges hero `h`, by name.
+pub fn refills_for(h: usize) -> Vec<&'static str> {
+    Refill::ALL.iter().filter(|r| r.charges(h)).map(|r| r.name()).collect()
+}
+
 /// Draw help page `page` (0 = controls) for a reader on `d`. The caller dims the backdrop.
 pub fn draw(c: &mut Canvas, art: &Art, page: usize, d: DeviceKind, frame: u32) {
     let page = page.min(PAGES - 1);
     tabs(c, art, page, d);
-    if page == 0 {
-        controls_page(c, art, d);
-    } else {
-        hero_page(c, art, page - 1, d, frame);
+    match page {
+        0 => controls_page(c, art, d),
+        p if p <= HEROES.len() => hero_page(c, art, p - 1, d, frame),
+        _ => refills_page(c, art, d, frame),
     }
     let footer = [(Act::LeftRight, "PAGE"), (Act::Pause, "BACK")];
     let fw = glyph::hint_row_width(&footer, d);
@@ -280,17 +299,17 @@ fn hero_page(c: &mut Canvas, art: &Art, h: usize, d: DeviceKind, frame: u32) {
         draw_sprite_centred(c, art, help.icon, 0, x + 3, y + 3, &Blit::default());
         x += 8;
     }
-    let y = 76;
-    let mut x = 130 + c.text_outline(130, y, "REFILL:", grey, ink(art)) + 6;
-    x += c.text_outline(x, y, help.refill, cream, ink(art)) + 8;
-    for s in help.refill_sprites {
-        if let Some(sp) = art.sprite(s) {
-            let f = sp.frame_at(frame);
-            c.blit(f, (0, f.h as i32 / 2), x, y + 3, &Blit::default());
-            x += f.w as i32 + 4;
-        }
+    let mut y = 76;
+    let x = 130 + c.text_outline(130, y, "REFILLS:", grey, ink(art)) + 6;
+    let mut refill = refills_for(h).join(", ");
+    if !help.refill_extra.is_empty() {
+        refill = format!("{refill}, OR {}", help.refill_extra);
     }
-    let flaw_y = 92;
+    for line in rich_wrap(&refill, 620 - x, d) {
+        rich_outline(c, art, (x, y), &line, d, cream);
+        y += 10;
+    }
+    let flaw_y = y + 6;
     let flaw_x = 130 + c.text_outline(130, flaw_y, "FLAW:", art.color("red"), ink(art)) + 6;
     for (k, line) in whey_art::canvas::wrap(help.flaw, 620 - flaw_x).iter().enumerate() {
         c.text_outline(flaw_x, flaw_y + k as i32 * 10, line, art.color("orange"), ink(art));
@@ -332,6 +351,53 @@ fn hero_page(c: &mut Canvas, art: &Art, h: usize, d: DeviceKind, frame: u32) {
     }
 }
 
+fn refills_page(c: &mut Canvas, art: &Art, d: DeviceKind, frame: u32) {
+    let (cream, grey, gold) = (art.color("cream"), art.color("grey_light"), art.color("gold"));
+    let intro = [
+        "EVERYONE STARTS A ROOM EMPTY. TOUCH A REFILL TO CHARGE EVERY HERO IT NAMES.",
+        "REFILLS ARE BOLTED DOWN AND NEVER RUN OUT. ANDEAD CAN ALSO DEVOUR ({A2}) A DEFEATED ENEMY.",
+    ];
+    for (k, line) in intro.iter().enumerate() {
+        let w = glyph::rich_width(line, d);
+        rich_outline(c, art, (W as i32 / 2 - w / 2, 28 + k as i32 * 11), line, d, cream);
+    }
+    let (card_w, card_h, gap) = (200, 88, 6);
+    let x0 = W as i32 / 2 - (3 * card_w + 2 * gap) / 2;
+    let top = 56;
+    for (k, r) in Refill::ALL.iter().enumerate() {
+        let x = x0 + (k as i32 % 3) * (card_w + gap);
+        let y = top + (k as i32 / 3) * (card_h + gap);
+        c.fill_rect_a(x, y, card_w, card_h, ink(art), 150);
+        c.rect(x, y, card_w, card_h, art.color("ink_soft"));
+        draw_sprite_centred(c, art, r.sprite(), frame, x + 22, y + card_h / 2, &Blit::default());
+        let tx = x + 46;
+        c.text_outline(tx, y + 8, r.name(), gold, ink(art));
+        // Who it charges: each hero's resource icon and name, in their colour.
+        let heroes = r.heroes();
+        let mut hx = tx;
+        let hy = y + 22;
+        if heroes.len() == HEROES.len() {
+            for help in &HEROES {
+                draw_sprite_centred(c, art, help.icon, 0, hx + 3, hy + 3, &Blit::default());
+                hx += 9;
+            }
+            c.text_outline(hx + 2, hy, "EVERYONE", cream, ink(art));
+        } else {
+            for (n, &h) in heroes.iter().enumerate() {
+                if n > 0 {
+                    hx += c.text_outline(hx, hy, "+", grey, ink(art)) + 4;
+                }
+                draw_sprite_centred(c, art, HEROES[h].icon, 0, hx + 3, hy + 3, &Blit::default());
+                hx += 9;
+                hx += c.text_outline(hx, hy, HERO_NAMES[h], art.color(HEROES[h].colour), ink(art)) + 4;
+            }
+        }
+        for (n, line) in whey_art::canvas::wrap(refill_blurb(*r), card_w - 52).iter().enumerate().take(4) {
+            c.text_outline(tx, y + 38 + n as i32 * 10, line, grey, ink(art));
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -350,6 +416,17 @@ mod tests {
 
     #[test]
     fn every_hero_has_a_page() {
-        assert_eq!(PAGE_NAMES[1..], HERO_NAMES);
+        assert_eq!(PAGE_NAMES[1..=HEROES.len()], HERO_NAMES);
+    }
+
+    #[test]
+    fn every_hero_has_a_refill_and_every_blurb_fits() {
+        for (h, name) in HERO_NAMES.iter().enumerate().take(HEROES.len()) {
+            assert!(!refills_for(h).is_empty(), "{name} has no refill");
+        }
+        for r in Refill::ALL {
+            let n = whey_art::canvas::wrap(refill_blurb(r), 148).len();
+            assert!(n <= 4, "{} blurb wraps to {n} lines", r.name());
+        }
     }
 }

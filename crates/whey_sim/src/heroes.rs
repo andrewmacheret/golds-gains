@@ -11,7 +11,7 @@ pub const ANDEAD: usize = 1;
 pub const FELYNA: usize = 2;
 pub const OTTO: usize = 3;
 
-pub const SUPER_JUMP: i32 = 2048;
+pub const SUPER_JUMP: i32 = 2304;
 /// Rolling friction of the armadillo ball: a full-power throw rolls about five tiles.
 pub const BALL_ROLL_DECEL: i32 = 20;
 pub const AURA_RANGE: i32 = tiles(4);
@@ -86,7 +86,8 @@ fn can_lift(w: &World, carrier: usize, j: usize) -> bool {
     }
     let fam = carrier == JIMOTHY || carrier == CLIPPY;
     let ok_kind = match &o.kind {
-        Kind::Plate | Kind::Item(_) => o.weight <= if fam { 50 } else { limit },
+        Kind::Plate => o.weight <= if fam { 50 } else { limit },
+        Kind::Corpse => false,
         Kind::Hero(_) | Kind::Jimothy => !fam && carrier < 4,
         Kind::Rat(_) | Kind::Archer(_) => carrier == ANDEAD && !o.is_armored() && (o.asleep || o.stun > 0),
         Kind::Dummy => carrier == ANDEAD,
@@ -102,7 +103,7 @@ fn can_lift(w: &World, carrier: usize, j: usize) -> bool {
     if carrier == URUK && w.load(j) > limit {
         return false;
     }
-    if carrier == URUK && matches!(o.kind, Kind::Plate | Kind::Item(_)) && o.weight > 250 {
+    if carrier == URUK && matches!(o.kind, Kind::Plate) && o.weight > 250 {
         return false;
     }
     // No cycles.
@@ -183,7 +184,7 @@ pub fn throw(w: &mut World, carrier: usize) {
             .find(|(x, y)| !w.rect_blocked((*x, *y, x + ow, y + oh), pg))
             .copied()
             .unwrap_or((centre_x, cb_y - oh));
-        // Pile plates and items on top of whatever is already there.
+        // Pile plates on top of whatever is already there.
         for _ in 0..8 {
             let r = (spot.0, spot.1, spot.0 + ow, spot.1 + oh);
             let top = (0..w.bodies.len())
@@ -191,7 +192,7 @@ pub fn throw(w: &mut World, carrier: usize) {
                 .map(|j| w.bodies[j].y)
                 .min();
             match top {
-                Some(t) if matches!(w.bodies[c].kind, Kind::Plate | Kind::Item(_)) => {
+                Some(t) if matches!(w.bodies[c].kind, Kind::Plate) => {
                     let up = (spot.0, t - oh);
                     if w.rect_blocked((up.0, up.1, up.0 + ow, up.1 + oh), pg) {
                         break;
@@ -245,12 +246,28 @@ fn w_rect_blocked_body(b: &Body, grid: &crate::tiles::TileGrid, pg: bool) -> boo
     (ty0..=ty1).any(|ty| (tx0..=tx1).any(|tx| grid.get(tx, ty).blocks(pg)))
 }
 
-fn lever_at(w: &World, i: usize, heavy_ok: bool) -> Option<usize> {
+/// The lever body `i` can reach. Heavy levers only answer to SMASH.
+fn lever_at(w: &World, i: usize) -> Option<usize> {
     let b = &w.bodies[i];
     w.levers.iter().position(|l| {
-        (heavy_ok || !l.heavy)
-            && b.overlaps_rect((tiles(l.tx) - px(2), tiles(l.ty), tiles(l.tx + 1) + px(2), tiles(l.ty + 1)))
+        !l.heavy && b.overlaps_rect((tiles(l.tx) - px(2), tiles(l.ty), tiles(l.tx + 1) + px(2), tiles(l.ty + 1)))
     })
+}
+
+/// Pull a lever. A stiff one is rusted solid: only Uruk or Andead have the muscle.
+fn pull(w: &mut World, i: usize, li: usize) {
+    if w.levers[li].stiff && i != URUK && i != ANDEAD {
+        let line = match i {
+            CLIPPY => "It looks like you're pulling a lever. It's too stiff!",
+            JIMOTHY => "*mrrp?* (too stiff)",
+            FELYNA => "Ugh! It's rusted stuck.",
+            _ => "I'd pull it, but I bruise easily.",
+        };
+        w.say(i, line, 70);
+        w.emit_at(Ev::Fizzle, i);
+        return;
+    }
+    toggle_lever(w, li);
 }
 
 fn toggle_lever(w: &mut World, li: usize) {
@@ -270,7 +287,9 @@ pub fn down(w: &mut World, hi: usize) {
     w.drop_carried(hi);
     if hi == ANDEAD && w.heroes[ANDEAD].braced {
         w.heroes[ANDEAD].braced = false;
-        w.bodies[ANDEAD].resize_feet(16, ANDEAD_H);
+        if !resize_andead(w, 16, ANDEAD_H) {
+            w.bodies[ANDEAD].resize_feet(16, ANDEAD_H);
+        }
     }
     if hi == FELYNA && w.heroes[FELYNA].familiar {
         dismiss_familiar(w, JIMOTHY);
@@ -530,7 +549,8 @@ fn jump(w: &mut World, i: usize) {
             w.heroes[i].jump_buffer = 0;
             return;
         }
-        let on_andead = i != ANDEAD && w.bodies[i].support == Support::Body(ANDEAD as u16) && w.heroes[ANDEAD].braced;
+        // Back Day: only Uruk has the legs to spring off a braced Andead.
+        let on_andead = i == URUK && w.bodies[i].support == Support::Body(ANDEAD as u16) && w.heroes[ANDEAD].braced;
         if on_andead {
             v = SUPER_JUMP;
             w.emit_at(Ev::SuperJump(i as u16), ANDEAD);
@@ -572,7 +592,7 @@ fn jump(w: &mut World, i: usize) {
         let b = &mut w.bodies[FELYNA];
         b.vy = -pxf(72);
         b.vx += dx * pxf(24);
-        let (x, y) = (b.cx(), b.bottom());
+        let (x, y) = (b.cx() - b.facing * px(6), b.bottom());
         w.emit_at(Ev::ButtThrust, FELYNA);
         w.noise(x, y, 2);
     }
@@ -615,8 +635,8 @@ fn interact_carry(w: &mut World, i: usize) {
         }
         return;
     }
-    if let Some(l) = lever_at(w, i, false) {
-        toggle_lever(w, l);
+    if let Some(l) = lever_at(w, i) {
+        pull(w, i, l);
         return;
     }
     if let Some(j) = find_liftable(w, i) {
@@ -723,18 +743,34 @@ fn command(w: &mut World) {
     }
 }
 
+/// Resize Andead around his feet, sliding up to half a tile sideways if a wall is in the way.
+/// Returns false (and leaves him alone) if there's no room at all, e.g. under a low ceiling.
+fn resize_andead(w: &mut World, width: i32, height: i32) -> bool {
+    let b = &w.bodies[ANDEAD];
+    let (cx, bottom) = (b.cx(), b.bottom());
+    for nudge in [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8, -8] {
+        let x = cx - width * SUB / 2 + px(nudge);
+        if !w.rect_blocked((x, bottom - px(height), x + px(width), bottom), false) {
+            let b = &mut w.bodies[ANDEAD];
+            b.resize_feet(width, height);
+            b.x = x;
+            return true;
+        }
+    }
+    false
+}
+
 fn toggle_brace(w: &mut World) {
     let braced = w.heroes[ANDEAD].braced;
     if braced {
-        let b = &w.bodies[ANDEAD];
-        let r = (b.x, b.bottom() - px(ANDEAD_H), b.right(), b.bottom());
-        if w.rect_blocked(r, false) {
+        if !resize_andead(w, 16, ANDEAD_H) {
             return;
         }
-        w.bodies[ANDEAD].resize_feet(16, ANDEAD_H);
     } else {
+        if !resize_andead(w, 18, ANDEAD_BRACED_H) {
+            return;
+        }
         w.drop_carried(ANDEAD);
-        w.bodies[ANDEAD].resize_feet(18, ANDEAD_BRACED_H);
         w.bodies[ANDEAD].vx = 0;
         w.say(ANDEAD, "(back day)", 40);
     }
@@ -773,20 +809,15 @@ fn andead_actions(w: &mut World) {
 
 fn edible(w: &World, j: usize) -> bool {
     let b = &w.bodies[j];
-    b.alive && !b.frozen && matches!(b.kind, Kind::Item(ItemKind::Food | ItemKind::Corpse))
+    b.alive && !b.frozen && matches!(b.kind, Kind::Corpse)
 }
 
-/// Gnaw the food or corpse Andead is holding, or the nearest one within reach: full Rage,
-/// +2 hearts. There's always more meat on the bone, so it stays put for next time.
+/// Gnaw a defeated enemy's remains within reach: full Rage, +2 hearts. There's always more
+/// meat on the bone, so the remains stay put for next time.
 fn devour(w: &mut World) {
-    let held = w.bodies[ANDEAD].carrying.is_some_and(|c| edible(w, c as usize));
-    let near = || {
-        let b = &w.bodies[ANDEAD];
-        let reach = (b.x - px(10), b.y, b.right() + px(10), b.bottom() + px(2));
-        (FIRST_ENTITY..w.bodies.len())
-            .any(|j| edible(w, j) && w.bodies[j].carried_by.is_none() && w.bodies[j].overlaps_rect(reach))
-    };
-    if !held && !near() {
+    let b = &w.bodies[ANDEAD];
+    let reach = (b.x - px(10), b.y, b.right() + px(10), b.bottom() + px(2));
+    if !(FIRST_ENTITY..w.bodies.len()).any(|j| edible(w, j) && w.bodies[j].overlaps_rect(reach)) {
         w.say(ANDEAD, "hrm? (nothing to eat)", 40);
         return;
     }
@@ -845,8 +876,8 @@ fn felyna_actions(w: &mut World) {
     match form {
         Form::Elf => {
             if w.pressed(FELYNA, Buttons::INTERACT) {
-                if let Some(l) = lever_at(w, FELYNA, false) {
-                    toggle_lever(w, l);
+                if let Some(l) = lever_at(w, FELYNA) {
+                    pull(w, FELYNA, l);
                 } else if w.bodies[FELYNA].grounded {
                     summon(w, JIMOTHY, FELYNA);
                     w.say(FELYNA, "Jimothy! Go!", 40);
@@ -864,9 +895,9 @@ fn felyna_actions(w: &mut World) {
         }
         Form::Panther => {
             if w.pressed(FELYNA, Buttons::INTERACT)
-                && let Some(l) = lever_at(w, FELYNA, false)
+                && let Some(l) = lever_at(w, FELYNA)
             {
-                toggle_lever(w, l);
+                pull(w, FELYNA, l);
             }
             if w.pressed(FELYNA, Buttons::ATTACK) && w.bodies[FELYNA].grounded && w.heroes[FELYNA].cooldown == 0 {
                 let f = w.bodies[FELYNA].facing;
@@ -917,6 +948,13 @@ fn front_box(b: &Body, w: i32, h: i32) -> (i32, i32, i32, i32) {
     }
 }
 
+/// Farts come out of her back: a box behind her, at seat height.
+fn rear_box(b: &Body, w: i32, h: i32) -> (i32, i32, i32, i32) {
+    let y = b.bottom() - px(8);
+    if b.facing > 0 { (b.cx() - w, y - h / 2, b.cx(), y + h / 2) } else { (b.cx(), y - h / 2, b.cx() + w, y + h / 2) }
+}
+
+/// Belches come out of the front.
 fn belch(w: &mut World) {
     let v = w.rng.below(6) as u8;
     let b = &w.bodies[FELYNA];
@@ -931,7 +969,7 @@ fn belch(w: &mut World) {
         if !o.alive || o.frozen || o.carried_by.is_some() || !o.overlaps_rect(r) {
             continue;
         }
-        let light = matches!(o.kind, Kind::Plate | Kind::Item(_)) && o.weight <= 250;
+        let light = matches!(o.kind, Kind::Plate) && o.weight <= 250;
         let rat = matches!(o.kind, Kind::Rat(_));
         if light || rat {
             let o = &mut w.bodies[j];
@@ -946,9 +984,10 @@ fn belch(w: &mut World) {
     crate::mechs::press_targets_in(w, r);
 }
 
+/// A fart lit on the way out: it burns what's behind her.
 fn fartflame(w: &mut World) {
     let b = &w.bodies[FELYNA];
-    let (r, cx, cy) = (front_box(b, px(48), px(16)), b.cx(), b.cy());
+    let (r, cx, cy) = (rear_box(b, px(48), px(24)), b.cx() - b.facing * px(24), b.bottom() - px(8));
     w.emit_at(Ev::Flame, FELYNA);
     w.noise(cx, cy, 3);
     for ty in to_tile(r.1)..=to_tile(r.3 - 1) {
@@ -975,9 +1014,10 @@ fn fartflame(w: &mut World) {
     }
 }
 
+/// A slow, sleepy fart: the cloud hangs behind her.
 fn sleep_gas(w: &mut World) {
     let b = &w.bodies[FELYNA];
-    let (x, y) = (b.cx() + b.facing * px(32), b.cy());
+    let (x, y) = (b.cx() - b.facing * px(32), b.cy());
     w.clouds.push(Cloud { x, y, ttl: 360 });
     w.emit(Ev::SleepGas, to_px(x), to_px(y));
 }
@@ -1014,7 +1054,7 @@ fn shift(w: &mut World) {
     if next == Form::Elf {
         let v = w.rng.below(8) as u8;
         let b = &w.bodies[FELYNA];
-        let (x, y) = (b.cx(), b.bottom());
+        let (x, y) = (b.cx() - b.facing * px(6), b.bottom());
         w.emit_at(Ev::Toot(v), FELYNA);
         w.say(FELYNA, "*TOOT* ...sorry. Nature.", 70);
         w.noise(x, y, 7);
@@ -1146,9 +1186,9 @@ fn otto_actions(w: &mut World) {
         return;
     }
     if w.pressed(OTTO, Buttons::INTERACT)
-        && let Some(l) = lever_at(w, OTTO, false)
+        && let Some(l) = lever_at(w, OTTO)
     {
-        toggle_lever(w, l);
+        pull(w, OTTO, l);
     }
     if w.pressed(OTTO, Buttons::ATTACK) {
         slicer(w);
@@ -1358,8 +1398,8 @@ fn familiar(w: &mut World, i: usize, owner: usize) {
     if w.pressed(owner, Buttons::INTERACT) {
         if w.bodies[i].carrying.is_some() {
             throw(w, i);
-        } else if let Some(l) = lever_at(w, i, false) {
-            toggle_lever(w, l);
+        } else if let Some(l) = lever_at(w, i) {
+            pull(w, i, l);
         } else if i == CLIPPY && crate::mechs::press_targets_in(w, w.bodies[i].rect()) {
         } else if let Some(j) = find_liftable(w, i) {
             pick_up(w, i, j);

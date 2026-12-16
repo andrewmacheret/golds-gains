@@ -291,7 +291,7 @@ impl Runner {
                     ("rat", Kind::Rat(_))
                         | ("archer", Kind::Archer(_))
                         | ("plate", Kind::Plate)
-                        | ("item", Kind::Item(_))
+                        | ("corpse", Kind::Corpse)
                         | ("jimothy", Kind::Jimothy)
                 )
             }

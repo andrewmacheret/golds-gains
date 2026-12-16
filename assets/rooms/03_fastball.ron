@@ -3,9 +3,10 @@ Room(
     subtitle: "Uruk throws. Andead lifts. Otto worries.",
     hints: [
         "Nobody can jump that high alone. Not even off Andead's Back Day ({A1}) springboard.",
-        "Felyna's Armadillo is the perfect ball, and it fits through mouseholes. Uruk can throw ({INTERACT}) from the top of a super-jump.",
-        "The archer shoots anything that flies. Otto's Protect Sheet (hold {A1}, release) soaks one hit.",
+        "Felyna's Armadillo is the perfect ball, and it fits through mouseholes. Uruk can throw ({INTERACT}) from the top of a super-jump. A medium throw is plenty.",
+        "The archer shoots anything that flies. Otto's Protect Sheet (hold {A1}, release) soaks one hit, once he has charged at the wall outlet.",
         "Armadillos can't pull levers. {A3} turns her back into an elf.",
+        "A wild throw just drops into the chasm and comes back. Recharge Otto and go again.",
     ],
     tiles: r#"
 ########################################
@@ -27,9 +28,9 @@ Room(
 #......................................#
 #......................................#
 #oaUA.FO.p..........................e..#
-##################g.........############
-##################..........############
-##################..........############
+##################g....................#
+##################.....................#
+##################.....................#
 "#,
     bg: r#"
 ........................................
@@ -57,11 +58,11 @@ Room(
 "#,
     entities: [
         Sign(at: 'a', text: "GLOBOLD ARCHERY CLUB. MEMBERS ONLY. ASK ABOUT OUR PLATINUM TIER: NOW WITH 20% MORE ARROWS!"),
-        Gate(at: 'g', id: "bridge", size: (10, 1), mode: Bridge, cond: Lever("lever"), latch: true),
+        Gate(at: 'g', id: "bridge", size: (21, 1), mode: Bridge, cond: Lever("lever"), latch: true),
         Lever(at: 'l', id: "lever"),
         Archer(at: 'k', facing: Left, watch: Some((17, 1, 6, 12)), armored: true),
-        Outlet(at: 'o'),
-        Station(at: 'p'),
+        Refill(at: 'o', item: Outlet),
+        Refill(at: 'p', item: Station),
         Exit(at: 'e'),
     ],
 )

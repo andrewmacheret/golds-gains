@@ -42,7 +42,7 @@ pub fn stackable(w: &World, i: usize) -> bool {
 }
 
 fn is_stack_kind(b: &Body) -> bool {
-    matches!(b.kind, Kind::Plate | Kind::Item(_))
+    matches!(b.kind, Kind::Plate)
 }
 
 pub fn passes_grate(b: &Body) -> bool {

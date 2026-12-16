@@ -3,7 +3,8 @@ Room(
     subtitle: "135 lb. Not 134. Not 136.",
     hints: [
         "Only Andead lifts 45s. Uruk handles 25 and under, and Clippy carries the small stuff.",
-        "Otto's battery is dead. The coffee on the ledge charges him every time he touches it.",
+        "Andead needs Rage to SMASH ({ATTACK}) the shed. The turkey leg never runs out.",
+        "The Proffee on the ledge charges Uruk and Otto. Otto can't jump that high, but Uruk can carry him ({INTERACT}).",
         "Every plate together is 150 lb. Leave one 25 off: 125. You need ten more pounds.",
         "Felyna's Armadillo form ({A3} twice) weighs exactly 10 lb.",
     ],
@@ -22,11 +23,11 @@ Room(
 #......................#######.........#
 #............................#.........#
 #............................#.........#
-#m.v...........r.uk..........#.........#
+#..v...........r.uk..........#.........#
 ######........#####..........#.........#
 #....#.......................d.........#
 #....%.................................#
-#.q..%aUA.FO.p......t.............e....#
+#.q..%aUA.FO.p...n..t.............e....#
 ########################s###############
 ########################################
 ########################################
@@ -55,11 +56,10 @@ Room(
 ........................................
 ........................................
 "#,
-    start: (otto: 0),
     entities: [
         Sign(at: 'a', text: "HOUSE RULE #1: ALWAYS RERACK YOUR WEIGHTS. OFFENDERS GO IN THE SPREADSHEET OF SHAME, TAB 3, CELL B12. YES, CHAD, AGAIN."),
-        Coffee(at: 'k'),
-        Food(at: 'm'),
+        Refill(at: 'k', item: Proffee),
+        Refill(at: 'n', item: Drumstick),
         Scale(at: 's', id: "pan", width: 5),
         Gate(at: 'd', id: "door", size: (1, 3), mode: Door, cond: ScaleExact("pan", 135.0), latch: true),
         Exit(at: 'e'),

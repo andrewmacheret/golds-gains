@@ -1,4 +1,4 @@
-# Golds Gains: Whey Out
+# Golds Gains: No Whey Out
 
 A cute, pixely, 1–4 player couch co-op puzzle platformer in Rust. Four mismatched gym-bro
 adventurers (an athlete with a supplement habit, a dim undead strongman, a gassy shape-shifter
@@ -76,17 +76,35 @@ Other keys: **F10** watches the room's solution, **F9** records your attempt to
 
 ### The heroes
 
-Every hero holds one unit of a special resource, shown as a single pip on their card at the top
-of the screen. A special move uses it; walking, jumping, grabbing and basic attacks are free.
-Refills never run out: protein stations, snacks, coffee, outlets and food stay put, so a hero who
-has used their move walks back to a refill and goes again. Running out never forces a restart.
+Every hero holds at most one unit of a special resource, shown as a single pip on their card at
+the top of the screen, and **everyone starts every room empty**. A special move uses the unit;
+walking, jumping, grabbing and basic attacks are free.
 
-| Hero | Resource | Spent by | Refilled by |
-|---|---|---|---|
-| Uruk | Swoll | Swoll Aura (only if it heals someone), Command | Protein stations |
-| Andead | Rage | SMASH, a full-power (3) Heave throw | Devouring food or a defeated enemy (also +2 hearts); the meal stays |
-| Felyna | Gas | Butt Thruster, Thunderous Belch, Fartflame, Sleeping Gas | Snacks and beans |
-| Otto | Battery | Protect Sheet, Freeze Panes, Clippy | Coffee (even carried or thrown to him) or a wall outlet |
+| Hero | Resource | Spent by |
+|---|---|---|
+| Uruk | Swoll | Swoll Aura (only if it heals someone), Command |
+| Andead | Rage | SMASH, a full-power (3) Heave throw |
+| Felyna | Gas | Butt Thruster, Thunderous Belch, Fartflame, Sleeping Gas |
+| Otto | Battery | Protect Sheet, Freeze Panes, Clippy |
+
+Refills are bolted in place: nobody can pick them up, carry or throw them. Touching one charges
+every hero it names, every time, and it never runs out. A hero who has used their move walks back
+to a refill and goes again, so running out never forces a restart.
+
+| Refill | Charges |
+|---|---|
+| Protein Station | Uruk |
+| Turkey Leg | Andead |
+| Bowl of Beans | Felyna |
+| Wall Outlet | Otto |
+| Bean Burrito | Felyna and Andead |
+| Proffee | Uruk and Otto |
+| Gassy Cola | Felyna and Otto |
+| Uplink Gainz Bar | Uruk and Andead |
+| Cheat Day Platter | everyone |
+
+Andead can also Devour a defeated enemy's remains for Rage (and +2 hearts). Remains stay where they
+fall, can't be moved, and never run out either. The help menu's REFILLS page lists all of this.
 
 When carrying something, Up and Down set the throw power, and an arc shows where it will land.
 
@@ -96,17 +114,22 @@ When carrying something, Up and Down set the throw power, and an arc shows where
   - Attack: chalk.
   - 1: Swoll Aura heals and revives nearby friends.
   - 2: commands Andead (stop a charge, come here, or heel).
-  - *Flaw:* protein shakes give 3 big jumps, then the crash.
+  - Jumping off a braced Andead's back is a super-jump. Only Uruk has the legs for it.
+  - Rusted, stiff levers need Uruk or Andead. Familiars (Clippy, Jimothy) can't budge them.
+  - *Flaw:* pre-workout gives 3 big jumps, then the crash.
 - **Andead**, the strongman: heaves heavy things, enemies and allies.
+  - Grab also lifts sleeping enemies. A napping rat set down on the floor makes a step stool.
   - Attack: SMASH hits enemies and levers and breaks cracked walls.
-  - 1: Back Day. He braces so others can stand on him, and a jump off his back launches
-    them high.
-  - 2: Devour food or a defeated enemy.
+  - 1: Back Day. He braces so others can stand on him, and Uruk super-jumps off his back.
+    Press 1 again to stand up.
+  - 2: Devour a defeated enemy's remains.
   - *Flaw:* he charges any awake enemy he can see, and only Uruk can call him off.
 - **Felyna**, the gassy shape-shifter:
+  - Farts come out of her back and belches out of her front, so aim accordingly.
   - Jump in mid-air: Butt Thruster.
-  - Attack: Thunderous Belch, which pushes things and stuns rats.
-  - 1: Fartflame burns webs. 2: Sleeping Gas.
+  - Attack: Thunderous Belch, out the front, which pushes things and stuns rats.
+  - 1: Fartflame, out the back: face away from a web to burn it. 2: Sleeping Gas, a cloud
+    behind her.
   - 3: shift elf, then panther, then armadillo (throwable, fits through mouseholes), then
     back to elf.
   - Grab as an elf: sends Jimothy the raccoon through vents (3 calls him back).
@@ -121,11 +144,12 @@ When carrying something, Up and Down set the throw power, and an arc shows where
 
 ## The prototype's rooms
 
-1. **DOD's Workshop**: a tutorial covering every hero's basics.
+1. **DOD's Workshop**: a tutorial covering every hero's basics. The shelf lever is so high
+   that only Uruk can reach it, super-jumping off Andead's Back Day.
 2. **Always Rerack Your Weights**: put exactly the right weight on the scale.
 3. **Fastball Special**: Back Day, an apex throw, an armadillo and a Protect Sheet, against an
-   archer.
-4. **Mirror, Mirror**: Andead hates what he sees.
+   archer, over a chasm.
+4. **Mirror, Mirror**: Andead hates what he sees, and his lunch is hanging out of reach.
 
 Each room has one sign, and it's only there for flavor. Stuck? Open the menu for hints, or press
 F10 to watch the solution. Both are opt-in.

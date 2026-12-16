@@ -265,7 +265,7 @@ pub fn title(c: &mut Canvas, art: &Art, frame: u32, lobby: &Lobby) {
     title_backdrop(c, art, frame);
     let bob = ((frame / 20) % 2) as i32;
     big_text(c, 320 - big_width("GOLDS GAINS", 5) / 2, 14 + bob, "GOLDS GAINS", 5, gold, ink);
-    big_text(c, 320 - big_width("WHEY OUT", 3) / 2, 56, "WHEY OUT", 3, cream, ink);
+    big_text(c, 320 - big_width("NO WHEY OUT", 3) / 2, 56, "NO WHEY OUT", 3, cream, ink);
     centred(c, 82, "A CO-OP PUZZLE PLATFORMER FOR 1-4 GYM GOERS", grey, ink);
 
     let (px, py, pw, ph) = (130, 98, 380, 146);

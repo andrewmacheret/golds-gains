@@ -1,4 +1,4 @@
-//! Procedural sound effects for *Golds Gains: Whey Out*.
+//! Procedural sound effects for *Golds Gains: No Whey Out*.
 //!
 //! Everything is synthesised at runtime from code (no audio assets, no dependencies):
 //! an sfxr-style chiptune voice ([`sfxr`]) for the general game sounds plus dedicated

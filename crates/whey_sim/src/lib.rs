@@ -1,4 +1,4 @@
-//! Deterministic simulation for Golds Gains: Whey Out.
+//! Deterministic simulation for Golds Gains: No Whey Out.
 //!
 //! Pure Rust, integer fixed-point, no engine dependencies. The same inputs
 //! always produce the same world, which is what lets room-solution replays

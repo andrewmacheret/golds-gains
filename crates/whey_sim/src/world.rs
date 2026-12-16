@@ -5,6 +5,7 @@ use serde::Serialize;
 use crate::body::*;
 use crate::fixed::*;
 use crate::input::{Buttons, TickInput};
+pub use crate::room::Refill;
 use crate::room::{Cond, EntityDef, Facing, GateMode, RoomDef, lb10};
 use crate::tiles::{Tile, TileGrid};
 use crate::{enemies, heroes, mechs, physics};
@@ -192,6 +193,8 @@ pub struct Lever {
     pub tx: i32,
     pub ty: i32,
     pub heavy: bool,
+    /// Familiars can't pull it.
+    pub stiff: bool,
     pub on: bool,
 }
 
@@ -233,11 +236,12 @@ pub struct Gate {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub enum StaticKind {
+    /// Cures Uruk's pre-workout crash.
     Fountain,
-    /// Uplink protein station: refills Uruk's Swoll once.
-    Station,
-    /// Wall outlet: recharges Otto's Battery once.
-    Outlet,
+    /// Uplink pre-workout dispenser: three huge jumps, then Uruk crashes.
+    Shake,
+    /// Charges the heroes it names, every time.
+    Refill(Refill),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -340,7 +344,8 @@ impl World {
             tick: 0,
             grid: room.grid.clone(),
             bodies: Vec::new(),
-            heroes: std::array::from_fn(|h| HeroState { pips: room.pips[h].min(PIP_MAX), ..HeroState::new() }),
+            // Every hero starts every room with an empty power: go find a refill.
+            heroes: std::array::from_fn(|_| HeroState { pips: 0, ..HeroState::new() }),
             levers: Vec::new(),
             buttons: Vec::new(),
             scales: Vec::new(),
@@ -377,8 +382,8 @@ impl World {
         for e in &room.entities {
             let (tx, ty) = room.anchor(e.at()).expect("validated anchor");
             match e {
-                EntityDef::Lever { id, heavy, .. } => {
-                    w.levers.push(Lever { id: id.clone(), tx, ty, heavy: *heavy, on: false })
+                EntityDef::Lever { id, heavy, stiff, .. } => {
+                    w.levers.push(Lever { id: id.clone(), tx, ty, heavy: *heavy, stiff: *stiff, on: false })
                 }
                 EntityDef::Button { id, lb, latch, target, .. } => w.buttons.push(Button {
                     id: id.clone(),
@@ -472,23 +477,9 @@ impl World {
                     b.place_on_tile(tx, ty);
                     w.bodies.push(b);
                 }
-                EntityDef::Snack { .. }
-                | EntityDef::Shake { .. }
-                | EntityDef::Coffee { .. }
-                | EntityDef::Food { .. } => {
-                    let k = match e {
-                        EntityDef::Snack { .. } => ItemKind::Snack,
-                        EntityDef::Shake { .. } => ItemKind::Shake,
-                        EntityDef::Coffee { .. } => ItemKind::Coffee,
-                        _ => ItemKind::Food,
-                    };
-                    let mut b = Body::new(Kind::Item(k), 8, 10, 1, 0);
-                    b.place_on_tile(tx, ty);
-                    w.bodies.push(b);
-                }
+                EntityDef::Refill { item, .. } => w.statics.push(Static { kind: StaticKind::Refill(*item), tx, ty }),
+                EntityDef::Shake { .. } => w.statics.push(Static { kind: StaticKind::Shake, tx, ty }),
                 EntityDef::Fountain { .. } => w.statics.push(Static { kind: StaticKind::Fountain, tx, ty }),
-                EntityDef::Station { .. } => w.statics.push(Static { kind: StaticKind::Station, tx, ty }),
-                EntityDef::Outlet { .. } => w.statics.push(Static { kind: StaticKind::Outlet, tx, ty }),
             }
         }
         // Settle everything onto the floor so the first tick is stable.
@@ -749,10 +740,11 @@ impl World {
         }
     }
 
-    /// A defeated enemy leaves a body behind: something heavy to carry, or a snack for Andead.
+    /// A defeated enemy leaves its remains where it falls. Nobody can move them and they weigh
+    /// nothing (so they never hold down a plate), but Andead can Devour them for Rage.
     fn leave_corpse(&mut self, i: usize) {
         let (cx, bottom, facing) = (self.bodies[i].cx(), self.bodies[i].bottom(), self.bodies[i].facing);
-        let mut c = Body::new(Kind::Item(ItemKind::Corpse), 14, 8, 1, self.bodies[i].weight);
+        let mut c = Body::new(Kind::Corpse, 14, 8, 1, 0);
         c.x = cx - px(7);
         c.y = bottom - px(8);
         c.facing = facing;

@@ -1,4 +1,4 @@
-//! Golds Gains: Whey Out - Bevy shell. The sim, art, renderer and sounds live in the
+//! Golds Gains: No Whey Out - Bevy shell. The sim, art, renderer and sounds live in the
 //! `whey_*` crates; this draws the 640x360 CPU canvas into a window, runs the fixed
 //! 60 Hz step, maps devices to heroes and plays sounds.
 
@@ -79,7 +79,7 @@ fn main() -> AppExit {
 
     let shot = opts.shot.is_some();
     let window = Window {
-        title: "Golds Gains: Whey Out".into(),
+        title: "Golds Gains: No Whey Out".into(),
         resolution: (1280, 720).into(),
         present_mode: if shot { PresentMode::AutoNoVsync } else { PresentMode::AutoVsync },
         ..default()

@@ -1,6 +1,6 @@
 [package]
 name = "whey_art"
-description = "Palette-indexed text sprite compiler for Golds Gains: Whey Out"
+description = "Palette-indexed text sprite compiler for Golds Gains: No Whey Out"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

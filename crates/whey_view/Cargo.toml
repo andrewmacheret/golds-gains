@@ -1,6 +1,6 @@
 [package]
 name = "whey_view"
-description = "Software renderer (world, HUD, screens) for Golds Gains: Whey Out"
+description = "Software renderer (world, HUD, screens) for Golds Gains: No Whey Out"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

@@ -68,7 +68,7 @@ pub fn update(w: &mut World) {
         match b.kind {
             Kind::Rat(_) => rat(w, i),
             Kind::Archer(_) => archer(w, i),
-            Kind::Dummy | Kind::Plate | Kind::Item(_) if w.bodies[i].grounded && w.bodies[i].flight.is_none() => {
+            Kind::Dummy | Kind::Plate | Kind::Corpse if w.bodies[i].grounded && w.bodies[i].flight.is_none() => {
                 let b = &mut w.bodies[i];
                 b.vx = approach(b.vx, 0, 48);
             }
@@ -140,7 +140,10 @@ fn rat(w: &mut World, i: usize) {
                 return;
             }
             let f = w.bodies[i].facing;
-            if w.bodies[i].grounded && (!ground_ahead(w, i, f) || wall_ahead(w, i, f)) {
+            // Stranded on a one-tile perch (say, thrown onto a mirror top): hop off the way it's
+            // facing rather than pacing up there forever.
+            let stranded = on_perch(w, i);
+            if w.bodies[i].grounded && !stranded && (!ground_ahead(w, i, f) || wall_ahead(w, i, f)) {
                 w.bodies[i].facing = -f;
                 w.bodies[i].vx = 0;
             } else {
@@ -204,6 +207,20 @@ fn rat(w: &mut World, i: usize) {
             }
         }
     }
+}
+
+/// Standing on a run of ground only one tile wide, with nowhere to pace.
+fn on_perch(w: &World, i: usize) -> bool {
+    let b = &w.bodies[i];
+    let ty = to_tile(b.bottom() + px(2));
+    let (l, r) = (to_tile(b.x), to_tile(b.right() - 1));
+    let ground = |tx: i32| {
+        let t = w.grid.get(tx, ty);
+        t.blocks(false) || t.is_platform_top()
+    };
+    b.grounded
+        && matches!(b.support, crate::body::Support::Tile(..))
+        && (l - 1..=r + 1).filter(|&tx| ground(tx)).count() == 1
 }
 
 fn archer_ai(w: &mut World, i: usize) -> &mut ArcherAi {
@@ -403,7 +420,7 @@ fn arrow(w: &mut World, k: usize) {
         if j < 4 && w.heroes[j].downed {
             continue;
         }
-        if matches!(b.kind, Kind::Item(_)) && b.flight.is_none() {
+        if matches!(b.kind, Kind::Corpse) {
             continue;
         }
         w.projectiles[k].alive = false;

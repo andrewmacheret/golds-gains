@@ -113,6 +113,50 @@ frame 8
 .BBBBBBBBBB.
 end
 
+# stiff lever: rusted solid, too heavy for familiars
+sprite lever.stiff.off
+outline k
+stitch
+rim
+frame 8
+.OO.........
+OOOO........
+OOOO........
+.OO.........
+...l........
+....l.......
+....l.......
+....l.......
+.....l......
+....nnl.....
+..nnnnnnnn..
+.nnnnnnnnnn.
+.nnOnnnnOnn.
+.NNNNNNNNNN.
+end
+
+# stiff lever: rusted solid, too heavy for familiars
+sprite lever.stiff.on
+outline k
+stitch
+rim
+frame 8
+.........OO.
+........OOOO
+........OOOO
+.........OO.
+........l...
+........l...
+........l...
+.......l....
+.......l....
+....nnl.....
+..nnnnnnnn..
+.nnnnnnnnnn.
+.nnOnnnnOnn.
+.NNNNNNNNNN.
+end
+
 # heavy iron lever, only Andead can pull it
 sprite lever.heavy.off
 outline k
@@ -364,25 +408,60 @@ BBBBBBBBBBBBBB
 .....BBBB.....
 end
 
-# can of beans (Felyna refills gas)
-sprite snack
+# a bowl of beans: charges Felyna's Gas
+sprite beans
 outline k
 stitch
 rim
 frame 8
-.llllllll.
-lnnnnnnnnl
-rrrrrrrrrr
-oooooooooo
-oooobBbooo
-oobBBBBboo
-oooooooooo
-rrrrrrrrrr
-nnnnnnnnnn
-.NNNNNNNN.
+...v....v...
+..v....v....
+....bob.....
+..bobBobo...
+.obBobBobBo.
+wwwwwwwwwwww
+.ulwuuuuuuu.
+..uuuuuuuu..
+...UUUUUU...
+....UUUU....
 end
 
-# Uplink EnerGainZ shake (heals / boosts)
+# a bean burrito: charges Felyna's Gas and Andead's Rage
+sprite burrito
+outline k
+stitch
+rim
+frame 8
+..wwwwwwwwll..
+.wwwWwwwwwlnl.
+gbrbwwwwwwllnl
+bBrbwwwWwwlnll
+gbbbwwwwwwllnl
+.wwwwwWwwwlnl.
+..wwwwwwwwll..
+end
+
+# a can of Gassy Cola: charges Felyna's Gas and Otto's Battery
+sprite cola
+outline k
+stitch
+rim
+frame 8
+..v..v..
+.v..v...
+.llllll.
+nlllllln
+pppppppp
+pwpppppp
+pwvvvvvp
+pwvpvpvp
+pwvvvvvp
+pppppppp
+nlllllln
+.NNNNNN.
+end
+
+# Uplink EnerGainZ pre-workout dispenser: Uruk can't resist it
 sprite shake
 outline k
 stitch
@@ -428,7 +507,7 @@ lnnnnnnnnnnnnl
 ..NNNNNNNNNN..
 end
 
-# Uplink vending machine (full: refills)
+# Uplink protein station: charges Uruk's Swoll, any number of times
 sprite protein_station
 outline k
 rim
@@ -465,26 +544,26 @@ TTTTTTTTTTTTTTTTTTTTTT
 .NN................NN.
 end
 
-# coffee to go (recharges Otto's Battery)
-sprite coffee
+# Proffee (protein coffee): charges Uruk's Swoll and Otto's Battery
+sprite proffee
 outline k
 stitch
 rim
 frame 8
 ..w.w...
 .w.w....
-bbbbbbbb
+nnnnnnnn
 wwwwwwww
-.wwwwww.
-.bbbbbb.
-.bwyywb.
-.bbyybb.
+.tttttt.
+.twwwwt.
+.twbbwt.
+.tttttt.
 .wwwwww.
 ..wwww..
 end
 
-# a turkey drumstick (Andead Devours it for Rage)
-sprite food
+# a turkey leg: charges Andead's Rage
+sprite drumstick
 outline k
 stitch
 rim
@@ -501,7 +580,39 @@ frame 8
 ...w..w...
 end
 
-# a knocked-out gym rat (Andead Devours it for Rage)
+# an Uplink Gainz Bar: charges Uruk's Swoll and Andead's Rage
+sprite gainz_bar
+outline k
+stitch
+rim
+frame 8
+.n..........n.
+nttttttttttyyn
+twmmmmmmmtyYyy
+twmmtmmmmtyyYy
+ttttttttttyyyn
+.n..........n.
+end
+
+# the cheat day platter: charges everyone
+sprite platter
+outline k
+stitch
+rim
+frame 8
+....oooo....w.w.....
+...ooOooo..w.w......
+...oooooo.nnnnnn....
+....oOoo..wwwwww.ll.
+.....ww...tttttt.pp.
+.bob.ww...twbbwt.pv.
+obBobww...tttttt.pv.
+nlllllllllllllllllln
+.nNNNNNNNNNNNNNNNNn.
+..N..............N..
+end
+
+# a knocked-out enemy: stays put; Andead can Devour it for Rage
 sprite corpse
 outline k
 stitch

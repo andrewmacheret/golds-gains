@@ -1,7 +1,7 @@
 //! Command-line flags.
 
 pub const HELP: &str = "\
-Golds Gains: Whey Out
+Golds Gains: No Whey Out
 
 USAGE: golds-gains [OPTIONS]
 

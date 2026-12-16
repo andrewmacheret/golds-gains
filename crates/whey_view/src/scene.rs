@@ -1,7 +1,7 @@
 //! Drawing the room: background, tiles, mechanisms, bodies, projectiles and overlays.
 
 use whey_art::{Art, Blit, Canvas, Rgba};
-use whey_sim::body::{Body, CLIPPY, FIRST_ENTITY, Form, ItemKind, JIMOTHY, Kind, RatState};
+use whey_sim::body::{Body, CLIPPY, FIRST_ENTITY, Form, JIMOTHY, Kind, RatState};
 use whey_sim::fixed::{TILE, to_px};
 use whey_sim::heroes::{ANDEAD, FELYNA, OTTO, URUK};
 use whey_sim::room::{Cond, GateMode, RoomDef};
@@ -39,6 +39,8 @@ pub fn background(c: &mut Canvas, art: &Art, def: &RoomDef, tick: u32) {
                 'b' => "bg.bench",
                 'p' => "bg.blueprint",
                 't' => "bg.torch",
+                'c' => "bg.chain",
+                'h' => "bg.hook",
                 'v' => "tile.vent",
                 _ => continue,
             };
@@ -149,13 +151,15 @@ pub fn mechanisms(c: &mut Canvas, art: &Art, w: &World, formulas: bool) {
     c.text_outline(ecx - lw / 2, to_px(ey0) + OY - 10, &label, if inside == 4 { teal } else { cream }, ink);
 
     for l in &w.levers {
-        let name = match (l.heavy, l.on) {
-            (false, false) => "lever.off",
-            (false, true) => "lever.on",
-            (true, false) => "lever.heavy.off",
-            (true, true) => "lever.heavy.on",
+        let kind = if l.heavy {
+            "heavy."
+        } else if l.stiff {
+            "stiff."
+        } else {
+            ""
         };
-        draw_sprite(c, art, name, 0, l.tx * TILE + 8, (l.ty + 1) * TILE + OY - 1, &Blit::default());
+        let name = format!("lever.{kind}{}", if l.on { "on" } else { "off" });
+        draw_sprite(c, art, &name, 0, l.tx * TILE + 8, (l.ty + 1) * TILE + OY - 1, &Blit::default());
     }
     for b in &w.buttons {
         if b.target {
@@ -200,10 +204,29 @@ pub fn mechanisms(c: &mut Canvas, art: &Art, w: &World, formulas: bool) {
     for s in &w.statics {
         let name = match s.kind {
             StaticKind::Fountain => "fountain",
-            StaticKind::Station => "protein_station",
-            StaticKind::Outlet => "outlet",
+            StaticKind::Shake => "shake",
+            StaticKind::Refill(r) => r.sprite(),
         };
-        draw_sprite(c, art, name, w.tick, s.tx * TILE + 8, (s.ty + 1) * TILE + OY - 1, &Blit::default());
+        let (x, bottom) = (s.tx * TILE + 8, (s.ty + 1) * TILE + OY - 1);
+        draw_sprite(c, art, name, w.tick, x, bottom, &Blit::default());
+        if let StaticKind::Refill(r) = s.kind {
+            // Who it charges: one resource icon per hero, floating above it.
+            let top = art.sprite(name).map_or(bottom - 16, |sp| bottom - sp.origin.1);
+            let heroes = r.heroes();
+            let x0 = x - (heroes.len() as i32 * 8 - 1) / 2 + 3;
+            for (k, &h) in heroes.iter().enumerate() {
+                let bob = if (w.tick / 30 + k as u32).is_multiple_of(2) { 0 } else { -1 };
+                draw_sprite_centred(
+                    c,
+                    art,
+                    crate::ui::PIP_ICONS[h],
+                    0,
+                    x0 + k as i32 * 8,
+                    top - 6 + bob,
+                    &Blit::default(),
+                );
+            }
+        }
     }
     for s in &w.signs {
         draw_sprite(c, art, "sign", 0, s.tx * TILE + 8, (s.ty + 1) * TILE + OY - 1, &Blit::default());
@@ -317,11 +340,7 @@ fn body_sprite(w: &World, i: usize, fx: &Fx) -> (String, u32, i32) {
             };
             (s(n), 0, 0)
         }
-        Kind::Item(ItemKind::Snack) => (s("snack"), anim, 0),
-        Kind::Item(ItemKind::Shake) => (s("shake"), anim, 0),
-        Kind::Item(ItemKind::Coffee) => (s("coffee"), anim, 0),
-        Kind::Item(ItemKind::Food) => (s("food"), anim, 0),
-        Kind::Item(ItemKind::Corpse) => (s("corpse"), anim, 0),
+        Kind::Corpse => (s("corpse"), anim, 0),
         Kind::Rat(ai) => {
             let name = if b.asleep || b.frozen && b.stun > 0 {
                 s("rat.sleep")

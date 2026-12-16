@@ -163,10 +163,12 @@ impl Fx {
                     self.shake = self.shake.max(3);
                 }
                 Ev::ButtThrust => {
+                    // Out of her seat: below and a little behind her.
                     let b = &w.bodies[FELYNA];
+                    let seat = b.cx() / 256 - b.facing * 4;
                     for k in 0..4 {
-                        let mut p = Part::new("fx.gas", b.cx() / 256 + self.rnd(9) - 4, b.bottom() / 256 + 2, 26)
-                            .vel(self.rnd(9) - 4, 6 + k * 2);
+                        let mut p = Part::new("fx.gas", seat + self.rnd(7) - 3, b.bottom() / 256 + 2, 26)
+                            .vel(self.rnd(7) - 3 - b.facing * 4, 6 + k * 2);
                         p.rot = self.rnd(360);
                         self.parts.push(p);
                     }

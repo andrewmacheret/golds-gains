@@ -3,31 +3,31 @@ Room(
     subtitle: "Every hero is useless alone. Mostly.",
     hints: [
         "{SWAP} switches hero. Each one has a job in here, and nobody can do them all.",
-        "Felyna is out of gas. Walk her into the beans, then Fartflame ({A1}) the web.",
-        "Andead has no Rage. Devour ({A2}) the drumstick, then SMASH ({ATTACK}) the cracked wall.",
-        "Otto's battery is dead: walk him past the outlet. Clippy ({A3}) flies through the bars.",
-        "Uruk jumps highest, so the shelf lever is his. Both levers open the door.",
+        "Everyone starts empty. The bean burrito charges Felyna and Andead, and it never runs out.",
+        "Felyna's farts come out the back: turn away from the web, then Fartflame ({A1}).",
+        "Andead SMASHes ({ATTACK}) the cracked wall. Otto charges at the outlet, then Clippy ({A3}) flies through the bars.",
+        "The shelf lever is rusted stiff. Andead braces ({A1}) under the shelf, and Uruk super-jumps ({JUMP}) off his back.",
     ],
     tiles: r#"
 ########################################
-#.........#.........#.........#........#
-#.........#.........#.........#........#
-#.........#.........#.........#........#
-#.........#.........#.........#........#
-#.........#.........#.........#........#
-#.........#.........#.........#........#
-#.........#.........#.........#........#
-#.........#.........#.........#........#
-#.........#.........#.........#........#
-#.........#.........#.........#........#
+#.........#.........#.###.....#........#
+#.........#.........#.###.....#........#
+#.........#.........#.###.....#........#
+#.........#.........#.###.....#........#
+#.........#.........#.###.....#........#
+#.........#.........#.###.....#........#
+#.........#.........#.###.....#........#
+#.........#.........#.###...k.#........#
+#.........#.........#.###.====#........#
+#.........#.........#.###.....#........#
 #.........#.........#.###.....#........#
 #.........#.........#.#l|.....#........#
 #.........#.........#.###.....#........#
 #.........#.........#.........#........#
-#.........#.........#.......k.#........#
-#.........#.........#.....====d........#
+#.........#.........#.........#........#
+#.........#.........#.........d........#
 #.........w.........%..................#
-#aU.A.FOs.w...m..f..%..o...........e...#
+#aU.A.FOb.w...m.....%..o...........e...#
 ########################################
 ########################################
 ########################################
@@ -56,14 +56,12 @@ Room(
 ........................................
 ........................................
 "#,
-    start: (andead: 0, felyna: 0, otto: 0),
     entities: [
         Sign(at: 'a', text: "DOD'S WORKSHOP. CLASS IS IN SESSION. DO NOT TOUCH THE CRATE MARKED DEFINITELY NOT TNT. IT IS DEFINITELY NOT TNT."),
-        Snack(at: 's'),
-        Food(at: 'f'),
-        Outlet(at: 'o'),
+        Refill(at: 'b', item: Burrito),
+        Refill(at: 'o', item: Outlet),
         Dummy(at: 'm'),
-        Lever(at: 'k', id: "shelf"),
+        Lever(at: 'k', id: "shelf", stiff: true),
         Lever(at: 'l', id: "closet"),
         Gate(at: 'd', id: "door", size: (1, 3), mode: Door, cond: All([Lever("shelf"), Lever("closet")]), latch: true),
         Exit(at: 'e'),

@@ -1,4 +1,4 @@
-# Golds Gains: Whey Out — Game Design Document (Stage 1 draft)
+# Golds Gains: No Whey Out — Game Design Document (Stage 1 draft)
 
 > *"You were rolling initiative at the kitchen table. Now you're standing in a gym that smells like chalk, rubber, and destiny. The rules are 5.5e. The dress code is sleeveless. The only way out is a Gold membership."*
 
@@ -6,7 +6,7 @@
 
 | Decision | Locked choice |
 |---|---|
-| Title | **Golds Gains: Whey Out** |
+| Title | **Golds Gains: No Whey Out** |
 | Engine | **Bevy** (pinned version) |
 | Multiplayer | **B: local couch co-op + online via Parsec** (no custom netcode) |
 | Platforms | **macOS, Windows, Linux / Steam Deck** |
@@ -18,13 +18,13 @@
 
 ## 1. Pitch
 
-**Golds Gains: Whey Out** is a cute pixel-art co-op puzzle platformer for 1–4 players, in the spirit of *The Lost Vikings* and *Trine*. Four heroes with very different (and very flawed) abilities have to cooperate to get through ~35 hand-built puzzle rooms and puzzle-bosses inside Golds Gains Gym. Their goal is to collect four Silver membership cards, trade them for the Gold card, and escape back to the real world.
+**Golds Gains: No Whey Out** is a cute pixel-art co-op puzzle platformer for 1–4 players, in the spirit of *The Lost Vikings* and *Trine*. Four heroes with very different (and very flawed) abilities have to cooperate to get through ~35 hand-built puzzle rooms and puzzle-bosses inside Golds Gains Gym. Their goal is to collect four Silver membership cards, trade them for the Gold card, and escape back to the real world.
 
 - **The challenge is thinking, not reflexes.** Puzzles are hard and clever. Execution is forgiving.
 - **Every character's flaw is also a puzzle tool.** Andead charges mindlessly, Otto runs away, Felyna toots, and Uruk can't resist a supplement shake.
 - **It's built from your campaign:** DOD, the Globolds, Gym Rats, Logan, Brody, Ringmaster Squeak, the Hydra-Shawn, Barbarella & Rogre, the quasit sales reps, and MIL.
 
-**Working title:** *Golds Gains: Whey Out* ("whey out" = the way out). Alternatives: *Golds Gains: No Skipping Leg Day*, or just *Golds Gains*. ❓
+**Title:** *Golds Gains: No Whey Out* ("no whey out" = no way out, until you find the Gold card).
 
 ---
 
@@ -90,14 +90,34 @@ All four share **Move, Jump, Interact** (pick up, throw, use) and a basic **Atta
 
 *Revised after the second playtest: "you have 1 unit of rage / fart / whatever, and when you eat a battery / food / whatever, it sticks around, so have to go walk back to it and use it to recharge."*
 
-Every hero holds **1 unit** of their own resource (one pip on the HUD), modelled on Felyna's Gas. A special move uses it; moving, jumping, grabbing, throwing at normal power and the basic attack are free. **Refills are never used up.** Protein stations, snacks and beans, coffee (including carried or thrown coffee), outlets, food and corpses all stay where they are and work any number of times. A hero who has used their unit walks back to a refill. **Running out is always recoverable** and never forces a room reset. Rooms may start a hero empty. Puzzles are gated by *where* the refills are and how far each hero must travel to them, never by counts (pillar 5). Resetting a room puts everything back as it started. Replay tests prove that wasting a unit in each room still leads to a clear.
+*Revised after the third playtest: power-ups and refills are fixed in place, some items charge more than one hero, and every hero starts every room with an empty power.*
 
-| Hero | Resource | Uses the unit | Free | Refill (reusable) |
-|---|---|---|---|---|
-| Uruk | **Swoll** | Swoll Aura (only when it actually heals or revives someone), Command Andead | Chalk Bolt, Spot Me, climbing | **Protein station** (never runs out) |
-| Andead | **Rage** | SMASH, a full-power (power 3) Heave throw. With no Rage he can still throw at power 2. | Heave, Back Day, Devour | **Devour** food or a defeated enemy's corpse: Rage and +2 hearts. The meal stays, so he can come back for seconds |
-| Felyna | **Gas** | Butt Thruster, Thunderous Belch, Fartflame, Sleeping Gas | Wild Shape, Jimothy, the revert toot | **Snacks and beans** |
-| Otto | **Battery** | Protect Sheet, Freeze Panes (unfreezing is free), Clippy | Apply Slicer, Show Formulas | **Coffee** (touch it, or have it carried or thrown to him) or a **wall outlet** (both reusable) |
+Every hero holds **at most 1 unit** of their own resource (one pip on the HUD), modelled on Felyna's Gas. A special move uses it; moving, jumping, grabbing, throwing at normal power and the basic attack are free. **Every hero starts every room empty**, so the first job in a room is getting to a refill.
+
+**Refills are fixed in place.** Nobody can pick them up, carry them or throw them. Touching (standing in) one charges **every hero it names, and only them**, every time. Refills are **never used up**: a hero who has used their unit walks back and charges again. **Running out is always recoverable** and never forces a room reset. Puzzles are gated by *where* the refills are, *which* heroes each one charges, and how far each hero must travel to them, never by counts (pillar 5). Resetting a room puts everything back as it started. Replay tests prove that wasting a unit in each room still leads to a clear.
+
+| Hero | Resource | Uses the unit | Free |
+|---|---|---|---|
+| Uruk | **Swoll** | Swoll Aura (only when it actually heals or revives someone), Command Andead | Chalk Bolt, Spot Me, climbing, the Back Day super-jump |
+| Andead | **Rage** | SMASH, a full-power (power 3) Heave throw. With no Rage he can still throw at power 2. | Heave, Back Day, Devour |
+| Felyna | **Gas** | Butt Thruster, Thunderous Belch, Fartflame, Sleeping Gas | Wild Shape, Jimothy, the revert toot |
+| Otto | **Battery** | Protect Sheet, Freeze Panes (unfreezing is free), Clippy | Apply Slicer, Show Formulas |
+
+**Refill items** (single-hero and shared; each charges exactly the heroes listed):
+
+| Item | Charges | Flavor |
+|---|---|---|
+| **Protein Station** | Uruk | Uplink branded. First scoop free, the next forty on auto-ship. |
+| **Turkey Leg** | Andead | Nobody knows where it came from. Andead didn't ask. |
+| **Bowl of Beans** | Felyna | The magical fruit. Felyna calls them spell components. |
+| **Wall Outlet** | Otto | Otto's laptop has been on 2% since the Q3 review. |
+| **Bean Burrito** | Felyna + Andead | Felyna wants the beans. Andead wants the rest, wrapper included. |
+| **Proffee** | Uruk + Otto | Protein plus coffee. Gains for Uruk, a clean inbox for Otto. |
+| **Gassy Cola** | Felyna + Otto | Bubbles for Felyna, caffeine for Otto. Do not shake. |
+| **Uplink Gainz Bar** | Uruk + Andead | 37 g protein, 0 g flavor. Sign up two friends for a free box! |
+| **Cheat Day Platter** | everyone | Cheat day! Zero calories if nobody logs it in a spreadsheet. |
+
+**Defeated enemies** leave remains where they fall. Nobody can move them, they weigh nothing (so they never hold a plate down), and projectiles pass through them. Andead can **Devour** them for Rage and +2 hearts, as often as he likes; the remains never run out, so nothing soft-locks. *Decision:* remains are a refill source for Andead only, but they are not carryable, so they can't be used as weights or thrown.
 
 ### 4.1 Dr. Uruk Huge — *The Leader* (Orc War Cleric) — ❤️×6
 > "Do you even lift, mortal? …No, seriously, I can get you a discount."
@@ -106,15 +126,15 @@ Every hero holds **1 unit** of their own resource (one pip on the HUD), modelled
 |---|---|---|
 | *Passive* **Dog Collar of Jump** | Highest jump in the party. Can climb climbing holds. | Reaches ledges nobody else can |
 | **Spot Me** (Interact) | Picks up and throws allies and light objects. Shows an arc preview. Throws made mid-jump release at the apex automatically. | Throw Felyna, Otto or Jimothy across gaps |
-| **Swoll Aura** | Heals and revives allies nearby. Uses his Swoll (free if nobody needed it); protein stations refill Swoll. | Revive a downed Otto; tank-and-heal set pieces |
+| **Swoll Aura** | Heals and revives allies nearby. Uses his Swoll (free if nobody needed it); any refill that names Uruk recharges it. | Revive a downed Otto; tank-and-heal set pieces |
 | **"ANDEAD! HERE!" / "SMASH!"** | Point at a spot or target. Andead goes there, or charges it. This overrides whoever is controlling Andead. | The "aim Andead" puzzles |
 | **Chalk Bolt** (Attack) | Thrown chalk puff. Damages, briefly blinds, and **reveals invisible things** (tripwires, hidden platforms, ghost globolds). | Reveal-then-solve rooms |
 | **MLM Pitch** *(Zone 1)* | Gym Rats within earshot stop to listen, stunned, for as long as Uruk keeps pitching. Uruk can't move while pitching. | Hold guards in place while others act |
 
-**Flaw — Supplement Problem:** Uruk *will* drink any **Uplink EnerGainZ** shake he walks past.
+**Flaw — Supplement Problem:** Uruk *will* drink from any **Uplink EnerGainZ** pre-workout dispenser he walks past. Dispensers are fixed in place like refills.
 - **Haste** for his next 3 jumps (double height and distance), then a **Crash**: he can't jump until he drinks water at a fountain.
 - **Quasit sales reps** out-pitch *him*. While talking to one, Uruk is "recruited" and stands there nodding.
-- Puzzles either need the haste, or need Jimothy or Clippy to steal the shake before Uruk gets near it.
+- Puzzles either need the haste, or need a route that keeps Uruk away from the dispenser.
 
 ### 4.2 Andead — *The Muscle* (Zombie Zealot Barbarian, played by "the DM") — ❤️×8
 > "HRRNGH." *(points at door, then at self, then flexes)*
@@ -123,9 +143,9 @@ Every hero holds **1 unit** of their own resource (one pip on the HUD), modelled
 |---|---|---|
 | *Passive* **Undead** | Doesn't breathe: walks along pool bottoms and through gas clouds. Immune to poison. | Underwater and gas-filled routes |
 | **Heave** (Interact) | Lifts and throws heavy things (45-lb plates, dumbbells, kegs, boulders) and allies, including **Uruk** ("fastball special"). Pushes crates. | Weights on plates; launching allies |
-| **Back Day** | Crouches into a sturdy platform. An ally who jumps off his back as he stands up gets a **super jump**. Can carry an ally on his shoulders. | Stacks and launches |
+| **Back Day** | Crouches into a sturdy platform that anyone can stand on. **Uruk** (only he has the legs) gets a **super jump** off his back. Press again to stand up, even right next to a wall. | Stacks and launches |
 | **SMASH** (1 Rage) | Big overhead swing that breaks cracked walls, flips heavy switches and stuns enemies. After DOD: **Hammer of Measure Twice** (shockwave flips and launches objects). | Breakables; heavy levers |
-| **Devour** | Eats corpses and food: refills his Rage and heals 2 hearts. The body stays, so it can be gnawed again and nothing soft-locks. | Later zones: chewing a corpse could stop a necromancer re-raising it (it stays, but "chewed") |
+| **Devour** | Gnaws a defeated enemy's remains: refills his Rage and heals 2 hearts. The remains stay, so they can be gnawed again and nothing soft-locks. (Food is a fixed refill he just touches.) | Later zones: chewing a corpse could stop a necromancer re-raising it (it stays, but "chewed") |
 
 **Flaw — Mindless Charge:** when an enemy enters his line of sight on the same level, Andead grunts, a big **"!"** pops up, and after a short wind-up he **charges in a straight line** until he hits something.
 - It's 100% predictable and telegraphed. Only Uruk's command cancels or redirects it.
@@ -136,14 +156,14 @@ Every hero holds **1 unit** of their own resource (one pip on the HUD), modelled
 ### 4.3 Felyna Cloudaker — *The Shapeshifter* (Circle of the Moon Druid, raised by Yetis) — ❤️×4
 > "Sorry. *Nature.*"
 
-**Elf form: gas spells.** Each uses her one unit of **Gas**. She refills by eating snacks (beans, protein bars, spider eggs…), which never run out.
+**Elf form: gas spells.** Each uses her one unit of **Gas**. She refills at any refill that names her (beans, a bean burrito, gassy cola, the cheat day platter), which never run out. **Farts come out of her back and belches out of her front**, and every effect matches its visual: to burn a web with Fartflame she faces *away* from it.
 
 | Spell | Effect | Puzzle use |
 |---|---|---|
-| **Butt Thruster Turbo Boost** | Mid-air boost (a directional double jump) | Extra reach |
-| **Thunderous Belch** | Cone shockwave: pushes enemies and light objects, blows out fires, spins fans and windmills, rings bells | Push puzzles, power generators |
-| **Fartflame-thrower** | Short flame jet: burns cobwebs, lights braziers, cooks food, cauterizes Hydra stumps | Fire puzzles |
-| **Sleeping Gas** (Cropdust) | Lingering cloud that puts enemies to sleep. **Sleeping enemies are walkable platforms.** Noise wakes them. | Stealth and platform puzzles |
+| **Butt Thruster Turbo Boost** | Mid-air boost out the back (a directional double jump) | Extra reach |
+| **Thunderous Belch** | Cone shockwave out the front: pushes enemies and light objects, blows out fires, spins fans and windmills, rings bells | Push puzzles, power generators |
+| **Fartflame-thrower** | Short flame jet out the back: burns cobwebs, lights braziers, cooks food, cauterizes Hydra stumps | Fire puzzles |
+| **Sleeping Gas** (Cropdust) | Lingering cloud, left behind her, that puts enemies to sleep. **Sleeping enemies are walkable platforms.** Noise wakes them. | Stealth and platform puzzles |
 
 **Wild Shape** (one button cycles forms):
 
@@ -165,7 +185,7 @@ Every hero holds **1 unit** of their own resource (one pip on the HUD), modelled
 
 **Flaw — Involuntary Emissions:**
 - **Every time she shifts back to elf form, she toots.** It's loud: it wakes sleepers, alerts guards in a radius, and gently pushes tiny objects.
-- Eating snacks makes her **belch**, which is also loud.
+- Eating makes her **belch**, which is also loud.
 - Stealth rooms are all about *where and when* Felyna changes back.
 
 ### 4.4 Otto Phillips McRow — *The Glass Cannon* (Clockwork Sorcerer, Excel Wizard) — ❤️×2
@@ -193,7 +213,7 @@ Most puzzles are built from these interactions. More will be found during Stage 
 
 | A | + B | = Result |
 |---|---|---|
-| Andead **Back Day** | Uruk jump | Super jump |
+| Andead **Back Day** | Uruk jump | Super jump (Uruk only) |
 | Andead **Heave** | Uruk | Fastball special (Uruk can throw someone mid-flight, a chain throw) |
 | Uruk **Spot Me** | Felyna as Armadillo | Precision ball throw onto distant buttons |
 | Otto **Protect Sheet** | Anyone, then a hazard | One free hit (the user's example puzzle) |
@@ -218,7 +238,7 @@ Most puzzles are built from these interactions. More will be found during Stage 
 - **1–4 players, joined in a lobby.** The title screen is a join lobby. Each device (keyboard half A, keyboard half B, or a gamepad) presses **Jump** to join explicitly, and sees itself listed with its hero. **Attack** leaves, **Left/Right** picks a hero, **Up/Down** picks the starting room, **Interact** opens help, and **Jump** again starts. No other key joins, so a stray press can't add a player.
 - **Solo play is first-class.** One player controls all four heroes, swapping between them; the lobby, help and HUD say so.
 - **Pause menu** (Esc / Start): Resume, Help & Controls, Show hint, Restart room, Skip room, Players (join, drop out or change hero mid-game; the last player can't drop out), Return to title (keeps the players), Quit game. If every player's device disconnects, the Players menu opens by itself.
-- **Help pages:** a controls page (every action for all three device types, with the reader's column highlighted) and one page per hero (hearts, resource and refills, flaw, and each ability's button on the reader's device, cost and a one-line description). Left/Right turns pages; the last page viewed is saved in a small settings file and reopens next time. Room hints draw buttons as keycaps for the reader's own device.
+- **Help pages:** a controls page (every action for all three device types, with the reader's column highlighted) one page per hero (hearts, resource and the refills that charge them, flaw, and each ability's button on the reader's device, cost and a one-line description), and a refills page (every item, who it charges, and a line of flavor). Left/Right turns pages; the last page viewed is saved in a small settings file and reopens next time. Room hints draw buttons as keycaps for the reader's own device.
 - **Signs:** each room has exactly **one sign**, and it is pure flavor in the campaign's voice (gym rules, MLM pitches, spreadsheets, globolds). A sign never hints at or describes the solution. Help is opt-in: the pause menu's *Show hint* reveals hints one at a time, and F10 watches the recorded solution. Controls teaching lives on the help pages.
 - **Swap:** press LB/RB to cycle to the next *unclaimed* hero. With 4 players, two players can agree to trade (both press Swap).
 - **Unclaimed heroes:**
@@ -267,12 +287,14 @@ Most puzzles are built from these interactions. More will be found during Stage 
   4. Uruk, carrying the Armadillo, super-jumps off Andead's back and throws at the apex (auto-release; the arc preview shows it lands).
   5. The arrow pops the bubble, and Felyna lands on the ledge.
 - **Twist:** she shifts back to elf to pull the lever. **Toot.** It wakes the sleeping rat below the party, so plan for that before you start.
-- *Prototype:* the sleeping rat was cut, and the room has an outlet and a protein station by the start, so a botched throw is just a walk back and a retry.
+- *Prototype:* the sleeping rat was cut. The gap is a full chasm, and the lever drops a long bridge across it that stays down. The room has a wall outlet and a protein station by the start, and a medium (power 2) throw is enough. A wild throw drops Felyna into the chasm, which returns her to the start, so a botched throw is just a walk back to the outlet and a retry, never a reset.
 
 **② "Always Rerack Your Weights" — Free Weights**
 - **Setup:** a door that opens only when its platform weighs **exactly** 135 lb.
 - **Pieces:** 45, 25, 10, 5 and 2.5 lb plates are scattered across the room. Andead carries anything; Uruk carries up to 25; Clippy carries up to 5. Otto's *Show Formulas* reveals every weight, including the heroes' own.
 - **Twist:** a *Rerack Golem* attacks anyone who leaves a plate off its rack. The solution uses Felyna-as-Armadillo (10 lb) standing on the plate as the final increment.
+
+*Prototype rooms also built:* **DOD's Workshop** (the tutorial: a bean burrito charges Felyna and Andead, an outlet charges Otto, and the stiff shelf lever is so high that only Uruk can reach it by super-jumping off Andead's Back Day) and **Mirror, Mirror** (Andead must charge an awake rat behind a mirror; his turkey leg hangs on a meat hook out of reach, so a napping rat becomes his step stool before it becomes his target). A rat that lands on top of something narrow, like the mirror, hops down instead of pacing there forever.
 
 **③ "Dead Weight" — Brody's Office**
 - **Setup:** a pressure plate needs a heavy body. Brody re-raises any corpse in his aura as a skeleton rat. Andead *devours* any corpse he walks past.
@@ -294,7 +316,7 @@ Most puzzles are built from these interactions. More will be found during Stage 
 
 **⑥ "Hydra-Shawn" — Boss**
 - **Setup:** six named heads. A cut head grows back as *two* on its next turn unless its stump is burned with *Fartflame*.
-- **The constraint:** Felyna only has 3 Gas, and the snacks are behind the Hydra.
+- **The constraint:** Felyna holds one Gas, and the only beans are behind the Hydra, so every burn is a trip.
 - **Solution:** Jimothy runs a vent to fetch beans while Andead and Uruk hold the line, and Otto freezes the two heads guarding the vent.
 
 **⑦ "Couch Potato" — Spa**
@@ -324,7 +346,7 @@ Combat is simple: one attack button per hero, enemies with 1–4 HP, and obvious
 | **Globold archer / spotter** | Archer shoots anything in its sightline; spotter buffs rats | Bubble-shield puzzles; take out the spotter first |
 | **Skeleton rats** (Brody, MIL) | Rise from corpses | Andead devours corpses to deny them |
 | **Animated dumbbells** | Hop; weight class = HP and mass | Living weights for plates |
-| **Spiders and the mother spider** | Web zones slow you; eggs | Fartflame burns webs; eggs are Andead snacks and Felyna Gas |
+| **Spiders and the mother spider** | Web zones slow you; eggs | Fartflame burns webs; egg clutches are fixed refills for Andead and Felyna |
 | **Treadmillipede** | Slow conveyor-backed bug | Moving and reversible platforms |
 | **Flame elementals** | Patrol the sauna; ignite gas | Fire and gas interactions; shields |
 | **Quasit sales reps** | Pitch Silver Membership | Uruk's kryptonite |

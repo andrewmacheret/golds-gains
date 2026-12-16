@@ -1,39 +1,49 @@
 # DOD's Workshop: one solo player swapping between all four heroes.
 as felyna
 expect felyna pips 0
-walk_to 8                  # beans: full gas
+walk_to 8                  # the bean burrito: full gas
 expect felyna pips 1
-face right
-tap 1                      # Fartflame burns the web
+face left                  # farts come out the back
+tap 1                      # Fartflame burns the web behind her
 wait 20
-expect felyna pips 1           # still standing in the beans: they never run out
+expect felyna pips 1       # still standing in the burrito: it never runs out
 
 as andead
 expect andead pips 0
-walk_to 16.5
-tap 2                      # Devour the drumstick: full Rage
-wait 30
+walk_to 18                 # through the burrito: full Rage
 expect andead pips 1
-walk_to 18
 face right
 tap X                      # SMASH the cracked wall
 wait 40
 expect andead pips 0
+walk_to 27
+tap 1                      # Back Day: brace under the shelf
+wait 10
 
 as uruk
-walk_to 26
+walk_to 25.5
+face right
 tap J
-until grounded
+wait 8
+press R
+until past 26.8 within 30
+release
+until grounded within 60
+expect on andead
+tap J                      # super-jump off his back, up through the shelf
+until grounded within 120
 walk_to 28
-tap I                      # shelf lever
+tap I                      # the stiff shelf lever
 expect lever shelf on
+walk_to 29
 tap DJ                     # drop through the shelf
-until grounded
+until grounded within 120
 
 as otto
 expect otto pips 0
-walk_to 25                 # past the outlet: battery charged
+walk_to 24                 # past the outlet: battery charged
 expect otto pips 1
+walk_to 25
 tap 3                      # summon Clippy
 press U
 until clippy above 12 within 120
@@ -54,5 +64,6 @@ walk_to 35
 as uruk
 walk_to 36
 as andead
+tap 1                      # stand up from Back Day
 walk_to 35
 until cleared within 60

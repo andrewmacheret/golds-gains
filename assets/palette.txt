@@ -1,4 +1,4 @@
-# Golds Gains: Whey Out — shared palette.
+# Golds Gains: No Whey Out — shared palette.
 # key  hex      name         [shade=<key> used by the `stitch`/`rim` sprite effects]
 # '.' and ' ' are always transparent in sprites. Keys are single characters.
 .  none     transparent

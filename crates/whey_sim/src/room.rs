@@ -62,8 +62,12 @@ pub enum EntityDef {
     Lever {
         at: char,
         id: String,
+        /// Only Andead's SMASH moves it.
         #[serde(default)]
         heavy: bool,
+        /// Rusted stiff: only Uruk or Andead have the muscle to pull it.
+        #[serde(default)]
+        stiff: bool,
     },
     /// Floor pressure plate (pressed by at least `lb` of load) or, with `target: true`,
     /// a wall target pressed by thrown bodies and projectiles.
@@ -128,27 +132,104 @@ pub enum EntityDef {
     Dummy {
         at: char,
     },
-    Snack {
+    /// A fixed refill: charges every hero it names who touches it, and never runs out.
+    Refill {
         at: char,
+        item: Refill,
     },
+    /// Uplink pre-workout dispenser: Uruk can't resist it.
     Shake {
         at: char,
     },
     Fountain {
         at: char,
     },
-    Station {
-        at: char,
-    },
-    Coffee {
-        at: char,
-    },
-    Food {
-        at: char,
-    },
-    Outlet {
-        at: char,
-    },
+}
+
+/// Refills are fixed in place and never used up. Each one charges exactly the heroes it names.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Refill {
+    /// Uplink protein station: Uruk.
+    Station,
+    /// A turkey leg: Andead.
+    Drumstick,
+    /// A bowl of beans: Felyna.
+    Beans,
+    /// A wall outlet: Otto.
+    Outlet,
+    /// A bean burrito: Felyna and Andead.
+    Burrito,
+    /// Proffee, protein coffee: Uruk and Otto.
+    Proffee,
+    /// A can of Gassy Cola: bubbles for Felyna, caffeine for Otto.
+    Cola,
+    /// An Uplink Gainz Bar: Uruk and Andead.
+    GainzBar,
+    /// The cheat day platter: everyone.
+    Platter,
+}
+
+impl Refill {
+    pub const ALL: [Refill; 9] = [
+        Refill::Station,
+        Refill::Drumstick,
+        Refill::Beans,
+        Refill::Outlet,
+        Refill::Burrito,
+        Refill::Proffee,
+        Refill::Cola,
+        Refill::GainzBar,
+        Refill::Platter,
+    ];
+
+    /// The heroes (by index) this refill charges.
+    pub fn heroes(self) -> &'static [usize] {
+        use crate::heroes::{ANDEAD, FELYNA, OTTO, URUK};
+        match self {
+            Refill::Station => &[URUK],
+            Refill::Drumstick => &[ANDEAD],
+            Refill::Beans => &[FELYNA],
+            Refill::Outlet => &[OTTO],
+            Refill::Burrito => &[ANDEAD, FELYNA],
+            Refill::Proffee => &[URUK, OTTO],
+            Refill::Cola => &[FELYNA, OTTO],
+            Refill::GainzBar => &[URUK, ANDEAD],
+            Refill::Platter => &[URUK, ANDEAD, FELYNA, OTTO],
+        }
+    }
+
+    pub fn charges(self, hero: usize) -> bool {
+        self.heroes().contains(&hero)
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Refill::Station => "PROTEIN STATION",
+            Refill::Drumstick => "TURKEY LEG",
+            Refill::Beans => "BOWL OF BEANS",
+            Refill::Outlet => "WALL OUTLET",
+            Refill::Burrito => "BEAN BURRITO",
+            Refill::Proffee => "PROFFEE",
+            Refill::Cola => "GASSY COLA",
+            Refill::GainzBar => "UPLINK GAINZ BAR",
+            Refill::Platter => "CHEAT DAY PLATTER",
+        }
+    }
+
+    /// Sprite name in the art atlas.
+    pub fn sprite(self) -> &'static str {
+        match self {
+            Refill::Station => "protein_station",
+            Refill::Drumstick => "drumstick",
+            Refill::Beans => "beans",
+            Refill::Outlet => "outlet",
+            Refill::Burrito => "burrito",
+            Refill::Proffee => "proffee",
+            Refill::Cola => "cola",
+            Refill::GainzBar => "gainz_bar",
+            Refill::Platter => "platter",
+        }
+    }
 }
 
 impl EntityDef {
@@ -164,13 +245,9 @@ impl EntityDef {
             | EntityDef::Rat { at, .. }
             | EntityDef::Archer { at, .. }
             | EntityDef::Dummy { at }
-            | EntityDef::Snack { at }
+            | EntityDef::Refill { at, .. }
             | EntityDef::Shake { at }
-            | EntityDef::Fountain { at }
-            | EntityDef::Station { at }
-            | EntityDef::Coffee { at }
-            | EntityDef::Food { at }
-            | EntityDef::Outlet { at } => *at,
+            | EntityDef::Fountain { at } => *at,
         }
     }
 }
@@ -188,24 +265,6 @@ struct RoomFile {
     bg: String,
     #[serde(default)]
     entities: Vec<EntityDef>,
-    /// Resource pips each hero starts the room with (all full unless a room says otherwise).
-    #[serde(default)]
-    start: StartPips,
-}
-
-#[derive(Clone, Copy, Debug, Deserialize)]
-#[serde(default)]
-struct StartPips {
-    uruk: u8,
-    andead: u8,
-    felyna: u8,
-    otto: u8,
-}
-
-impl Default for StartPips {
-    fn default() -> Self {
-        StartPips { uruk: 3, andead: 3, felyna: 3, otto: 3 }
-    }
 }
 
 /// A parsed room, ready to build a `World` from.
@@ -223,8 +282,6 @@ pub struct RoomDef {
     pub heroes: [(i32, i32); 4],
     pub anchors: Vec<(char, i32, i32)>,
     pub entities: Vec<EntityDef>,
-    /// Starting resource pips (Uruk, Andead, Felyna, Otto).
-    pub pips: [u8; 4],
 }
 
 impl RoomDef {
@@ -318,7 +375,6 @@ impl RoomDef {
             heroes: hero_tiles,
             anchors,
             entities: file.entities,
-            pips: [file.start.uruk, file.start.andead, file.start.felyna, file.start.otto],
         })
     }
 

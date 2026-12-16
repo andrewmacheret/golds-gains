@@ -2,7 +2,7 @@
 
 use crate::body::*;
 use crate::fixed::*;
-use crate::heroes::{FELYNA, OTTO, URUK};
+use crate::heroes::{ANDEAD, FELYNA, OTTO, URUK};
 use crate::room::{Cond, GateMode, lb10};
 use crate::tiles::Tile;
 use crate::world::*;
@@ -130,86 +130,85 @@ pub fn update(w: &mut World) {
     }
 }
 
-/// A one-shot pickup (a supplement shake) is used up: take it out of whoever is holding it.
-fn consume(w: &mut World, i: usize) {
-    if let Some(c) = w.bodies[i].carried_by {
-        w.bodies[c as usize].carrying = None;
+/// What a hero says, and which sound plays, when a refill charges them.
+fn charged(w: &mut World, h: usize, item: Refill) {
+    match h {
+        URUK => {
+            w.emit_at(Ev::Station, URUK);
+            let line = match item {
+                Refill::Station => "Swoll recharged!",
+                Refill::Proffee => "PROFFEE! Gainz AND caffeine!",
+                Refill::GainzBar => "Twenty grams of protein! Ask me how!",
+                _ => "CHEAT DAY! Swoll recharged!",
+            };
+            w.say(URUK, line, 60);
+        }
+        ANDEAD => {
+            w.emit_at(Ev::Devour, ANDEAD);
+            let line = match item {
+                Refill::Drumstick => "NOM. RAGE!",
+                Refill::Burrito => "BURRITO. RAGE!",
+                Refill::GainzBar => "CRUNCH. RAGE!",
+                _ => "FEAST. RAGE!",
+            };
+            w.say(ANDEAD, line, 60);
+        }
+        FELYNA => {
+            // Everything she eats comes back up as a belch.
+            w.emit_at(Ev::Snack, FELYNA);
+            let v = w.rng.below(6) as u8;
+            w.emit_at(Ev::Belch(v), FELYNA);
+            let line = match item {
+                Refill::Beans => "Mmm, beans.",
+                Refill::Burrito => "Mmm, bean burrito.",
+                Refill::Cola => "*fizz* ...BUUURP.",
+                _ => "Cheat day! *BURP*",
+            };
+            w.say(FELYNA, line, 60);
+            let (x, y) = (w.bodies[FELYNA].cx(), w.bodies[FELYNA].cy());
+            w.noise(x, y, 6);
+        }
+        _ => {
+            let (ev, line) = match item {
+                Refill::Outlet => (Ev::Plug, "Charging... 100%."),
+                Refill::Proffee => (Ev::Coffee, "Proffee. Battery at 100%."),
+                Refill::Cola => (Ev::Coffee, "Gassy Cola. Battery at 100%."),
+                _ => (Ev::Coffee, "Cheat day. Battery at 100%."),
+            };
+            w.emit_at(ev, OTTO);
+            w.say(OTTO, line, 60);
+        }
     }
-    w.bodies[i].alive = false;
-    w.bodies[i].carried_by = None;
 }
 
 pub fn contacts(w: &mut World) {
-    // Pickups.
-    for i in FIRST_ENTITY..w.bodies.len() {
-        let Kind::Item(kind) = w.bodies[i].kind else { continue };
-        if !w.bodies[i].alive {
-            continue;
-        }
-        match kind {
-            ItemKind::Shake => {
-                if !w.heroes[URUK].downed && w.bodies[URUK].overlaps(&w.bodies[i]) {
-                    consume(w, i);
-                    let h = &mut w.heroes[URUK];
-                    h.haste = 3;
-                    h.crashed = false;
-                    w.emit_at(Ev::Slurp, URUK);
-                    w.say(URUK, "PRE-WORKOUT! GAINZ!", 70);
-                }
-            }
-            ItemKind::Snack => {
-                if !w.heroes[FELYNA].downed
-                    && w.heroes[FELYNA].pips < PIP_MAX
-                    && w.bodies[FELYNA].overlaps(&w.bodies[i])
-                {
-                    w.heroes[FELYNA].pips = PIP_MAX;
-                    w.emit_at(Ev::Snack, FELYNA);
-                    let v = w.rng.below(6) as u8;
-                    w.emit_at(Ev::Belch(v), FELYNA);
-                    w.say(FELYNA, "Mmm, bean burrito.", 60);
-                    let (x, y) = (w.bodies[FELYNA].cx(), w.bodies[FELYNA].cy());
-                    w.noise(x, y, 6);
-                }
-            }
-            ItemKind::Coffee => {
-                if !w.heroes[OTTO].downed && w.heroes[OTTO].pips < PIP_MAX && w.bodies[OTTO].overlaps(&w.bodies[i]) {
-                    w.heroes[OTTO].pips = PIP_MAX;
-                    w.emit_at(Ev::Coffee, OTTO);
-                    w.say(OTTO, "Coffee. Battery at 100%.", 60);
-                }
-            }
-            ItemKind::Food | ItemKind::Corpse => {}
-        }
-    }
-    // Fountains, supplement stations and outlets.
+    // Refills, the fountain and the pre-workout dispenser. None of them ever run out.
     for s in 0..w.statics.len() {
         let r = static_rect(&w.statics[s]);
-        let st = w.statics[s].clone();
-        let h = if st.kind == StaticKind::Outlet { OTTO } else { URUK };
-        if w.heroes[h].downed || !w.bodies[h].overlaps_rect(r) {
-            continue;
-        }
-        match st.kind {
+        match w.statics[s].kind {
+            StaticKind::Refill(item) => {
+                for &h in item.heroes() {
+                    if !w.heroes[h].downed && w.heroes[h].pips < PIP_MAX && w.bodies[h].overlaps_rect(r) {
+                        w.heroes[h].pips = PIP_MAX;
+                        charged(w, h, item);
+                    }
+                }
+            }
             StaticKind::Fountain => {
-                if w.heroes[URUK].crashed || w.heroes[URUK].haste > 0 {
+                let u = &w.heroes[URUK];
+                if !u.downed && (u.crashed || u.haste > 0) && w.bodies[URUK].overlaps_rect(r) {
                     w.heroes[URUK].crashed = false;
                     w.heroes[URUK].haste = 0;
                     w.emit_at(Ev::Drink, URUK);
                     w.say(URUK, "Hydrate or diedrate.", 60);
                 }
             }
-            StaticKind::Station => {
-                if w.heroes[URUK].pips < PIP_MAX {
-                    w.heroes[URUK].pips = PIP_MAX;
-                    w.emit_at(Ev::Station, URUK);
-                    w.say(URUK, "Swoll recharged!", 60);
-                }
-            }
-            StaticKind::Outlet => {
-                if w.heroes[OTTO].pips < PIP_MAX {
-                    w.heroes[OTTO].pips = PIP_MAX;
-                    w.emit_at(Ev::Plug, OTTO);
-                    w.say(OTTO, "Charging... 100%.", 60);
+            StaticKind::Shake => {
+                let u = &w.heroes[URUK];
+                if !u.downed && u.haste == 0 && !u.crashed && w.bodies[URUK].overlaps_rect(r) {
+                    w.heroes[URUK].haste = 3;
+                    w.emit_at(Ev::Slurp, URUK);
+                    w.say(URUK, "PRE-WORKOUT! GAINZ!", 70);
                 }
             }
         }

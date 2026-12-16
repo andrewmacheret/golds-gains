@@ -1,6 +1,6 @@
 [package]
 name = "golds_gains"
-description = "Golds Gains: Whey Out - a cute pixel co-op puzzle platformer"
+description = "Golds Gains: No Whey Out - a cute pixel co-op puzzle platformer"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

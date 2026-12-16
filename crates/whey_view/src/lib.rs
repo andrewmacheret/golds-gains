@@ -1,4 +1,4 @@
-//! Software renderer for Golds Gains: Whey Out.
+//! Software renderer for Golds Gains: No Whey Out.
 //!
 //! Everything is drawn into a 640x360 RGBA [`Canvas`] on the CPU, which the game shell
 //! uploads as one texture per frame. Keeping rendering engine-free means screenshots and
