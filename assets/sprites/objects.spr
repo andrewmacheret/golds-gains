@@ -1,0 +1,537 @@
+# Interactive objects & props. Origin = bottom-centre unless noted.
+
+# 45 lb iron plate (heaviest)
+sprite plate.45
+outline k
+stitch
+rim
+frame 8
+.....yyyy.....
+...yyyNNynn...
+..yyNllNlNnn..
+.yyNNNNNNNNnn.
+.yNNNNNNNNNNn.
+yyNNNllllNNNnn
+yNNNNl..lNNNNn
+yNNNNl..lNNNNn
+yyNNNllllNNNnn
+.nNNNNNNNNNNn.
+.nnNNNNNNNNnn.
+..nnNNllNNnn..
+...nnnNNnnn...
+.....nnnn.....
+end
+
+sprite plate.25
+outline k
+stitch
+rim
+frame 8
+....tttt....
+..tttuuUUU..
+.ttuuwwuuUU.
+.tuuuuuuuuU.
+ttuuulluuuUU
+tuuul..luuuU
+tuuul..luuuU
+tUuuulluuuUU
+.UuuuuuuuuU.
+.UUuuuuuuUU.
+..UUUuuUUU..
+....UUUU....
+end
+
+sprite plate.5
+outline k
+stitch
+rim
+frame 8
+..rrrr..
+.rrrrrr.
+rrrllrrr
+rrl..lrr
+rrl..lrr
+rrrllrrr
+.rrrrrr.
+..rrrr..
+end
+
+sprite plate.2_5
+outline k
+stitch
+rim
+frame 8
+.yyyy.
+yyyyyy
+yy..yy
+yy..yy
+yyyyyy
+.yyyy.
+end
+
+# floor lever, stick left = off
+sprite lever.off
+outline k
+stitch
+rim
+frame 8
+.rr.........
+rrrr........
+rrrr........
+.rr.........
+...l........
+....l.......
+....l.......
+....l.......
+.....l......
+....nnl.....
+..bbbbbbbb..
+.bbbbbbbbbb.
+.bbybbbbybb.
+.BBBBBBBBBB.
+end
+
+# floor lever, stick right = on
+sprite lever.on
+outline k
+stitch
+rim
+frame 8
+.........rr.
+........rrrr
+........rrrr
+.........rr.
+........l...
+........l...
+........l...
+.......l....
+.......l....
+....nnl.....
+..bbbbbbbb..
+.bbbbbbbbbb.
+.bbybbbbybb.
+.BBBBBBBBBB.
+end
+
+# heavy iron lever, only Andead can pull it
+sprite lever.heavy.off
+outline k
+stitch
+rim
+frame 8
+.rrrr...........
+rrrrrr..........
+rrrrrr..........
+.rrrr...........
+....Nn..........
+....Nnn.........
+......Nn........
+......Nn........
+.....nnnnnn.....
+..NNNNNNNNNNNN..
+.NNlnnnnnnnnlNN.
+.NnnnnwwwwnnnnN.
+.NnnnwwwwwwnnnN.
+.NnnnwkwwkwnnnN.
+.NnnnnwwwwnnnnN.
+.NnynnwkwkwnnyN.
+end
+
+sprite lever.heavy.on
+outline k
+stitch
+rim
+frame 8
+............rrrr
+...........rrrrr
+...........rrrrr
+............rrrr
+...........Nn...
+..........NNn...
+.........Nn.....
+.........Nn.....
+.....nnnnnn.....
+..NNNNNNNNNNNN..
+.NNlnnnnnnnnlNN.
+.NnnnnwwwwnnnnN.
+.NnnnwwwwwwnnnN.
+.NnnnwkwwkwnnnN.
+.NnnnnwwwwnnnnN.
+.NnynnwkwkwnnyN.
+end
+
+# pressure plate, raised
+sprite button.up
+outline k
+rim
+frame 8
+...yyyyyyyyyy...
+..yyyyyyyyyyyy..
+..YYYYYYYYYYYY..
+nnnnnnnnnnnnnnnn
+NNNNNNNNNNNNNNNN
+end
+
+# pressure plate, pressed (teal lights on)
+sprite button.down
+outline k
+rim
+frame 8
+..YYYYYYYYYYYY..
+nntnnnnnnnnnntnn
+NNNNNNNNNNNNNNNN
+end
+
+# wall target, hit with a dart/arrow/throw
+sprite button.target.off
+origin 6 6
+outline k
+frame 8
+....nnnn....
+..nnrrrrnn..
+.nnrrrrrrnn.
+.nrrwwwwrrn.
+nrrwwrrwwrrn
+nrrwrrrrwrrn
+nrrwrrrrwrrn
+nrrwwrrwwrrn
+.nrrwwwwrrn.
+.nnrrrrrrnn.
+..nnrrrrnn..
+....nnnn....
+end
+
+sprite button.target.on
+origin 6 6
+outline k
+frame 8
+....tttt....
+..tttttttt..
+.ttwttttttt.
+.twtwwwwttt.
+tttwwttwwttt
+tttwttttwttt
+tttwttttwttt
+tttwwttwwttt
+.tttwwwwttt.
+.tttttttttt.
+..tttttttt..
+....tttt....
+end
+
+# digital readout over the scale platform (game draws the number)
+sprite scale.readout
+outline k
+rim
+frame 8
+.nnnnnnnnnnnnnnnnnn.
+nNNNNNNNNNNNNNNNNNNn
+nNttttttttttttttttNn
+nNttttttttttttttttNn
+nNttttttttttttttttNn
+nNttttttttttttttttNn
+nNTTTTTTTTTTTTTTTTNn
+nNNNNyNNNNNNNNyNNNNn
+.nnnnnnnnnnnnnnnnnn.
+end
+
+# level exit (32x48)
+sprite exit.closed
+outline k
+frame 8
+......rrrrrrrrrrrrrrrrrrr.......
+......rrWWWrWrWrWWWrWWWrr.......
+......rrWrrrWrWrrWrrrWrrr.......
+......rrWWrrrWrrrWrrrWrrr.......
+......rrWrrrWrWrrWrrrWrrr.......
+......rrWWWrWrWrWWWrrWrrr.......
+......rrrrrrrrrrrrrrrrrrr.......
+......RRnRRRRRRRRRRRRRnRR.......
+llllllllllllllllllllllllllllllll
+lNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNn
+lnUUUUUUUUUUUUUUUUUUUUUUUUUUUUNn
+lnUuuuuuuuuuuuuUUuuuuuuuuuuuuUNn
+lnUuuuuuuuuuuuuUUuuuuuuuuuuuuUNn
+lnUuuuuuuuuuuuuUUuuuuuuuuuuuuUNn
+lnUuunnnnwnnnuuUUuunnnnwnnnuuUNn
+lnUuunllwlllnuuUUuunllwlllnuuUNn
+lnUuunlwllllnuuUUuunlwllllnuuUNn
+lnUuunwlllllnuuUUuunwlllllnuuUNn
+lnUuuwllllllwuuUUuuwllllllwuuUNn
+lnUuunlllllwnuuUUuunlllllwnuuUNn
+lnUuunnnnnwnnuuUUuunnnnnwnnuuUNn
+lnUuuuuuuuuuuuuUUuuuuuuuuuuuuUNn
+lnUuuuuuuuuuuuuUUuuuuuuuuuuuuUNn
+lnUuuuuuuuuuuuuUUuuuuuuuuuuuuUNn
+lnUuuuuuuuuuuuuUUuuuuuuuuuuuuUNn
+lnUuuuuuuuuuuuuUUuuuuuuuuuuuuUNn
+lnUuuuuuuuuuuuuUUuuuuuuuuuuuuUNn
+lnUuuuuuuuuuuuuUUuuuuuuuuuuuuUNn
+lnUuyyyyyyyyyyuUUuyyyyyyyyyyuUNn
+lnUuYYYYYYYYYYuUUuYYYYYYYYYYuUNn
+lnUuuuuuuuuuuuuUUuuuuuuuuuuuuUNn
+lnUuuuuuuuuuuuuUUuuuuuuuuuuuuUNn
+lnUuuuuuuuuuuuuUUuuuuuuuuuuuuUNn
+lnUuuuuuuuuuuuuUUuuuuuuuuuuuuUNn
+lnUuuuuuuuuuuuuUUuuuuuuuuuuuuUNn
+lnUuuuuuuuuuuuuUUuuuuuuuuuuuuUNn
+lnUuuuuuuuuuuuuUUuuuuuuuuuuuuUNn
+lnUuuuuuuuuuuuuUUuuuuuuuuuuuuUNn
+lnUuuuuuuuuuuuuUUuuuuuuuuuuuuUNn
+lnUuuuuuuuuuuuuUUuuuuuuuuuuuuUNn
+lnUuuuuuuuuuuuuUUuuuuuuuuuuuuUNn
+lnUuuuuuuuuuuuuUUuuuuuuuuuuuuUNn
+lnUllllllllllllUUllllllllllllUNn
+lnUnnnnnnnnnnnnUUnnnnnnnnnnnnUNn
+lnUnnnnnnnnnnnnUUnnnnnnnnnnnnUNn
+lnUnnnnnnnnnnnnUUnnnnnnnnnnnnUNn
+lnUuuuuuuuuuuuuUUuuuuuuuuuuuuUNn
+lnUUUUUUUUUUUUUUUUUUUUUUUUUUUUNn
+end
+
+sprite exit.open
+outline k
+frame 8
+......rrrrrrrrrrrrrrrrrrr.......
+......rrwwwrwrwrwwwrwwwrr.......
+......rrwrrrwrwrrwrrrwrrr.......
+......rrwwrrrwrrrwrrrwrrr.......
+......rrwrrrwrwrrwrrrwrrr.......
+......rrwwwrwrwrwwwrrwrrr.......
+......rrrrrrrrrrrrrrrrrrr.......
+......RRnRRRRRRRRRRRRRnRR.......
+llllllllllllllllllllllllllllllll
+lNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNn
+lnooouUooooooooooooooooooUuoooNn
+lnoouuUooooooooooooooooooUuuooNn
+lnouuuUooooooooooooooooooUuuuoNn
+lnUuuuUooooooooooooooooooUuuuUNn
+lnUuuuUyyyyyyyyyyyyyyyyyyUuuuUNn
+lnUuuuUyyyyyyyyyyyyyyyyyyUuuuUNn
+lnUuuuUyyyyyyyyyyyyyyyyyyUuuuUNn
+lnUuuuUyyyywwwwwwwwwwyyyyUuuuUNn
+lnUuuuUyyyywwwwwwwwwwyyyyUuuuUNn
+lnUuuuUyyyywwwwwwwwwwyyyyUuuuUNn
+lnUuuuUyyyywwwwwwwwwwyyyyUuuuUNn
+lnUuuuUyyyywwwwwwwwwwyyyyUuuuUNn
+lnUuuuUyyyywwwwwwwwwwyyyyUuuuUNn
+lnUuuuUyyyywwwwwwwwwwyyyyUuuuUNn
+lnUuuuUyyyywwwwwwwwwwyyyyUuuuUNn
+lnUuuuUyyyywwwwwwwwwwyyyyUuuuUNn
+lnUuuuUyyyywwwwwwwwwwyyyyUuuuUNn
+lnUuuuUyyyywwwwwwwwwwyyyyUuuuUNn
+lnUuyuUyyyywwwwwwwwwwyyyyUuyuUNn
+lnUuuuUyyyywwwwwwwwwwyyyyUuuuUNn
+lnUuuuUyyyywwwwwwwwwwyyyyUuuuUNn
+lnUuuuUyyyywwwwwwwwwwyyyyUuuuUNn
+lnUuuuUyyyywwwwwwwwwwyyyyUuuuUNn
+lnUuuuUyyyywwwwwwwwwwyyyyUuuuUNn
+lnUuuuUyyyywwwwwwwwwwyyyyUuuuUNn
+lnUuuuUyyyywwwwwwwwwwyyyyUuuuUNn
+lnUuuuUyyyywwwwwwwwwwyyyyUuuuUNn
+lnUuuuUyyyywwwwwwwwwwyyyyUuuuUNn
+lnUuuuUyyyywwwwwwwwwwyyyyUuuuUNn
+lnUuuuUyyyywwwwwwwwwwyyyyUuuuUNn
+lnUuuuUoooyyyyyyyyyyyyoooUuuuUNn
+lnUuuuUoooyyyyyyyyyyyyoooUuuuUNn
+lnUuuuUoooyyyyyyyyyyyyoooUuuuUNn
+lnUuuuUoooyyyyyyyyyyyyoooUuuuUNn
+lnUuuuUOyyyyyyyyyyyyyyyyOUuuuUNn
+lnUuuuUOyyyyyyyyyyyyyyyyOUuuuUNn
+lnOuuuUOyyyyyyyyyyyyyyyyOUuuuONn
+lnOOOuUOyyyyyyyyyyyyyyyyOUuOOONn
+end
+
+# hint sign: walk up and press Interact
+sprite sign
+outline k
+stitch
+rim
+frame 8
+.bbbbbbbbbbbb.
+bbbbbbwwwbbbbb
+bbbbbwbbbwbbbb
+bbbbbbbbbwbbbb
+bbbbbbbwwbbbbb
+bbbbbbbwbbbbbb
+bbbbbbbbbbbbbb
+bbbbbbbwbbbbbb
+BBBBBBBBBBBBBB
+......BB......
+......BB......
+......BB......
+......BB......
+.....BBBB.....
+end
+
+# can of beans (Felyna refills gas)
+sprite snack
+outline k
+stitch
+rim
+frame 8
+.llllllll.
+lnnnnnnnnl
+rrrrrrrrrr
+oooooooooo
+oooobBbooo
+oobBBBBboo
+oooooooooo
+rrrrrrrrrr
+nnnnnnnnnn
+.NNNNNNNN.
+end
+
+# Uplink EnerGainZ shake (heals / boosts)
+sprite shake
+outline k
+stitch
+rim
+frame 8
+.....mm.
+....m...
+...mm...
+.mmmmmm.
+mmmmmmmm
+tttttttt
+twtttttt
+twmmmmmt
+twmmmmmt
+.tttttt.
+.tttttt.
+..TTTT..
+end
+
+# water fountain (refill / checkpoint)
+sprite fountain
+outline k
+stitch
+rim
+frame 8
+.....uuu......
+....u...u.....
+...u.....u....
+..nl......u...
+llllllllllllll
+lnnnnnnnnnnnnl
+.nnnnnnnnnnnn.
+..NNNNNNNNNN..
+.....nnnn.....
+.....nnnn.....
+.....nnnn.....
+.....nnyn.....
+.....nnnn.....
+.....nnnn.....
+.....nnnn.....
+.....nnnn.....
+...nnnnnnnn...
+..NNNNNNNNNN..
+end
+
+# Uplink vending machine (full: refills)
+sprite protein_station
+outline k
+rim
+frame 8
+.tttttttttttttttttttt.
+ttmmmmmmmmmmmmmmmmmttT
+ttmwwmwmwwmwmwwmwwmttT
+ttmmmmmmmmmmmmmmmmmttT
+tttttttttttttttttttttT
+tUUlUUlUUlUUUUtttttttT
+tUuwwummuyywuUtnnnnntT
+tUuwwummuyywwUtntttntT
+tUuwwummuyyuuUtnTTTntT
+tUlllllllllllUtnnnnntT
+tUummuyyuvvuuUtnynrntT
+tUummuyyuvvuuUtnnnnntT
+tUummuyyuvvuuUtnrnyntT
+tUlllllllllllUtnnnnntT
+tUuyyuvvuoouuUtnynrntT
+tUuyyuvvuoouuUtnnnnntT
+tUuyyuvvuoouuUtnnKnntT
+tUlvllollwlllUtnnKnntT
+tUuvvuoouwwuuUtnnnnntT
+tUuvvuoouwwuuUtttttttT
+tUlllllllllllUtttttttT
+tUUUUUUUUUUUUUtttttttT
+tttttttttttttttttttttT
+ttKKKKKKKKKKKKKKKKKKtT
+ttKkkkkkkkkkkkkkkkkKtT
+ttKkkkkkkkkkkkkkkkkKtT
+ttKKKKKKKKKKKKKKKKKKtT
+tttttttttttttttttttttT
+TTTTTTTTTTTTTTTTTTTTTT
+.NN................NN.
+end
+
+# used up: dim
+sprite protein_station.empty
+outline k
+rim
+frame 8
+.TTTTTTTTTTTTTTTTTTTT.
+TTMMMMMMMMMMMMMMMMMTTT
+TTMMMMMMMMMMMMMMMMMTTT
+TTMMMMMMMMMMMMMMMMMTTT
+TTTTTTTTTTTTTTTTTTTTTT
+TUUUUUUUUUUUUUTTTTTTTT
+TUUUUUUUUUUUUUTnnnnnTT
+TUUUUUUUUUUUUUTnKKKnTT
+TUUUUUUUUUUUUUTnKKKnTT
+TUnnnnnnnnnnnUTnnnnnTT
+TUUUUUUUUUUUUUTnYnRnTT
+TUUUUUUUUUUUUUTnnnnnTT
+TUUUUUUUUUUUUUTnRnYnTT
+TUnnnnnnnnnnnUTnnnnnTT
+TUUUUUUUUUUUUUTnYnRnTT
+TUUUUUUUUUUUUUTnnnnnTT
+TUUUUUUUUUUUUUTnnKnnTT
+TUnnnnnnnnnnnUTnnKnnTT
+TUUUUUUUUUUUUUTnnnnnTT
+TUUUUUUUUUUUUUTTTTTTTT
+TUnnnnnnnnnnnUTTTTTTTT
+TUUUUUUUUUUUUUTTTTTTTT
+TTTTTTTTTTTTTTTTTTTTTT
+TTKKKKKKKKKKKKKKKKKKTT
+TTKkkkkkkkkkkkkkkkkKTT
+TTKkkkkkkkkkkkkkkkkKTT
+TTKKKKKKKKKKKKKKKKKKTT
+TTTTTTTTTTTTTTTTTTTTTT
+TTTTTTTTTTTTTTTTTTTTTT
+.NN................NN.
+end
+
+# closed gate: one 16x16 segment of a metal shutter (tiles vertically)
+sprite gate.door
+origin 0 0
+frame 8
+NlnNlnNlnNlnNlnN
+NlnNlnNlnNlnNlnN
+KKKKKKKKKKKKKKKK
+nyllllllllllllyn
+NNNNNNNNNNNNNNNN
+NlnNlnNlnNlnNlnN
+NlnNlnNlnNlnNlnN
+NlnNlnNlnNlnNlnN
+NlnNlnNlnNlnNlnN
+NlnNlnNlnNlnNlnN
+NlnNlnNlnNlnNlnN
+KKKKKKKKKKKKKKKK
+nyllllllllllllyn
+NNNNNNNNNNNNNNNN
+NlnNlnNlnNlnNlnN
+NlnNlnNlnNlnNlnN
+end
+
+# extended bridge: one 16-wide plank segment (top of tile)
+sprite gate.bridge
+origin 0 0
+frame 8
+oooooooooooooooo
+bbbbbbbBbbbbbbbB
+bbbbbbbBbbbbbbbB
+BBBBBBBBBBBBBBBB
+.nyn........nyn.
+..N..........N..
+end

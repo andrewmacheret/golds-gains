@@ -1,0 +1,6 @@
+/target
+**/*.rs.bk
+.DS_Store
+/replays/recorded/
+/screenshots/
+/recordings/

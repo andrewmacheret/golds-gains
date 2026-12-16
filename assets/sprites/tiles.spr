@@ -1,0 +1,211 @@
+# 16x16 level tiles. Hand-shaded, no outline/stitch/rim. Origin = top-left.
+
+# solid interior: chunky grey stone blocks, ink seams, knit dots
+sprite tile.fill
+origin 0 0
+frame 8
+lllllllllllllllk
+lnnnNnnnNnnnNnNk
+lnnnnnnnnnnnnnNk
+nnNnnnNnnnNnnnNk
+nnnnnnnnnnnnnnNk
+NnnnNnnnNnnnNnNk
+nNNNNNNNNNNNNNNk
+kkkkkkkkkkkkkkkk
+lllllllkllllllll
+NnnnNnNklnnnNnnn
+nnnnnnNklnnnnnnn
+nnNnnnNknnNnnnNn
+nnnnnnNknnnnnnnn
+NnnnNnNkNnnnNnnn
+NNNNNNNknNNNNNNN
+kkkkkkkkkkkkkkkk
+end
+
+# stone variant: chipped corner, hairline crack
+sprite tile.fill.alt
+origin 0 0
+frame 8
+lllllllllllllNNk
+lnnnNnnnNnnnNNNk
+lnnnnnnnnnnnnnNk
+nnNnnnNnnnNnnnNk
+nnnnnnnnnnnnnnNk
+NnnnNnnnNnnnNnNk
+nNNNNNNNNNNNNNNk
+kkkkkkkkkkkkkkkk
+lllllllkllllllll
+NnnNNnNklnnnNnnn
+nnnNnnNklnnnnnnn
+nnNnNnNknnNnnnNn
+nnnnNnNknnnnnnnn
+NnnnNnNkNnnnNnnn
+NNNNNNNknNNNNNNN
+kkkkkkkkkkkkkkkk
+end
+
+# solid with a gold hardwood gym floor on top (cream lip)
+sprite tile.top
+origin 0 0
+frame 8
+wwwwwwwwwwwwwwww
+yyyyyyyyyyyyyyyy
+yyyyyYyyyyyyyYyy
+YYYYYYYYYYYYYYYY
+bbbbbBbbbbbbbBbb
+bbbbbBbbbbbbbBbb
+BBBBBBBBBBBBBBBB
+kkkkkkkkkkkkkkkk
+lllllllkllllllll
+NnnnNnNklnnnNnnn
+nnnnnnNklnnnnnnn
+nnNnnnNknnNnnnNn
+nnnnnnNknnnnnnnn
+NnnnNnNkNnnnNnnn
+NNNNNNNknNNNNNNN
+kkkkkkkkkkkkkkkk
+end
+
+# one-way shelf: top 6px only
+sprite tile.oneway
+origin 0 0
+frame 8
+llllllllllllllll
+nnynnnnnnnnnnynn
+nNnNnNnNnNnNnNnN
+NNNNNNNNNNNNNNNN
+.KK..........KK.
+..K..........K..
+end
+
+# breakable wall (Smash / explosion): same stone, big dark cracks
+sprite tile.cracked
+origin 0 0
+frame 8
+lllllkNllllllllk
+lnnnNkNnNnnnNnNk
+lnnnnnkNnnnnkkNk
+nnNnnnkkNnNkNnNk
+nnnnnnnkkkkkNnNk
+NnnnNnkkkkkkKnNk
+nNNNKkkNNkkNNNNk
+kkkkkkkkkkkkkkkk
+llllkNlkllkkNlll
+NnnkkNNklnnkNnnn
+nnnkNnNklnnnkNnn
+nnkNnnNknnNnkkNn
+nkkNnnNknnnnnkNn
+NkNnNnNkNnnnNkNn
+kNNNNNNknNNNNNkN
+kkkkkkkkkkkkkkkk
+end
+
+# gym mirror pane: bolted steel frame, glass with shine streaks (reflects darts / lasers)
+sprite tile.mirror
+origin 0 0
+frame 8
+kkkkkkkkkkkkkkkk
+kyllllllllllllyk
+klkkkkkkkkkkkkNk
+klkllllllwwlwkNk
+klkuwuuuwwuwukNk
+klkuuuuwwuwuukNk
+klkuuuwwuwuuukNk
+klkuuwwuwuuulkNk
+klkuwwuwuuulukNk
+klkwwuwuuuluukNk
+klkwuwuuuluuukNk
+klkUwUUUlUUUUkNk
+klkwUUUlUUUUUkNk
+klkkkkkkkkkkkkNk
+kyNNNNNNNNNNNNyk
+kkkkkkkkkkkkkkkk
+end
+
+# dense blocking cobweb (burned by flame)
+sprite tile.web
+origin 0 0
+frame 8
+wnnnnnnwnnnnnnnw
+nw.....w......wn
+n.llllllllllllln
+n.lllllllllll.ln
+n.llw...w...l.ln
+n.ll.llllllwl.ln
+n.ll.lw.w.l.l.ln
+n.ll.lwwwwl.lwlw
+wwllwlwwwwlwl.ln
+n.ll.l.wwwl.l.ln
+n.ll.llllll.l.ln
+n.ll.w..w..wl.ln
+n.lllllllllll.ln
+n.l.....w....wln
+nwllllllllllllln
+wnnnnnnnwnnnnnnw
+end
+
+# metal grate / bars (gas & small critters pass)
+sprite tile.grate
+origin 0 0
+frame 8
+nnynnnnnnnnnnnyn
+NNNNNNNNNNNNNNNN
+.ln..ln..ln..ln.
+.ln..ln..ln..ln.
+.ln..ln..ln..ln.
+.ln..ln..ln..ln.
+.ln..ln..ln..ln.
+.ln..ln..ln..ln.
+.ln..ln..ln..ln.
+.ln..ln..ln..ln.
+.ln..ln..ln..ln.
+.ln..ln..ln..ln.
+.ln..ln..ln..ln.
+.ln..ln..ln..ln.
+NNNNNNNNNNNNNNNN
+NNNNNNNNNNNNNNNN
+end
+
+# climbing-wall holds overlay
+sprite tile.holds
+origin 0 0
+frame 8
+................
+..rr............
+.rrrr.......yy..
+.RRRR......yyyy.
+...........YYYY.
+......tt........
+.....tttt.......
+.....TTTT.......
+................
+.mmm.........gg.
+mmmmm.......gggg
+MMMMM.......GGGG
+................
+.......yyy......
+......yyyyy.....
+......YYYYY.....
+end
+
+# dark duct interior behind 1-tile vents
+sprite tile.vent
+origin 0 0
+frame 8
+nnnlnnnnnnnnlnnn
+NNNNNNNNNNNNNNNN
+NKKKKKKKKKKKKKKK
+K111111111111111
+Kkkkkkkkkkkkkkkk
+Kkkkkkkkkkkkkkkk
+Kkkkkkkkkkkkkkkk
+Kkkkkkkkkkkkkkkk
+Kkkkkkkkkkkkkkkk
+Kkkkkkkkkkkkkkkk
+Kkkkkkkkkkkkkkkk
+Kkkkkkkkkkkkkkkk
+K111111111111111
+NKKKKKKKKKKKKKKK
+NNNNNNNNNNNNNNNN
+nnnnnnnnnnnnnnnn
+end

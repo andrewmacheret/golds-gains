@@ -1,0 +1,274 @@
+# HUD: hearts, pips, off-screen arrow, portraits, Andead pictograms.
+
+sprite hud.heart
+outline k
+frame 8
+.rr.rr.
+rwrrrrr
+rrrrrrr
+.rrrrR.
+..rRR..
+...R...
+end
+
+sprite hud.heart.empty
+outline k
+frame 8
+.NN.NN.
+NKKNKKN
+NKKKKKN
+.NKKKN.
+..NKN..
+...N...
+end
+
+sprite hud.gas
+outline k
+frame 8
+.vvvv.
+vwvvvv
+vvvvvv
+vvvvvv
+vvvvvg
+.gggg.
+end
+
+sprite hud.gas.empty
+outline k
+frame 8
+.NNNN.
+NKKKKN
+NKKKKN
+NKKKKN
+NKKKKN
+.NNNN.
+end
+
+sprite hud.charge
+outline k
+frame 8
+..yy..
+.ywyy.
+yyyyyy
+YyyyyY
+.YyyY.
+..YY..
+end
+
+sprite hud.charge.empty
+outline k
+frame 8
+..NN..
+.NKKN.
+NKKKKN
+NKKKKN
+.NKKN.
+..NN..
+end
+
+# off-screen ally indicator, points right (rotate as needed)
+sprite hud.arrow
+outline k
+frame 8
+...w...
+...ww..
+wwwwww.
+wwwwwww
+WWWWWW.
+...WW..
+...W...
+end
+
+sprite portrait.uruk
+outline k
+stitch
+rim
+frame 8
+....gggKKggg....
+...ggggKKggggg..
+..ggggggggggggg.
+g.gggggGGgggGGg.
+gggggggkggggkgg.
+.gggggwkggggkwg.
+..ggggggggggggg.
+..ggggggwgggwgg.
+..ggggggkkkkkgg.
+...gggggggkkgg..
+....ggggggggg...
+...ggggggggg....
+..rwrrwrrwrrr...
+.ggrrrrrrrrrgg..
+gggyyggggggyyggg
+gggyyyyyyyyyyggg
+end
+
+sprite portrait.andead
+outline k
+stitch
+rim
+frame 8
+.....K.KN.K.....
+....KKKKKKKKK...
+...KKKKNKKKKKK..
+...KzzKzzzKzzKK.
+..KzzzzzzzzzzzK.
+..zkZkZkzzzzzzz.
+..zzzzzzkzzzkzz.
+..zzzzzzkzzzkzz.
+..zzzzzzzzzzzzz.
+...zzzzkkkkkkkz.
+....zzzkwrrwkz..
+.....zzkkkkkzz..
+.......zzzzzz...
+.....zzzzzz.....
+zzzzNNzzzzNNzzzz
+zzzzNNNNNNNNzzzz
+end
+
+sprite portrait.felyna
+outline k
+stitch
+rim
+frame 8
+................
+.....pppppp.....
+.s.ppppppggpp...
+.ss.ppppppgpppp.
+..sssppppppppp..
+...ssssppssssp..
+..ppppssksskss..
+..ppppssksskss..
+..pppppmssssms..
+..ppppppssskss..
+..pppppp.ssss...
+..pppppp.sss....
+..wwwwwwwwwwww..
+.wwwwwwwwwwwwww.
+wwwwwwwgwwwwwwww
+wwwwwwggwwwwwwww
+end
+
+sprite portrait.otto
+outline k
+stitch
+rim
+frame 8
+................
+................
+................
+....b.bbb.b.....
+...bbbbbbbbbbb..
+..bbbbbbbbbbbb..
+..bbbsyysssyys..
+..bbsyskyyysky..
+...bsyskysysky..
+...bssyysssyys..
+....sssssskkss..
+.....ssssssss...
+.....ssssss.....
+...GGGgwwgGGG...
+..GGgGGwwGGgGG..
+.GGGgGGGGGGgGGG.
+end
+
+# hint-text portrait
+sprite portrait.clippy
+outline k
+stitch
+rim
+frame 8
+................
+....kk....kk....
+....ww....ww....
+...wwww..wwww...
+...wkww..wkww...
+....ww....ww....
+....l..ll..l....
+....l.l..l.l....
+....l.l..l.l....
+....l.l..l.l....
+....l.l..l.l....
+....l.l..l.l....
+....l.l....l....
+....l......l....
+.....llllll.....
+................
+end
+
+sprite picto.door
+frame 8
+.kkkkkkk.
+.k.....k.
+.k.....k.
+.k.....k.
+.k...k.k.
+.k.....k.
+.k.....k.
+.k.....k.
+kkkkkkkkk
+end
+
+sprite picto.flex
+frame 8
+..kk.....
+.kkkk....
+.kkkk....
+..kk..kk.
+..kk.kkkk
+..kkkkkkk
+..kkkkkkk
+...kkkkkk
+.....kkk.
+end
+
+sprite picto.rat
+frame 8
+.........
+.....kk..
+....kkkk.
+..kkkk.kk
+.kkkkkkkk
+kkkkkkkk.
+k.kkkkkk.
+k..k..k..
+.k.......
+end
+
+sprite picto.heart
+frame 8
+.kk...kk.
+kkkk.kkkk
+kkkkkkkkk
+kkkkkkkkk
+.kkkkkkk.
+..kkkkk..
+...kkk...
+....k....
+.........
+end
+
+sprite picto.question
+frame 8
+..kkkkk..
+.kk...kk.
+.kk...kk.
+.....kk..
+....kk...
+....kk...
+.........
+....kk...
+....kk...
+end
+
+sprite picto.uruk
+frame 8
+...kkk...
+.kkkkkkk.
+kkkkkkkkk
+kk.kkk.kk
+kkkkkkkkk
+k.kkkkk.k
+k..kkk..k
+.kkkkkkk.
+..kkkkk..
+end

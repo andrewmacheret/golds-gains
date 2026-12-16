@@ -1,0 +1,67 @@
+# Fastball Special: Armadillo + Protect Sheet + Back Day + an apex throw.
+as felyna
+walk_to 13
+tap 3                      # panther
+wait 6
+tap 3                      # armadillo
+expect armadillo
+
+as otto
+walk_to 10
+cast bubble felyna
+
+as andead
+walk_to 16
+face right
+tap 1                      # Back Day: brace
+wait 10
+
+as uruk
+walk_to 12
+face right
+tap I                      # Spot Me: pick up the armadillo
+expect carrying
+power 3
+walk_to 15
+tap J
+wait 14
+press R
+until past 15.9
+release
+until grounded
+expect on andead
+tap J                      # super-jump
+wait 2
+tap I                      # throw at the apex
+expect felyna bubbled
+until not felyna bubbled within 90   # the arrow pops the Protect Sheet mid-flight
+expect felyna flying
+until felyna still within 120
+expect felyna above 6
+
+as felyna
+expect enemy 0 asleep
+tap 3                      # revert to elf... *TOOT*
+expect elf
+until enemy 0 awake within 5
+face left
+tap 2                      # Sleeping Gas while Kyle is still groggy
+until enemy 0 asleep within 40
+walk_to 30
+tap I                      # pull the lever: the bridge extends
+expect gate bridge open
+press R
+tap J
+until past 32 within 40
+release
+until grounded within 60
+walk_to 36
+
+as otto
+walk_to 36
+as uruk
+walk_to 37
+as andead
+tap 1                      # stand up from Back Day
+walk_to 36
+until cleared within 60

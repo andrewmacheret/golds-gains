@@ -1,0 +1,379 @@
+//! Room files (`assets/rooms/*.ron`): an ASCII tile layer, an optional background decor
+//! layer and a list of entities placed at single-character anchors in the tile layer.
+
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+
+use crate::tiles::{Tile, TileGrid};
+
+#[derive(Debug, Clone)]
+pub struct RoomError(pub String);
+
+impl std::fmt::Display for RoomError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for RoomError {}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum Facing {
+    Left,
+    #[default]
+    Right,
+}
+
+impl Facing {
+    pub fn dir(self) -> i32 {
+        match self {
+            Facing::Left => -1,
+            Facing::Right => 1,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum GateMode {
+    /// Solid while closed, open when the condition holds.
+    Door,
+    /// A one-way bridge that appears when the condition holds.
+    Bridge,
+}
+
+/// Mechanism condition. Weights are in pounds in files, tenths of a pound in the sim.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub enum Cond {
+    Lever(String),
+    Button(String),
+    ScaleExact(String, f32),
+    All(Vec<Cond>),
+    Any(Vec<Cond>),
+    Not(Box<Cond>),
+}
+
+fn default_one() -> f32 {
+    1.0
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub enum EntityDef {
+    Lever {
+        at: char,
+        id: String,
+        #[serde(default)]
+        heavy: bool,
+    },
+    /// Floor pressure plate (pressed by at least `lb` of load) or, with `target: true`,
+    /// a wall target pressed by thrown bodies and projectiles.
+    Button {
+        at: char,
+        id: String,
+        #[serde(default = "default_one")]
+        lb: f32,
+        #[serde(default)]
+        latch: bool,
+        #[serde(default)]
+        target: bool,
+    },
+    /// Weighing pan `width` tiles wide; its tiles become solid.
+    Scale {
+        at: char,
+        id: String,
+        width: i32,
+    },
+    Gate {
+        at: char,
+        id: String,
+        size: (i32, i32),
+        mode: GateMode,
+        cond: Cond,
+        #[serde(default)]
+        latch: bool,
+    },
+    /// Anchor is the bottom-left tile of the exit doorway.
+    Exit {
+        at: char,
+        #[serde(default)]
+        size: Option<(i32, i32)>,
+    },
+    Sign {
+        at: char,
+        text: String,
+    },
+    Plate {
+        at: char,
+        lb: f32,
+    },
+    Rat {
+        at: char,
+        #[serde(default)]
+        name: Option<String>,
+        #[serde(default)]
+        asleep: bool,
+        #[serde(default)]
+        facing: Facing,
+    },
+    Archer {
+        at: char,
+        #[serde(default)]
+        facing: Facing,
+        /// Watched area in tiles: (x, y, w, h).
+        #[serde(default)]
+        watch: Option<(i32, i32, i32, i32)>,
+        #[serde(default)]
+        armored: bool,
+    },
+    Dummy {
+        at: char,
+    },
+    Snack {
+        at: char,
+    },
+    Shake {
+        at: char,
+    },
+    Fountain {
+        at: char,
+    },
+    Station {
+        at: char,
+    },
+}
+
+impl EntityDef {
+    pub fn at(&self) -> char {
+        match self {
+            EntityDef::Lever { at, .. }
+            | EntityDef::Button { at, .. }
+            | EntityDef::Scale { at, .. }
+            | EntityDef::Gate { at, .. }
+            | EntityDef::Exit { at, .. }
+            | EntityDef::Sign { at, .. }
+            | EntityDef::Plate { at, .. }
+            | EntityDef::Rat { at, .. }
+            | EntityDef::Archer { at, .. }
+            | EntityDef::Dummy { at }
+            | EntityDef::Snack { at }
+            | EntityDef::Shake { at }
+            | EntityDef::Fountain { at }
+            | EntityDef::Station { at } => *at,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename = "Room")]
+struct RoomFile {
+    name: String,
+    #[serde(default)]
+    subtitle: String,
+    #[serde(default)]
+    hints: Vec<String>,
+    tiles: String,
+    #[serde(default)]
+    bg: String,
+    #[serde(default)]
+    entities: Vec<EntityDef>,
+}
+
+/// A parsed room, ready to build a `World` from.
+#[derive(Clone, Debug)]
+pub struct RoomDef {
+    /// File stem, e.g. `02_rerack`.
+    pub key: String,
+    pub name: String,
+    pub subtitle: String,
+    pub hints: Vec<String>,
+    pub grid: TileGrid,
+    /// Decor characters (same size as the grid), `' '` for none.
+    pub bg: Vec<Vec<char>>,
+    /// Hero spawn tiles (Uruk, Andead, Felyna, Otto).
+    pub heroes: [(i32, i32); 4],
+    pub anchors: Vec<(char, i32, i32)>,
+    pub entities: Vec<EntityDef>,
+}
+
+impl RoomDef {
+    pub fn anchor(&self, c: char) -> Option<(i32, i32)> {
+        self.anchors.iter().find(|(k, _, _)| *k == c).map(|(_, x, y)| (*x, *y))
+    }
+
+    pub fn parse(text: &str, key: &str) -> Result<RoomDef, RoomError> {
+        let file: RoomFile = ron::from_str(text).map_err(|e| RoomError(format!("{key}: RON error: {e}")))?;
+        let rows = layer_rows(&file.tiles);
+        if rows.is_empty() {
+            return Err(RoomError(format!("{key}: empty tile layer")));
+        }
+        let h = rows.len() as i32;
+        let w = rows.iter().map(|r| r.len()).max().unwrap_or(0) as i32;
+        let mut grid = TileGrid::new(w, h);
+        let mut heroes = [None; 4];
+        let mut anchors = Vec::new();
+        for (y, row) in rows.iter().enumerate() {
+            for (x, &c) in row.iter().enumerate() {
+                let (x, y) = (x as i32, y as i32);
+                if let Some(t) = Tile::from_char(c) {
+                    grid.set(x, y, t);
+                    continue;
+                }
+                let hero = match c {
+                    'U' => Some(0),
+                    'A' => Some(1),
+                    'F' => Some(2),
+                    'O' => Some(3),
+                    _ => None,
+                };
+                if let Some(i) = hero {
+                    if heroes[i].is_some() {
+                        return Err(RoomError(format!("{key}: hero {c} placed twice")));
+                    }
+                    heroes[i] = Some((x, y));
+                } else if c.is_ascii_lowercase() || c.is_ascii_digit() {
+                    if anchors.iter().any(|(k, _, _)| *k == c) {
+                        return Err(RoomError(format!("{key}: anchor {c:?} used twice")));
+                    }
+                    anchors.push((c, x, y));
+                } else {
+                    return Err(RoomError(format!("{key}: unknown tile {c:?} at row {}, column {}", y + 1, x + 1)));
+                }
+            }
+        }
+        let mut hero_tiles = [(0, 0); 4];
+        for (i, h) in heroes.iter().enumerate() {
+            hero_tiles[i] =
+                h.ok_or_else(|| RoomError(format!("{key}: missing hero marker {}", ['U', 'A', 'F', 'O'][i])))?;
+        }
+        let mut bg = vec![vec![' '; w as usize]; h as usize];
+        for (y, row) in layer_rows(&file.bg).iter().enumerate().take(h as usize) {
+            for (x, &c) in row.iter().enumerate().take(w as usize) {
+                bg[y][x] = if c == '.' { ' ' } else { c };
+            }
+        }
+        for e in &file.entities {
+            if !anchors.iter().any(|(k, _, _)| *k == e.at()) {
+                return Err(RoomError(format!("{key}: entity anchor {:?} not in tile layer", e.at())));
+            }
+        }
+        let mut exits = 0;
+        for (si, e) in file.entities.iter().enumerate() {
+            match e {
+                EntityDef::Exit { .. } => exits += 1,
+                EntityDef::Scale { at, width, .. } => {
+                    let (x, y) = anchors.iter().find(|(k, _, _)| k == at).map(|a| (a.1, a.2)).unwrap();
+                    let idx = file.entities.iter().take(si).filter(|e| matches!(e, EntityDef::Scale { .. })).count();
+                    for dx in 0..*width {
+                        grid.set(x + dx, y, Tile::Scale(idx as u8));
+                    }
+                }
+                _ => {}
+            }
+        }
+        if exits != 1 {
+            return Err(RoomError(format!("{key}: needs exactly one Exit, found {exits}")));
+        }
+        Ok(RoomDef {
+            key: key.to_string(),
+            name: file.name,
+            subtitle: file.subtitle,
+            hints: file.hints,
+            grid,
+            bg,
+            heroes: hero_tiles,
+            anchors,
+            entities: file.entities,
+        })
+    }
+
+    pub fn load(path: &Path) -> Result<RoomDef, RoomError> {
+        let text = std::fs::read_to_string(path).map_err(|e| RoomError(format!("{}: {e}", path.display())))?;
+        let key = path.file_stem().and_then(|s| s.to_str()).unwrap_or("room");
+        RoomDef::parse(&text, key)
+    }
+}
+
+fn layer_rows(s: &str) -> Vec<Vec<char>> {
+    let mut lines: Vec<&str> = s.lines().collect();
+    while lines.first().is_some_and(|l| l.trim().is_empty()) {
+        lines.remove(0);
+    }
+    while lines.last().is_some_and(|l| l.trim().is_empty()) {
+        lines.pop();
+    }
+    lines.iter().map(|l| l.trim_end().chars().collect()).collect()
+}
+
+/// Asset root: `$GOLDS_GAINS_ASSETS`, else the repo's `assets/` (dev builds), else
+/// `assets/` next to the executable, else `./assets`.
+pub fn assets_dir() -> PathBuf {
+    if let Ok(p) = std::env::var("GOLDS_GAINS_ASSETS") {
+        return PathBuf::from(p);
+    }
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
+    if repo.join("rooms").is_dir() {
+        return repo;
+    }
+    if let Ok(exe) = std::env::current_exe()
+        && let Some(dir) = exe.parent()
+        && dir.join("assets/rooms").is_dir()
+    {
+        return dir.join("assets");
+    }
+    PathBuf::from("assets")
+}
+
+/// Room files in play order (sorted by file name).
+pub fn room_files(assets: &Path) -> Vec<PathBuf> {
+    let mut v: Vec<PathBuf> = std::fs::read_dir(assets.join("rooms"))
+        .map(|rd| rd.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "ron")).collect())
+        .unwrap_or_default();
+    v.sort();
+    v
+}
+
+pub fn load_room(assets: &Path, key: &str) -> Result<RoomDef, RoomError> {
+    RoomDef::load(&assets.join("rooms").join(format!("{key}.ron")))
+}
+
+/// Pounds (as authored) to the sim's tenths of a pound.
+pub fn lb10(lb: f32) -> i32 {
+    (lb * 10.0).round() as i32
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const ROOM: &str = r##"Room(
+        name: "Test",
+        tiles: r#"
+#########
+#U A F O#
+#  a  e #
+#########
+"#,
+        entities: [
+            Plate(at: 'a', lb: 2.5),
+            Exit(at: 'e'),
+            Gate(at: 'a', id: "g", size: (1, 2), mode: Door, cond: All([Lever("l"), ScaleExact("s", 135.0)]), latch: true),
+        ],
+    )"##;
+
+    #[test]
+    fn parses_tiles_heroes_and_entities() {
+        let r = RoomDef::parse(ROOM, "t").unwrap();
+        assert_eq!((r.grid.w, r.grid.h), (9, 4));
+        assert_eq!(r.heroes[3], (7, 1));
+        assert_eq!(r.anchor('e'), Some((6, 2)));
+        assert_eq!(r.grid.get(3, 2), Tile::Empty);
+        assert_eq!(r.entities.len(), 3);
+        assert_eq!(lb10(2.5), 25);
+    }
+
+    #[test]
+    fn missing_anchor_is_an_error() {
+        let bad = ROOM.replace("Exit(at: 'e')", "Exit(at: 'q')");
+        assert!(RoomDef::parse(&bad, "t").unwrap_err().0.contains("'q'"));
+    }
+}

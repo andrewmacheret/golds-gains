@@ -1,0 +1,121 @@
+# Always Rerack Your Weights: 45 + 45 + 25 + 5 + 2.5 + 2.5 + armadillo (10) = 135.
+as andead
+walk_to 6
+face left
+tap X                      # SMASH the shed
+wait 40
+walk_to 3
+face left
+tap I                      # 45 from the shed
+expect carrying
+walk_to 27
+face right
+tap I                      # power 0: set it down
+wait 10
+walk_to 12
+face right
+tap I                      # the other 45
+expect carrying
+walk_to 26
+face right
+tap I
+wait 10
+walk_to 22
+expect scale pan 90
+
+as uruk
+walk_to 13
+tap J
+wait 12
+press R
+until grounded
+release
+walk_to 14
+face right
+tap I                      # 25 from the ledge
+expect carrying
+walk_to 20
+until grounded
+walk_to 25
+face right
+tap I
+wait 10
+walk_to 19
+tap J
+wait 12
+press L
+until grounded
+release
+walk_to 17
+face right
+tap I                      # 2.5 from the ledge
+expect carrying
+walk_to 20
+until grounded
+walk_to 24
+face right
+tap I
+wait 10
+walk_to 6
+tap J
+wait 12
+press L
+until grounded
+release
+walk_to 4
+face left
+tap I                      # 2.5 from the shed roof
+expect carrying
+walk_to 7
+until grounded
+walk_to 23
+face right
+tap I
+wait 10
+walk_to 21
+expect scale pan 120
+
+as otto
+walk_to 21
+tap 3                      # Clippy
+press U
+until clippy above 10 within 120
+release
+wait 12
+press R
+until clippy past 25.4 within 120
+release
+wait 12
+tap I                      # grab the 5
+press L
+until clippy before 22 within 160
+release
+press D
+until clippy below 13 within 90
+release
+press R
+until clippy past 25 within 90
+release
+wait 8
+tap I                      # drop it on the pan
+wait 40
+tap 3                      # dismiss
+expect scale pan 125
+
+as felyna
+walk_to 22
+tap 3                      # panther
+wait 6
+tap 3                      # armadillo
+expect armadillo
+walk_to 24.5
+until gate door open within 60
+walk_to 34
+
+as otto
+walk_to 34
+as uruk
+walk_to 35
+as andead
+walk_to 34
+until cleared within 60

@@ -1,0 +1,47 @@
+# DOD's Workshop: one solo player swapping between all four heroes.
+as felyna
+walk_to 8
+face right
+tap 1                      # Fartflame burns the web
+wait 20
+
+as andead
+walk_to 18
+face right
+tap X                      # SMASH the cracked wall
+wait 40
+
+as uruk
+walk_to 26
+tap J
+until grounded
+walk_to 28
+tap I                      # shelf lever
+expect lever shelf on
+tap DJ                     # drop through the shelf
+until grounded
+
+as otto
+walk_to 25
+tap 3                      # summon Clippy
+press U
+until clippy above 12 within 120
+release
+wait 10
+press L
+until clippy before 23.2 within 120
+release
+wait 10
+tap I                      # closet lever
+expect lever closet on
+tap 3                      # dismiss Clippy
+until gate door open within 60
+
+walk_to 36                 # Otto first: he's the one who can't wait
+as felyna
+walk_to 35
+as uruk
+walk_to 36
+as andead
+walk_to 35
+until cleared within 60

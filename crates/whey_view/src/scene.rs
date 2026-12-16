@@ -1,0 +1,641 @@
+//! Drawing the room: background, tiles, mechanisms, bodies, projectiles and overlays.
+
+use whey_art::{Art, Blit, Canvas, Rgba};
+use whey_sim::body::{Body, CLIPPY, FIRST_ENTITY, Form, ItemKind, JIMOTHY, Kind, RatState};
+use whey_sim::fixed::{TILE, to_px};
+use whey_sim::heroes::{ANDEAD, FELYNA, OTTO, URUK};
+use whey_sim::room::{Cond, GateMode, RoomDef};
+use whey_sim::tiles::Tile;
+use whey_sim::world::{AimKind, Charge, StaticKind, Target};
+use whey_sim::{World, preview};
+
+use crate::fx::Fx;
+use crate::{Hud, OY, PLAYER_COLORS, draw_sprite, lb_text};
+
+fn hash(x: i32, y: i32) -> u32 {
+    let mut h = (x as u32).wrapping_mul(0x9E37_79B1) ^ (y as u32).wrapping_mul(0x85EB_CA77);
+    h ^= h >> 15;
+    h.wrapping_mul(0xC2B2_AE3D)
+}
+
+pub fn background(c: &mut Canvas, art: &Art, def: &RoomDef, tick: u32) {
+    c.clear(art.color("bg_deep"));
+    let gw = def.grid.w;
+    let gh = def.grid.h;
+    for ty in 0..gh {
+        for tx in 0..gw {
+            draw_sprite(c, art, "bg.wall", 0, tx * TILE, ty * TILE + OY, &Blit::default());
+        }
+    }
+    for (ty, row) in def.bg.iter().enumerate() {
+        for (tx, ch) in row.iter().enumerate() {
+            let name = match ch {
+                'W' => "bg.window",
+                'P' => "bg.poster",
+                'R' => "bg.rack",
+                'M' => "bg.mirror",
+                'B' => "bg.banner",
+                'b' => "bg.bench",
+                'p' => "bg.blueprint",
+                't' => "bg.torch",
+                'v' => "tile.vent",
+                _ => continue,
+            };
+            draw_sprite(c, art, name, tick, tx as i32 * TILE, ty as i32 * TILE + OY, &Blit::default());
+        }
+    }
+}
+
+fn solid_like(t: Tile) -> bool {
+    matches!(t, Tile::Solid | Tile::Cracked)
+}
+
+pub fn tiles(c: &mut Canvas, art: &Art, w: &World) {
+    let g = &w.grid;
+    for ty in 0..g.h {
+        for tx in 0..g.w {
+            let t = g.get(tx, ty);
+            let (x, y) = (tx * TILE, ty * TILE + OY);
+            let o = Blit::default();
+            match t {
+                Tile::Empty => {}
+                Tile::Solid => {
+                    let above = ty > 0 && solid_like(g.get(tx, ty - 1));
+                    let name = if !above && ty > 0 {
+                        "tile.top"
+                    } else if hash(tx, ty).is_multiple_of(6) {
+                        "tile.fill.alt"
+                    } else {
+                        "tile.fill"
+                    };
+                    draw_sprite(c, art, name, 0, x, y, &o);
+                }
+                Tile::OneWay => {
+                    draw_sprite(c, art, "tile.oneway", 0, x, y, &o);
+                }
+                Tile::Cracked => {
+                    draw_sprite(c, art, "tile.cracked", 0, x, y, &o);
+                }
+                Tile::Mirror => {
+                    draw_sprite(c, art, "tile.mirror", 0, x, y, &o);
+                }
+                Tile::Web => {
+                    draw_sprite(c, art, "tile.web", 0, x, y, &o);
+                }
+                Tile::Grate => {
+                    draw_sprite(c, art, "tile.grate", 0, x, y, &o);
+                }
+                Tile::Holds => {
+                    draw_sprite(c, art, "tile.holds", 0, x, y, &o);
+                }
+                Tile::Scale(_) => {
+                    c.fill_rect(x, y, TILE, TILE, art.color("grey_dark"));
+                    c.fill_rect(x, y, TILE, 3, art.color("grey_light"));
+                    c.fill_rect(x, y + 3, TILE, 1, art.color("grey"));
+                    c.fill_rect(x, y + TILE - 2, TILE, 2, art.color("ink"));
+                }
+                Tile::DoorClosed(_) => {
+                    draw_sprite(c, art, "gate.door", 0, x, y, &o);
+                }
+                Tile::DoorOpen(_) => {
+                    let o = Blit { alpha: 40, ..Default::default() };
+                    draw_sprite(c, art, "gate.door", 0, x, y, &o);
+                }
+                Tile::BridgeOn(_) => {
+                    draw_sprite(c, art, "gate.bridge", 0, x, y, &o);
+                }
+                Tile::BridgeOff(_) => {
+                    let col = art.color("gold_dark");
+                    for k in (0..TILE).step_by(4) {
+                        c.put_a(x + k, y, col, 160);
+                        c.put_a(x + k, y + 5, col, 160);
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Short Formulas label for a gate condition, e.g. "1/2", "NEEDS 135", "LEVER".
+fn cond_text(w: &World, cond: &Cond) -> String {
+    match cond {
+        Cond::Lever(_) => "LEVER".into(),
+        Cond::Button(_) => "BUTTON".into(),
+        Cond::ScaleExact(_, lb) => format!("NEEDS {}", lb_text((*lb * 10.0).round() as i32)),
+        Cond::All(v) | Cond::Any(v) if v.len() > 1 => {
+            let sat = v.iter().filter(|c| whey_sim::mechs::eval(w, c)).count();
+            let need = if matches!(cond, Cond::All(_)) { v.len() } else { 1 };
+            format!("{sat}/{need}")
+        }
+        Cond::All(v) | Cond::Any(v) => v.first().map(|c| cond_text(w, c)).unwrap_or_default(),
+        Cond::Not(c) => format!("NOT {}", cond_text(w, c)),
+    }
+}
+
+/// Levers, buttons, scales, statics, signs and the exit.
+pub fn mechanisms(c: &mut Canvas, art: &Art, w: &World, formulas: bool) {
+    let ink = art.color("ink");
+    let teal = art.color("teal");
+    let cream = art.color("cream");
+    // Exit.
+    let (ex0, ey0, ex1, ey1) = w.exit;
+    let inside = (0..4).filter(|&h| w.bodies[h].overlaps_rect(w.exit) && !w.heroes[h].downed).count();
+    let exit_spr = if inside > 0 || w.cleared { "exit.open" } else { "exit.closed" };
+    let ecx = to_px(ex0 + ex1) / 2;
+    draw_sprite(c, art, exit_spr, w.tick, ecx, to_px(ey1) + OY - 1, &Blit::default());
+    let label = format!("{inside}/4");
+    let lw = whey_art::canvas::text_width(&label);
+    c.text_outline(ecx - lw / 2, to_px(ey0) + OY - 10, &label, if inside == 4 { teal } else { cream }, ink);
+
+    for l in &w.levers {
+        let name = match (l.heavy, l.on) {
+            (false, false) => "lever.off",
+            (false, true) => "lever.on",
+            (true, false) => "lever.heavy.off",
+            (true, true) => "lever.heavy.on",
+        };
+        draw_sprite(c, art, name, 0, l.tx * TILE + 8, (l.ty + 1) * TILE + OY - 1, &Blit::default());
+    }
+    for b in &w.buttons {
+        if b.target {
+            let name = if b.pressed { "button.target.on" } else { "button.target.off" };
+            draw_sprite(c, art, name, w.tick, b.tx * TILE + 8, b.ty * TILE + 8 + OY, &Blit::default());
+            if b.pressed && !b.latch && b.timer > 0 {
+                // Countdown pips.
+                let n = (b.timer + 59) / 60;
+                for k in 0..n {
+                    c.fill_rect(b.tx * TILE + 3 + k * 4, b.ty * TILE + OY - 3, 3, 2, teal);
+                }
+            }
+        } else {
+            let name = if b.pressed { "button.down" } else { "button.up" };
+            draw_sprite(c, art, name, 0, b.tx * TILE + 8, (b.ty + 1) * TILE + OY - 1, &Blit::default());
+            if formulas {
+                let s = format!("{}/{}", lb_text(b.load), lb_text(b.threshold));
+                let sw = whey_art::canvas::tiny_width(&s);
+                c.tiny_outline(b.tx * TILE + 8 - sw / 2, (b.ty + 1) * TILE + OY - 12, &s, teal, ink);
+            }
+        }
+    }
+    for s in &w.scales {
+        let x0 = s.tx * TILE;
+        let wpx = s.width * TILE;
+        let cx = x0 + wpx / 2;
+        let y = s.ty * TILE + OY;
+        draw_sprite(c, art, "scale.readout", 0, cx, y + TILE + 9, &Blit::default());
+        let txt = lb_text(s.reading);
+        let tw = whey_art::canvas::tiny_width(&txt);
+        c.tiny(cx - tw / 2, y + TILE + 2, &txt, ink);
+    }
+    for g in &w.gates {
+        if formulas && !g.open {
+            let s = cond_text(w, &g.cond);
+            let x = g.tx * TILE + g.w * 8;
+            let tw = whey_art::canvas::text_width(&s);
+            let y = if g.mode == GateMode::Door { g.ty * TILE + OY - 10 } else { g.ty * TILE + OY - 11 };
+            c.text_outline((x - tw / 2).clamp(1, 639 - tw), y, &s, art.color("gold"), ink);
+        }
+    }
+    for s in &w.statics {
+        let name = match (s.kind, s.used) {
+            (StaticKind::Fountain, _) => "fountain",
+            (StaticKind::Station, false) => "protein_station",
+            (StaticKind::Station, true) => "protein_station.empty",
+        };
+        draw_sprite(c, art, name, w.tick, s.tx * TILE + 8, (s.ty + 1) * TILE + OY - 1, &Blit::default());
+    }
+    for s in &w.signs {
+        draw_sprite(c, art, "sign", 0, s.tx * TILE + 8, (s.ty + 1) * TILE + OY - 1, &Blit::default());
+    }
+}
+
+/// Sprite name for a body in its current state.
+fn body_sprite(w: &World, i: usize, fx: &Fx) -> (String, u32, i32) {
+    let b = &w.bodies[i];
+    let moving = b.vx.abs() > 32;
+    let air = !b.grounded && b.carried_by.is_none();
+    let rising = b.vy < 0;
+    let anim = b.anim;
+    let s = |n: &str| n.to_string();
+    let pick = |base: &str| -> String {
+        if air {
+            format!("{base}.{}", if rising { "jump" } else { "fall" })
+        } else if moving {
+            format!("{base}.walk")
+        } else {
+            format!("{base}.idle")
+        }
+    };
+    match &b.kind {
+        Kind::Hero(_) if i < 4 && w.heroes[i].downed => (format!("{}.down", hero_base(i)), anim, 0),
+        Kind::Hero(_) => {
+            let h = &w.heroes[i];
+            let name = match i {
+                URUK => {
+                    if h.climbing {
+                        s("uruk.climb")
+                    } else if fx.throw_pose[URUK] > 0 {
+                        s("uruk.throw")
+                    } else if b.carrying.is_some() {
+                        s("uruk.carry")
+                    } else if h.cooldown > 20 && !air {
+                        s("uruk.cast")
+                    } else if h.crashed && !moving && !air {
+                        s("uruk.crash")
+                    } else {
+                        pick("uruk")
+                    }
+                }
+                ANDEAD => {
+                    if h.braced {
+                        s("andead.brace")
+                    } else if h.charge != Charge::Idle {
+                        s("andead.charge")
+                    } else if h.action > 0 {
+                        s("andead.smash")
+                    } else if b.stun > 0 {
+                        s("andead.stunned")
+                    } else if b.carrying.is_some() {
+                        s("andead.carry")
+                    } else if air {
+                        s("andead.jump")
+                    } else {
+                        pick("andead")
+                    }
+                }
+                FELYNA => match h.form {
+                    Form::Panther => {
+                        if h.action > 0 {
+                            s("panther.pounce")
+                        } else if air {
+                            s("panther.jump")
+                        } else {
+                            pick("panther")
+                        }
+                    }
+                    Form::Armadillo => {
+                        if b.flight.is_some() || b.carried_by.is_some() || air {
+                            let rot = (anim as i32 * 12 * b.facing.signum()).rem_euclid(360);
+                            return (s("armadillo.ball"), anim, if b.flight.is_some() || air { rot } else { 0 });
+                        } else if moving {
+                            s("armadillo.walk")
+                        } else {
+                            s("armadillo.idle")
+                        }
+                    }
+                    Form::Elf => {
+                        if h.familiar {
+                            s("felyna.channel")
+                        } else if h.cooldown > 10 {
+                            s("felyna.cast")
+                        } else {
+                            pick("felyna")
+                        }
+                    }
+                },
+                _ => {
+                    if h.fleeing {
+                        s("otto.flee")
+                    } else if h.aim.is_some() || h.cooldown > 10 {
+                        s("otto.cast")
+                    } else {
+                        pick("otto")
+                    }
+                }
+            };
+            (name, anim, 0)
+        }
+        Kind::Jimothy => (s(if moving { "jimothy.walk" } else { "jimothy.idle" }), anim, 0),
+        Kind::Clippy => (s("clippy.idle"), anim, 0),
+        Kind::Plate => {
+            let n = match b.weight {
+                450.. => "plate.45",
+                250.. => "plate.25",
+                50.. => "plate.5",
+                _ => "plate.2_5",
+            };
+            (s(n), 0, 0)
+        }
+        Kind::Item(ItemKind::Snack) => (s("snack"), anim, 0),
+        Kind::Item(ItemKind::Shake) => (s("shake"), anim, 0),
+        Kind::Rat(ai) => {
+            let name = if b.asleep || b.frozen && b.stun > 0 {
+                s("rat.sleep")
+            } else if b.hurt > 0 {
+                s("rat.hurt")
+            } else if let RatState::Windup(_) = ai.state {
+                return (s("rat.attack"), 0, 0);
+            } else if ai.cooldown > 48 {
+                return (s("rat.attack"), 8, 0);
+            } else if moving {
+                s("rat.walk")
+            } else {
+                match hash(ai.name.len() as i32, ai.name.as_bytes()[0] as i32) % 3 {
+                    1 => s("rat.gold.idle"),
+                    2 => s("rat.ref.idle"),
+                    _ => s("rat.idle"),
+                }
+            };
+            (name, anim, 0)
+        }
+        Kind::Archer(ai) => {
+            let base = if ai.armored { "archer.armored" } else { "archer" };
+            let st = if ai.draw > 0 { "draw" } else { "idle" };
+            (format!("{base}.{st}"), anim, 0)
+        }
+        Kind::Dummy => (s("dummy"), 0, 0),
+    }
+}
+
+pub fn hero_base(i: usize) -> &'static str {
+    ["uruk", "andead", "felyna", "otto"][i.min(3)]
+}
+
+fn draw_body(c: &mut Canvas, art: &Art, w: &World, i: usize, fx: &Fx, hud: &Hud) {
+    let b = &w.bodies[i];
+    let (name, t, rot) = body_sprite(w, i, fx);
+    let (cx, bottom) = (to_px(b.cx()), to_px(b.bottom()));
+    let mut o = Blit { flip_x: b.facing < 0, rot, ..Default::default() };
+    if b.hurt > 0 && (b.hurt / 3) % 2 == 0 {
+        o.tint = Some(([255, 255, 255, 255], 200));
+    }
+    if i < 4 && w.heroes[i].invuln > 0 && (w.tick / 4).is_multiple_of(2) && !w.heroes[i].downed {
+        o.alpha = 120;
+    }
+    if b.frozen {
+        o.tint = Some((art.color("blue"), 110));
+    }
+    let y = if rot != 0 { to_px(b.cy()) } else { bottom };
+    if !draw_sprite(c, art, &name, t, cx, y + OY, &o) {
+        let col: Rgba = match b.kind {
+            Kind::Hero(_) => {
+                [[127, 191, 90, 255], [168, 200, 176, 255], [176, 131, 227, 255], [79, 214, 200, 255]][i.min(3)]
+            }
+            _ => art.color("pink"),
+        };
+        c.fill_rect(to_px(b.x), to_px(b.y) + OY, b.w, b.h, col);
+    }
+    if b.frozen {
+        draw_sprite(c, art, "fx.ice", 0, cx, bottom + OY, &Blit { alpha: 200, ..Default::default() });
+    }
+    if b.bubble {
+        let r = (b.w.max(b.h) / 2 + 5) + ((w.tick / 8) % 2) as i32;
+        c.disc(cx, to_px(b.cy()) + OY, r, art.color("teal"), 50);
+        c.ring(cx, to_px(b.cy()) + OY, r, art.color("teal"), 200);
+        c.put(cx - r / 2, to_px(b.cy()) + OY - r / 2, art.color("cream"));
+    }
+    if b.asleep && b.alive && (w.tick / 30).is_multiple_of(2) {
+        draw_sprite(c, art, "fx.zzz", w.tick, cx + 6, to_px(b.y) + OY - 2, &Blit::default());
+    }
+    if b.stun > 0 && !b.asleep && !matches!(b.kind, Kind::Rat(_)) {
+        draw_sprite(c, art, "fx.stars", w.tick, cx, to_px(b.y) + OY - 2, &Blit::default());
+    }
+    // Player tag over claimed heroes.
+    if i < 4
+        && let Some(p) = hud.players[i]
+    {
+        let col = PLAYER_COLORS[p as usize % 4];
+        let tag = format!("P{}", p + 1);
+        let tw = whey_art::canvas::text_width(&tag);
+        let ty = to_px(b.y) + OY - 11 - if b.carrying.is_some() { 16 } else { 0 };
+        c.text_outline(cx - tw / 2, ty, &tag, col, art.color("ink"));
+    }
+    // Enemy hit points.
+    if b.is_enemy() && b.alive && !b.is_armored() && b.hp < b.max_hp {
+        for k in 0..b.max_hp {
+            let col = if k < b.hp { art.color("red") } else { art.color("ink_soft") };
+            c.fill_rect(cx - b.max_hp * 2 + k * 4, to_px(b.y) + OY - 4, 3, 2, col);
+        }
+    }
+}
+
+pub fn bodies(c: &mut Canvas, art: &Art, w: &World, fx: &Fx, hud: &Hud) {
+    // Back to front: entities, unclaimed heroes, claimed heroes, familiars, then carried bodies on top.
+    let mut order: Vec<usize> = (FIRST_ENTITY..w.bodies.len()).collect();
+    order.extend((0..4).rev());
+    order.extend([JIMOTHY, CLIPPY]);
+    order.sort_by_key(|&i| {
+        let b = &w.bodies[i];
+        (b.carried_by.is_some() as u8, (i < 4 && hud.players[i].is_some()) as u8)
+    });
+    for i in order {
+        let b = &w.bodies[i];
+        if !b.alive {
+            if b.is_enemy() || matches!(b.kind, Kind::Dummy) {
+                continue;
+            }
+            if i >= 4 {
+                continue;
+            }
+        }
+        draw_body(c, art, w, i, fx, hud);
+    }
+}
+
+pub fn projectiles(c: &mut Canvas, art: &Art, w: &World) {
+    for p in &w.projectiles {
+        if !p.alive {
+            continue;
+        }
+        let (x, y) = (to_px(p.x), to_px(p.y) + OY);
+        let deg = (p.vy as f32).atan2(p.vx as f32).to_degrees() as i32;
+        let name = match p.kind {
+            whey_sim::world::ProjKind::Arrow => "arrow",
+            whey_sim::world::ProjKind::Dart => "fx.dart",
+            whey_sim::world::ProjKind::Chalk => "fx.chalk",
+        };
+        let mut o =
+            Blit { rot: if p.kind == whey_sim::world::ProjKind::Chalk { 0 } else { deg }, ..Default::default() };
+        if p.frozen {
+            o.tint = Some((art.color("blue"), 120));
+        }
+        if !draw_sprite_centred(c, art, name, w.tick, x, y, &o) {
+            c.fill_rect(x - 2, y - 1, 5, 3, art.color("cream"));
+        }
+        if p.frozen {
+            c.ring(x, y, 6, art.color("blue"), 160);
+        }
+    }
+    for cl in &w.clouds {
+        let (x, y) = (to_px(cl.x), to_px(cl.y) + OY);
+        let a = (cl.ttl * 4).clamp(40, 170) as u8;
+        for k in 0..6 {
+            let dx = [-18, -6, 6, 18, -10, 10][k];
+            let dy = [2, -6, -4, 2, 8, 8][k];
+            let o = Blit { alpha: a, ..Default::default() };
+            draw_sprite(c, art, "fx.sleepgas", w.tick + k as u32 * 7, x + dx, y + dy + 6, &o);
+        }
+    }
+}
+
+/// Throw arcs, aim reticles and Show Formulas weights.
+pub fn overlays(c: &mut Canvas, art: &Art, w: &World, hud: &Hud, formulas: bool) {
+    let ink = art.color("ink");
+    let cream = art.color("cream");
+    for h in [URUK, ANDEAD] {
+        if hud.players[h].is_none() || w.bodies[h].carrying.is_none() {
+            continue;
+        }
+        let pts = preview::throw_arc(w, h, 3);
+        for (k, (x, y)) in pts.iter().enumerate() {
+            let col = if k % 2 == 0 { cream } else { art.color("gold") };
+            c.fill_rect(x - 1, y + OY - 1, 2, 2, col);
+        }
+        if let Some(&(x, y)) = pts.last() {
+            c.ring(x, y + OY, 3, art.color("gold"), 220);
+        }
+        let b = &w.bodies[h];
+        let p = w.heroes[h].power;
+        let label = if p == 0 { "SET DOWN".to_string() } else { format!("POWER {p}") };
+        let tw = whey_art::canvas::text_width(&label);
+        c.text_outline(to_px(b.cx()) - tw / 2, to_px(b.bottom()) + OY + 2, &label, cream, ink);
+    }
+    if let Some(aim) = w.heroes[OTTO].aim {
+        let col = match aim.kind {
+            AimKind::Bubble => art.color("teal"),
+            AimKind::Freeze => art.color("blue"),
+        };
+        if let Some(t) = aim.target {
+            let r = match t {
+                Target::Body(j) => {
+                    let b = &w.bodies[j as usize];
+                    (to_px(b.x), to_px(b.y), to_px(b.right()), to_px(b.bottom()))
+                }
+                Target::Arrow(id) => match w.projectiles.iter().find(|p| p.id == id) {
+                    Some(p) => (to_px(p.x) - 6, to_px(p.y) - 4, to_px(p.x) + 6, to_px(p.y) + 4),
+                    None => (0, 0, 0, 0),
+                },
+            };
+            let pulse = ((w.tick / 6) % 2) as i32;
+            let (x0, y0, x1, y1) = (r.0 - 3 - pulse, r.1 - 3 - pulse + OY, r.2 + 2 + pulse, r.3 + 2 + pulse + OY);
+            for (cx, cy, dx, dy) in [(x0, y0, 1, 1), (x1, y0, -1, 1), (x0, y1, 1, -1), (x1, y1, -1, -1)] {
+                c.line(cx, cy, cx + dx * 4, cy, col);
+                c.line(cx, cy, cx, cy + dy * 4, col);
+            }
+            let o = &w.bodies[OTTO];
+            let (ox, oy) = (to_px(o.cx()), to_px(o.cy()) + OY);
+            let (tx, ty) = ((x0 + x1) / 2, (y0 + y1) / 2);
+            let n = ((tx - ox).abs().max((ty - oy).abs()) / 6).max(1);
+            for k in 1..n {
+                c.put_a(ox + (tx - ox) * k / n, oy + (ty - oy) * k / n, col, 160);
+            }
+        }
+        let hint = match aim.kind {
+            AimKind::Bubble => "PROTECT SHEET: <> PICK, RELEASE",
+            AimKind::Freeze => "FREEZE PANES: <> PICK, RELEASE",
+        };
+        let o = &w.bodies[OTTO];
+        let tw = whey_art::canvas::text_width(hint);
+        c.text_outline((to_px(o.cx()) - tw / 2).clamp(2, 638 - tw), to_px(o.bottom()) + OY + 3, hint, col, ink);
+    }
+    if formulas {
+        let teal = art.color("teal");
+        for (i, b) in w.bodies.iter().enumerate() {
+            if !b.alive || b.carried_by.is_some() || matches!(b.kind, Kind::Clippy) || b.weight <= 0 {
+                continue;
+            }
+            if i < 4 && w.heroes[i].downed {
+                continue;
+            }
+            let s = lb_text(b.weight);
+            let tw = whey_art::canvas::tiny_width(&s);
+            let y = if i < 4 { to_px(b.bottom()) + OY + 2 } else { to_px(b.y) + OY - 7 };
+            c.tiny_outline(to_px(b.cx()) - tw / 2, y, &s, teal, ink);
+        }
+    }
+}
+
+pub fn speech(c: &mut Canvas, art: &Art, w: &World) {
+    let ink = art.color("ink");
+    let cream = art.color("cream");
+    for s in &w.speech {
+        let b = &w.bodies[s.body as usize];
+        let lines = whey_art::canvas::wrap(&s.text, 150);
+        let tw = lines.iter().map(|l| whey_art::canvas::text_width(l)).max().unwrap_or(0);
+        let h = lines.len() as i32 * 9 + 4;
+        let cx = to_px(b.cx());
+        let x = (cx - tw / 2 - 3).clamp(1, 639 - tw - 6);
+        let lift = if b.carrying.is_some() { 18 } else { 0 };
+        let y = (to_px(b.y) + OY - h - 14 - lift).max(1);
+        c.panel(x, y, tw + 6, h, cream, ink);
+        // Tail.
+        let tx = cx.clamp(x + 3, x + tw + 2);
+        c.fill_rect(tx - 1, y + h - 1, 3, 2, cream);
+        c.put(tx - 2, y + h, ink);
+        c.put(tx + 2, y + h, ink);
+        c.put(tx, y + h + 2, ink);
+        c.fill_rect(tx - 1, y + h + 1, 2, 1, cream);
+        for (k, l) in lines.iter().enumerate() {
+            c.text(x + 3, y + 2 + k as i32 * 9, l, ink);
+        }
+    }
+}
+
+/// Sign text when a hero stands at a sign.
+pub fn signs(c: &mut Canvas, art: &Art, w: &World) {
+    // One bubble at a time: the sign nearest a claimed hero (any hero if nobody plays).
+    let readers: Vec<usize> = if (0..4).any(|h| w.heroes[h].claimed) {
+        (0..4).filter(|&h| w.heroes[h].claimed).collect()
+    } else {
+        (0..4).collect()
+    };
+    let near = w
+        .signs
+        .iter()
+        .filter_map(|s| {
+            let r = (
+                s.tx * TILE * 256 - 4 * 256,
+                s.ty * TILE * 256 - 16 * 256,
+                (s.tx + 1) * TILE * 256 + 4 * 256,
+                (s.ty + 1) * TILE * 256,
+            );
+            let mid = (s.tx * TILE + 8) * 256;
+            readers
+                .iter()
+                .filter(|&&h| w.bodies[h].overlaps_rect(r))
+                .map(|&h| (w.bodies[h].cx() - mid).abs())
+                .min()
+                .map(|d| (d, s))
+        })
+        .min_by_key(|(d, _)| *d);
+    if let Some((_, s)) = near {
+        let lines = whey_art::canvas::wrap(&s.text, 220);
+        let tw = lines.iter().map(|l| whey_art::canvas::text_width(l)).max().unwrap_or(0);
+        let h = lines.len() as i32 * 9 + 6;
+        let x = (s.tx * TILE + 8 - tw / 2 - 4).clamp(2, 636 - tw - 8);
+        let y = (s.ty * TILE + OY - h - 20).max(26);
+        c.panel(x, y, tw + 8, h, art.color("brown"), art.color("ink"));
+        for (k, l) in lines.iter().enumerate() {
+            c.text_shadow(x + 4, y + 3 + k as i32 * 9, l, art.color("cream"), art.color("brown_dark"));
+        }
+    }
+}
+
+/// Arrows at the screen edge for heroes outside the room view.
+pub fn offscreen(c: &mut Canvas, art: &Art, w: &World, hud: &Hud) {
+    for h in 0..4 {
+        let b = &w.bodies[h];
+        let (x, y) = (to_px(b.cx()), to_px(b.cy()) + OY);
+        if (0..640).contains(&x) && (OY..360).contains(&y) {
+            continue;
+        }
+        let col = hud.players[h].map(|p| PLAYER_COLORS[p as usize % 4]).unwrap_or(art.color("cream"));
+        let (ax, ay) = (x.clamp(8, 632), y.clamp(30, 352));
+        let deg = ((y - ay) as f32).atan2((x - ax) as f32).to_degrees() as i32;
+        let o = Blit { rot: deg, tint: Some((col, 160)), ..Default::default() };
+        draw_sprite_centred(c, art, "hud.arrow", 0, ax, ay, &o);
+        c.text_outline(ax - 2, ay + 5, &hero_base(h)[..1].to_uppercase(), col, art.color("ink"));
+    }
+}
+
+/// Draw a sprite centred on (x, y) regardless of its origin.
+pub fn draw_sprite_centred(c: &mut Canvas, art: &Art, name: &str, t: u32, x: i32, y: i32, o: &Blit) -> bool {
+    let Some(s) = art.sprite(name) else { return false };
+    let f = s.frame_at(t);
+    c.blit(f, (f.w as i32 / 2, f.h as i32 / 2), x, y, o);
+    true
+}
+
+pub fn body_screen_rect(b: &Body) -> (i32, i32, i32, i32) {
+    (to_px(b.x), to_px(b.y) + OY, b.w, b.h)
+}

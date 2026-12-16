@@ -1,0 +1,384 @@
+# Golds Gains: Whey Out — Game Design Document (Stage 1 draft)
+
+> *"You were rolling initiative at the kitchen table. Now you're standing in a gym that smells like chalk, rubber, and destiny. The rules are 5.5e. The dress code is sleeveless. The only way out is a Gold membership."*
+
+**Status:** ✅ Stage 1 approved. The ❓ items below are resolved by these locked decisions:
+
+| Decision | Locked choice |
+|---|---|
+| Title | **Golds Gains: Whey Out** |
+| Engine | **Bevy** (pinned version) |
+| Multiplayer | **B: local couch co-op + online via Parsec** (no custom netcode) |
+| Platforms | **macOS, Windows, Linux / Steam Deck** |
+| Length | **Medium: ~30 rooms, 4–6 hours** |
+| Art | **AI-authored, palette-indexed text sprites in the repo** (you may touch up later) |
+| Voices | **You'll record Andead's grunts** (and possibly friends' barks). Synthesized babble is the fallback. |
+
+---
+
+## 1. Pitch
+
+**Golds Gains: Whey Out** is a cute pixel-art co-op puzzle platformer for 1–4 players, in the spirit of *The Lost Vikings* and *Trine*. Four heroes with very different (and very flawed) abilities have to cooperate to get through ~35 hand-built puzzle rooms and puzzle-bosses inside Golds Gains Gym. Their goal is to collect four Silver membership cards, trade them for the Gold card, and escape back to the real world.
+
+- **The challenge is thinking, not reflexes.** Puzzles are hard and clever. Execution is forgiving.
+- **Every character's flaw is also a puzzle tool.** Andead charges mindlessly, Otto runs away, Felyna toots, and Uruk can't resist a supplement shake.
+- **It's built from your campaign:** DOD, the Globolds, Gym Rats, Logan, Brody, Ringmaster Squeak, the Hydra-Shawn, Barbarella & Rogre, the quasit sales reps, and MIL.
+
+**Working title:** *Golds Gains: Whey Out* ("whey out" = the way out). Alternatives: *Golds Gains: No Skipping Leg Day*, or just *Golds Gains*. ❓
+
+---
+
+## 2. Design pillars
+
+| # | Pillar | What it means in practice |
+|---|---|---|
+| 1 | **Brains over thumbs** | No puzzle needs precise timing. Throws show a trajectory preview. Moving hazards are slow, and Otto can freeze them. Effects last for a *number of actions*, not a number of seconds ("count, not clock"). |
+| 2 | **Everyone is essential** | Almost every room needs at least 2 characters, and later rooms need all 4. No character is a passenger. |
+| 3 | **Flaws are features** | Each hero has one comedic, predictable, telegraphed flaw. Puzzles turn those flaws into solutions. |
+| 4 | **Fair, then fiendish** | Each mechanic is introduced, tested, then twisted. One "aha" per room. Instant room reset, with no punishment for experimenting. |
+| 5 | **Lovingly low budget** | Chunky pixels, a tight palette, and a stitched-plush ("amigurumi") look as a nod to your crocheted assets. Charming, never cheap. |
+| 6 | **The campaign, remixed** | Real names, real loot, real lines from the table. Inside jokes are fine, but newcomers should laugh too. |
+
+---
+
+## 3. Story
+
+### 3.1 Framing
+- **Prologue — "Session Zero":** a pixel kitchen table with dice, character sheets and snacks. A crit roll and a flash of light, and the four players wake up in the gym lobby as their characters.
+  - Flo the globold receptionist asks for their memberships. They don't have any.
+- **Goal:** there's only one exit, and it needs a **Gold Membership card**. Four **Silver cards** trade for one Gold. Three are scattered through the gym; DOD has the fourth.
+- **Finale:** MIL, the Chief Executive Haunter, rises. After she's defeated, the party's fallen minions (Jimothy, Super Clippy, the skeletons) beckon them to the exit. Back at the table, someone asks, "…same time next week?" Credits.
+
+### 3.2 Zones (campaign beats → levels)
+
+```mermaid
+flowchart LR
+  P[Prologue<br/>Lobby & DOD's Workshop] --> Z1[Zone 1<br/>Free Weights]
+  Z1 --> Z2[Zone 2<br/>Locker Room & Office]
+  Z2 --> Z3[Zone 3<br/>The Boxing Ring]
+  Z3 --> Z4[Zone 4<br/>Climbing Wall & Cardio]
+  Z4 --> Z5[Zone 5<br/>Studio, Spa & Kitchen]
+  Z5 --> Z6[Zone 6<br/>Server Room & Storeroom]
+  Z6 --> F[Finale<br/>MIL]
+```
+
+| Zone | Setting | Campaign content | Boss / set piece | Unlocks |
+|---|---|---|---|---|
+| **Prologue** | Lobby, DOD's workshop classroom (cooking fire, workbench, training dummies), vending machine | Flo; DOD's lessons, with one tutorial room per hero | Training-dummy "final exam" | Base kits; vending machine hub |
+| **1. Free Weights** | Racks, benches, plate trees, mirrors | Gym Rats (Jake, Blake, Chad, Todd, Kyle, Spike); Globolds, including Salmonela + Leena fusing into **Salmonleena** (a friend); healing-juice vat | **Trent's Lifting Competition** (a non-combat weight-logic boss), then **Logan the Broserker** (chained, meathooks, hurls 45-lb plates) | Otto: *Protect Sheet!*; Felyna: Armadillo form |
+| **2. Locker Room & Office** | Advent-coffin lockers, showers, Brody's desk | Waivers, "Rise and Grind" skeleton rats; the **1-HP rat swarm** (a wink: one clever combo deletes it, no tedium) | **Brody the Necrotrainer** | Otto: **Staff of the Necrotrainer** (raise a skeleton); Andead: *Devour* matters now |
+| **3. The Boxing Ring** | Ring, kettlebell area, bleachers | Globold fight crowd, spotter globolds | **Ringmaster Squeak** (4 floating mage fists, *Split the Decision* position swaps, pocket sand, referee's whistle) | **Ring of Mage Fist → Super Clippy**; Silver card #1 |
+| **4. Climbing Wall & Cardio** | Rope/hold walls, treadmills, rowers | Spider swarm and mother spider, spider eggs (Andead snack); **treadmillipedes**; **Bisnakeles** "all liars" riddle | **Hydra-Shawn** (Shawn, Jon, Xian, Ron, Tron, Vaughn; stumps regrow unless burned) | Felyna: Octopus form; Uruk: Belt of Hydra Ron; Silver card #2 |
+| **5. Studio, Spa & Kitchen** | Aerobics studio, sauna, kitchen, yoga room | **Barbarella** & her globold jazzercise class with animated dumbbells; **Rogre** the masseuse; twin flame elementals; **Head Chef Rybak & Sue**; **Yogurt** the yoga slime with the two-headed dog; the **Couch Potato** (procrastination aura) | Matchmaking puzzle: get Barbarella & Rogre together (80s power-ballad dance cutscene), then the Rybak kitchen siege | Fork of Leftovers; Spoon of Namastir; Silver card #3 |
+| **6. Server Room & Storeroom** | Server racks, keycard doors, muscle statues | Terminal riddles, the **panic button** (nobody press it), statue riddles ("weights", ants-on-a-table), **quasit sales reps Qzar, Kmart & Xfinity** pushing Silver Membership | **DOD** (definitely-not-TNT, Trash Picker-Upper claw, Mechanical Snoopy shields, the Mimic-rowave; disarm the bomb inside the dead mimic) | **Gold card**; Andead: **Hammer of Measure Twice**; Otto raises **UnDOD** |
+| **Finale** | The exit hall | Tates (half-naked orc in a cake) warns them; MIL raises Brody, Logan and the elite rats | **MIL**, in four phases: Kransekake towers → Ghoulash swarm → lights out → **Sweet UnDOD of Mine** (almond golem) | Ending |
+
+Each zone has about 4–5 puzzle rooms plus its set piece. That's ~30 rooms, 7–8 bosses, and roughly **4–6 hours** for a first playthrough. ❓
+
+### 3.3 Tone
+PG-13 gym-bro comedy: puns, fart jokes, trash talk, MLM pitches, and no real profanity. Gym rules are a running gag and appear as signage and enforcement mechanics ("ALWAYS RERACK YOUR WEIGHTS", "NO SKIPPING LEG DAY", "WIPE DOWN YOUR STATION", "UPLINK SUPPLEMENTS ONLY", "DON'T TOUCH THE FREEZER").
+
+---
+
+## 4. The heroes
+
+All four share **Move, Jump, Interact** (pick up, throw, use) and a basic **Attack**. Each also has **up to 4 specials**, unlocked as the story goes (2–3 at the start), plus **one flaw**. Hearts are deliberately lopsided.
+
+### 4.1 Dr. Uruk Huge — *The Leader* (Orc War Cleric) — ❤️×6
+> "Do you even lift, mortal? …No, seriously, I can get you a discount."
+
+| Ability | Effect | Puzzle use |
+|---|---|---|
+| *Passive* **Dog Collar of Jump** | Highest jump in the party. Can climb climbing holds. | Reaches ledges nobody else can |
+| **Spot Me** (Interact) | Picks up and throws allies and light objects. Shows an arc preview. Throws made mid-jump release at the apex automatically. | Throw Felyna, Otto or Jimothy across gaps |
+| **Swoll Aura** | Heals and revives allies nearby. Has limited charges, refilled at Uplink protein stations. | Revive a downed Otto; tank-and-heal set pieces |
+| **"ANDEAD! HERE!" / "SMASH!"** | Point at a spot or target. Andead goes there, or charges it. This overrides whoever is controlling Andead. | The "aim Andead" puzzles |
+| **Chalk Bolt** (Attack) | Thrown chalk puff. Damages, briefly blinds, and **reveals invisible things** (tripwires, hidden platforms, ghost globolds). | Reveal-then-solve rooms |
+| **MLM Pitch** *(Zone 1)* | Gym Rats within earshot stop to listen, stunned, for as long as Uruk keeps pitching. Uruk can't move while pitching. | Hold guards in place while others act |
+
+**Flaw — Supplement Problem:** Uruk *will* drink any **Uplink EnerGainZ** shake he walks past.
+- **Haste** for his next 3 jumps (double height and distance), then a **Crash**: he can't jump until he drinks water at a fountain.
+- **Quasit sales reps** out-pitch *him*. While talking to one, Uruk is "recruited" and stands there nodding.
+- Puzzles either need the haste, or need Jimothy or Clippy to steal the shake before Uruk gets near it.
+
+### 4.2 Andead — *The Muscle* (Zombie Zealot Barbarian, played by "the DM") — ❤️×8
+> "HRRNGH." *(points at door, then at self, then flexes)*
+
+| Ability | Effect | Puzzle use |
+|---|---|---|
+| *Passive* **Undead** | Doesn't breathe: walks along pool bottoms and through gas clouds. Immune to poison. | Underwater and gas-filled routes |
+| **Heave** (Interact) | Lifts and throws heavy things (45-lb plates, dumbbells, kegs, boulders) and allies, including **Uruk** ("fastball special"). Pushes crates. | Weights on plates; launching allies |
+| **Back Day** | Crouches into a sturdy platform. An ally who jumps off his back as he stands up gets a **super jump**. Can carry an ally on his shoulders. | Stacks and launches |
+| **SMASH** | Big overhead swing that breaks cracked walls, flips heavy switches and stuns enemies. After DOD: **Hammer of Measure Twice** (shockwave flips and launches objects). | Breakables; heavy levers |
+| **Devour** | Eats corpses and food: heals Andead, removes the body. | Stops necromancers re-raising corpses… but sometimes you *need* that corpse |
+
+**Flaw — Mindless Charge:** when an enemy enters his line of sight on the same level, Andead grunts, a big **"!"** pops up, and after a short wind-up he **charges in a straight line** until he hits something.
+- It's 100% predictable and telegraphed. Only Uruk's command cancels or redirects it.
+- He can't operate fiddly things: keypads, terminals and valves get *smashed* (occasionally that's the answer).
+- He talks only in grunts and **pictogram speech bubbles**.
+- When no player controls him, he **follows Uruk** like a loyal (dead) dog.
+
+### 4.3 Felyna Cloudaker — *The Shapeshifter* (Circle of the Moon Druid, raised by Yetis) — ❤️×4
+> "Sorry. *Nature.*"
+
+**Elf form: gas spells.** Each costs 1 **Gas** pip. She holds 3 pips and refills by eating snacks (beans, protein bars, spider eggs…).
+
+| Spell | Effect | Puzzle use |
+|---|---|---|
+| **Butt Thruster Turbo Boost** | Mid-air boost (a directional double jump) | Extra reach |
+| **Thunderous Belch** | Cone shockwave: pushes enemies and light objects, blows out fires, spins fans and windmills, rings bells | Push puzzles, power generators |
+| **Fartflame-thrower** | Short flame jet: burns cobwebs, lights braziers, cooks food, cauterizes Hydra stumps | Fire puzzles |
+| **Sleeping Gas** (Cropdust) | Lingering cloud that puts enemies to sleep. **Sleeping enemies are walkable platforms.** Noise wakes them. | Stealth and platform puzzles |
+
+**Wild Shape** (one button cycles forms):
+
+| Form | Traits |
+|---|---|
+| **Panther** ("Feline-a") | Fast, long horizontal leap, pounce attack |
+| **Armadillo** *(Zone 1)* | Curls into a ball: **throwable**, rolls down slopes, bounces off walls, hits distant buttons |
+| **Octopus** *(Zone 4)* | Swims, squeezes through underwater bars, suction-climbs glass, ink cloud blinds enemies |
+
+**Familiars.** Felyna sits and channels while you drive the familiar, *Lost Vikings*-style. One familiar at a time.
+- **Jimothy** (Seattle raccoon cryptid):
+  - Squeezes through 1-tile vents.
+  - Carries one small item (key, keycard, fuse) and steals from sleeping enemies.
+  - Late unlock, the **Dagger of Teleportation**: Felyna swaps places with Jimothy.
+- **Sweet Pete** (giant banana slug):
+  - Crawls on walls and **ceilings**, and **glows** to light dark rooms for everyone.
+  - Leaves a banana-scented trail. Enemies stop to lick it and get poisoned.
+  - **Salt kills him** (salt piles, Rybak's kitchen).
+
+**Flaw — Involuntary Emissions:**
+- **Every time she shifts back to elf form, she toots.** It's loud: it wakes sleepers, alerts guards in a radius, and gently pushes tiny objects.
+- Eating snacks makes her **belch**, which is also loud.
+- Stealth rooms are all about *where and when* Felyna changes back.
+
+### 4.4 Otto Phillips McRow — *The Glass Cannon* (Clockwork Sorcerer, Excel Wizard) — ❤️×2
+> "Stand back, I'll handle this from— *nope, nope, nope*" *(sprints away)*
+
+| Ability | Effect | Puzzle use |
+|---|---|---|
+| *Passive* **Show Formulas** | While Otto is selected, the world shows **numbers**: object weights, plate thresholds, hidden wiring and counters. | Math and logic rooms |
+| **Apply Slicer!** (Attack) | 3 auto-targeting magic darts that never miss | Snipe switches and enemies at range |
+| **I Summon Clippy!** | A floating paperclip hand you fly anywhere within a tether. It passes through bars and grates (not walls), pulls levers, presses buttons and carries small items. After Squeak, **Super Clippy** gets boxing gloves and a cape: punches, breaks glass, shoves heavier objects. | The remote hand |
+| **Protect Sheet!** *(Prologue end)* | A bubble on any ally that absorbs the next hit: an arrow, a punch, fall damage, fire, or salt for Pete. One bubble active at a time. | Survive the hazard |
+| **Freeze Panes** *(Zone 1)* | Freezes one object, enemy or projectile in place, **even mid-air**, until Otto releases it. Frozen things are solid. | Instant platforms; stop machinery |
+| **PowerPoint Slide!** *(Zone 3)* | Greases a floor patch. Anything on it slides until it hits something. | Slide enemies into pits; slide Andead past his target |
+| *Item* **Staff of the Necrotrainer** *(after Brody)* | Raise one skeleton from a corpse per room. It gets a random name: Sklevis Pressley, Skelly Clarkson, Bone Jovi, Bonald McBonald, Lady Jawjaw. It marches straight ahead, holds plates down, takes a hit and can be thrown. | A 5th "body", and in direct tension with Andead's hunger |
+
+**Flaw — Ctrl+Alt+Flee:** when an enemy comes within a few tiles, Otto panics and **runs away**, toward the nearest ally, until he's safe. He's very brave from a distance. Any hit knocks him down, and Uruk has to revive him.
+
+**Bonus:** Clippy is the **hint system**. *"It looks like you're trying to cross a bottomless pit! Would you like help?"* There are three hint tiers, and the menus mention they're optional and judgment-free.
+
+---
+
+## 5. Combos (the puzzle vocabulary)
+
+Most puzzles are built from these interactions. More will be found during Stage 4.
+
+| A | + B | = Result |
+|---|---|---|
+| Andead **Back Day** | Uruk jump | Super jump |
+| Andead **Heave** | Uruk | Fastball special (Uruk can throw someone mid-flight, a chain throw) |
+| Uruk **Spot Me** | Felyna as Armadillo | Precision ball throw onto distant buttons |
+| Otto **Protect Sheet** | Anyone, then a hazard | One free hit (the user's example puzzle) |
+| Otto **Freeze Panes** | A thrown object or ally, mid-air | Instant floating platform |
+| Otto **Freeze Panes** | An enemy projectile (plate, arrow) | Projectile turned into a step |
+| Felyna **Sleeping Gas** | Felyna **Fartflame** | 💥 Gas explosion: breaks walls, also hurts allies standing in it |
+| Felyna **Sleeping Gas** | Enemies | Living platforms (until someone toots) |
+| Otto **PowerPoint Slide** | Andead's **charge** | Andead slides way past the target into what's behind it |
+| Otto **PowerPoint Slide** | Fartflame | Burning floor (blocks a path for a few actions) |
+| Sweet Pete trail | Gym Rats | Rats stop to lick and get poisoned |
+| Uruk **MLM Pitch** | Gym Rats | Stunned audience |
+| Uruk **MLM Pitch** | Quasits | Uruk gets recruited (flaw) |
+| Otto **raise skeleton** | Pressure plate | Free weight… unless Andead walks by and **devours** the corpse first |
+| Felyna **Belch** | Fan / windmill | Power for doors and lifts |
+| Clippy carry | Jimothy vent run | Item relay through two kinds of gaps |
+| Andead's charge | Uruk's **"SMASH!"** | Aimed battering ram |
+
+---
+
+## 6. Players, swapping, and camera
+
+- **1–4 players.** A player joins by pressing Start or A on any gamepad, or a key on the keyboard, and claims an unclaimed hero.
+- **Swap:** press LB/RB to cycle to the next *unclaimed* hero. With 4 players, two players can agree to trade (both press Swap).
+- **Unclaimed heroes:**
+  - They stay put, *Lost Vikings*-style.
+  - Andead is the exception: he follows Uruk.
+  - A per-hero **"Follow me"** toggle lets a solo player herd the group.
+- **Room exit:** all four heroes must reach the exit, like *Lost Vikings*.
+- **Camera:** the internal resolution is **640×360**, which scales to an exact integer at 720p, 1080p, 1440p and 4K, so pixels stay crisp. Rooms mostly fit 1–2 screens.
+  - The camera frames all *claimed* heroes and gently leashes players at the screen edges.
+  - Off-screen heroes appear as edge portraits with arrows.
+- **Death and failure:**
+  - A hero at 0 hearts is **downed** ("taking a rest day") until Uruk revives them.
+  - If every claimed hero is downed, or anyone presses **Reset Room**, the room restarts instantly. Each room is its own checkpoint.
+- **Multiplayer mode:** local couch co-op is the core. Online play is an open question; options are in §10. ❓
+
+---
+
+## 7. Puzzle design
+
+### 7.1 Rules for every room
+1. **One core "aha."** Teach, then test, then twist.
+2. **Deterministic.** Same inputs give the same result. Physics is simple and tile-based, not a physics engine.
+3. **No timing walls.** Nothing requires a frame-perfect input. If something moves, it's slow, or Otto can freeze it.
+4. **Readable.** You can see the whole problem. Hidden things are hinted (chalk dust, Show Formulas).
+5. **Counts, not clocks.** Resources are counted: Gas pips, Swoll charges, one skeleton per room, one frozen object.
+6. **Every hero matters.** Rooms list the heroes they require, and the difficulty curve tracks how many must cooperate.
+7. **Replay-verified.** Every room ships with a recorded solution that's checked automatically in CI.
+
+### 7.2 Puzzle types (mixed throughout)
+- **Traversal combos:** stacks, throws, freezes, boosts.
+- **Weight and number logic:** plates, scales and racks, read via Show Formulas. Each form and hero has a weight, which matters.
+- **Flaw exploitation:** aim Andead's charge, lure Otto's flee, schedule Felyna's toots, keep Uruk away from shakes.
+- **Stealth and noise:** sleeping enemies, sound radii, Fog.
+- **Relay and remote:** Clippy, Jimothy, Pete and skeletons doing work far from the party.
+- **Pure riddles (a few, campaign-faithful):** Bisnakeles knights-and-knaves (all liars), the muscle statues ("weights", ants on a table → 1 second), and server-room terminal riddles.
+- **Puzzle bosses:** each boss is a sequence of puzzles with clear tells, not a DPS check.
+
+### 7.3 Sample puzzles (illustrative; the final list is agreed in Stage 4)
+
+**① "Fastball Special" (your example) — Free Weights**
+- **Setup:** a high ledge with a lever, across a gap too wide to jump. A globold archer with a resistance-band bow shoots *anything* that enters his sightline.
+- **Solution:**
+  1. Felyna turns into an Armadillo.
+  2. Otto casts *Protect Sheet* on her.
+  3. Andead braces with *Back Day*.
+  4. Uruk, carrying the Armadillo, super-jumps off Andead's back and throws at the apex (auto-release; the arc preview shows it lands).
+  5. The arrow pops the bubble, and Felyna lands on the ledge.
+- **Twist:** she shifts back to elf to pull the lever. **Toot.** It wakes the sleeping rat below the party, so plan for that before you start.
+
+**② "Always Rerack Your Weights" — Free Weights**
+- **Setup:** a door that opens only when its platform weighs **exactly** 135 lb.
+- **Pieces:** 45, 25, 10, 5 and 2.5 lb plates are scattered across the room. Andead carries anything; Uruk carries up to 25; Clippy carries up to 5. Otto's *Show Formulas* reveals every weight, including the heroes' own.
+- **Twist:** a *Rerack Golem* attacks anyone who leaves a plate off its rack. The solution uses Felyna-as-Armadillo (10 lb) standing on the plate as the final increment.
+
+**③ "Dead Weight" — Brody's Office**
+- **Setup:** a pressure plate needs a heavy body. Brody re-raises any corpse in his aura as a skeleton rat. Andead *devours* any corpse he walks past.
+- **Solution:**
+  1. Felyna gasses Brody asleep, staying in elf form so nothing toots.
+  2. Uruk *commands* Andead to the far wall so his hunger can't trigger.
+  3. Otto raises a skeleton from a rat corpse, and the skeleton marches onto the plate.
+
+**④ "Treadmillipede Crossing" — Cardio**
+- **Setup:** a row of treadmill conveyors running in alternating directions, carried on the backs of slow treadmillipedes.
+- **Solution:**
+  - Otto *freezes* one segment to make a stable island.
+  - Pete crawls across the ceiling to a power switch that reverses the others.
+  - Otto *greases* the last belt so Andead slides across it while carrying everyone else's stuff.
+
+**⑤ "All Liars" — Bisnakeles**
+- **Setup:** three snakes guard three doors, and *all* of them always lie. Players must deduce the safe door from their statements.
+- **Twist:** Otto's *Show Formulas* turns each statement into a truth-table to help, but doesn't solve it. A wrong door drops you into a rat pit (a short fight, no restart).
+
+**⑥ "Hydra-Shawn" — Boss**
+- **Setup:** six named heads. A cut head grows back as *two* on its next turn unless its stump is burned with *Fartflame*.
+- **The constraint:** Felyna only has 3 Gas, and the snacks are behind the Hydra.
+- **Solution:** Jimothy runs a vent to fetch beans while Andead and Uruk hold the line, and Otto freezes the two heads guarding the vent.
+
+**⑦ "Couch Potato" — Spa**
+- **Setup:** anyone entering his procrastination aura sits down to watch TV.
+- **Solution:** Clippy steals the remote and changes the channel to an *Uplink infomercial*. That breaks the aura, but now Uruk is transfixed by the TV.
+
+**⑧ "The Swarm" — Locker Room**
+- **Setup:** fifty 1-HP rats, the DM's least favorite encounter.
+- **Solution:** one *Sleeping Gas* plus one *Fartflame* ends it in a single glorious explosion. Brief, cathartic, and a lesson in combos.
+
+### 7.4 Optional challenge
+- **Golden Dumbbells:** each room hides one for a cleverer or harder alternate solution.
+- **Rewards:** collectibles buy **cosmetic sleeveless shirts** at the vending machine: "SQUAT LEADER", "GO HARD OR GO TO THE BONE PILE", "DO YOU EVEN LIFT, MORTAL?", "WHEY-STED!", "MIND. BODY. MASS.".
+- Nothing gates progression.
+
+---
+
+## 8. Combat and enemies
+
+Combat is simple: one attack button per hero, enemies with 1–4 HP, and obvious tells. It mostly serves the puzzles.
+
+| Enemy | Behavior | Puzzle hook |
+|---|---|---|
+| **Gym Rat** (Jake, Blake, Chad, Todd, Kyle, Spike) | Walks, trash-talks, melee | Triggers Andead's charge and Otto's flee; stunned by MLM Pitch |
+| **Bro Rat** (T-Bone, Beefsteak, Diesel) | Blocks from the front with plates | Grease them, hit from behind, or Belch them off ledges |
+| **Plate Chucker** | Lobs 45-lb plates in arcs | Freeze the plate mid-air to make a step; landed plates become pickups |
+| **Globold archer / spotter** | Archer shoots anything in its sightline; spotter buffs rats | Bubble-shield puzzles; take out the spotter first |
+| **Skeleton rats** (Brody, MIL) | Rise from corpses | Andead devours corpses to deny them |
+| **Animated dumbbells** | Hop; weight class = HP and mass | Living weights for plates |
+| **Spiders and the mother spider** | Web zones slow you; eggs | Fartflame burns webs; eggs are Andead snacks and Felyna Gas |
+| **Treadmillipede** | Slow conveyor-backed bug | Moving and reversible platforms |
+| **Flame elementals** | Patrol the sauna; ignite gas | Fire and gas interactions; shields |
+| **Quasit sales reps** | Pitch Silver Membership | Uruk's kryptonite |
+| **Mechanical Snoopys** | Stacked shield layers around DOD | Drain each layer by puzzle |
+| **Ghoulash / Kransekake towers** | MIL finale minions and structures | Multi-hero finale sequences |
+
+Bosses (8): training dummy, Trent, Logan, Brody, Squeak, Hydra-Shawn, DOD, MIL. Each one introduces or exam-tests a mechanic.
+
+---
+
+## 9. Art and audio direction
+
+### 9.1 Visuals
+- **Resolution:** 640×360 internal, integer-scaled. **16 px tiles.** Heroes are about 24–32 px tall with chibi, 2-heads-tall proportions.
+- **Look — "amigurumi pixel":**
+  - Characters and enemies read like crocheted plushies: 1-px stitch texture, button-ish eyes, soft round silhouettes, honoring your crocheted Super Clippy, Rat Bat and rats.
+  - The gym is chunky and clean: rubber-floor charcoal, chalk white, sweaty gold, Uplink neon teal, protein-shake pink.
+- **Palette:** a custom ~32-color palette shared by everything, so the game looks unified on a low budget.
+- **Animation:** 4–8 frame loops for core actions. Squash and stretch on jumps and throws. Expressive idles (Andead's jaw falls off, Otto checks a spreadsheet, Felyna's familiars nuzzle, Uruk flexes at mirrors).
+- **UI:** a custom pixel font. Dialog boxes with portraits. Andead "speaks" in pictograms.
+- **Pipeline (recommended):**
+  - Sprites are authored by the AI build sessions as **palette-indexed text sprite files** that are compiled into texture atlases.
+  - They're version-controlled, editable, consistent, and need no extra software.
+  - Optionally, you can touch up any sprite in Aseprite later. ❓
+
+### 9.2 Audio
+- **Music:** original chiptune-plus ("gym bangers"). It's authored as text tracker files and rendered by a small Rust synth in the repo, so no paid tools are needed.
+  - About 12 tracks: main theme, DOD's workshop, Free Weights pump-up, Brody's spooky office, Squeak's circus-boxing, climbing adventure, **Barbarella's jazzercise**, **the 80s power ballad** (Barbarella × Rogre), server room, DOD boss, MIL finale (organ meets synth), and credits.
+- **SFX:** procedurally generated (sfxr-style), plus a dedicated **fart/belch synthesizer** with many variants. You will hear every one.
+- **Voices:** Animal-Crossing-style babble per character.
+  - **Optional and very much encouraged: you record Andead's grunts.** You *are* Andead. Your friends could record a few barks for their heroes too. ❓
+
+---
+
+## 10. Technical proposal
+
+| Area | Proposal |
+|---|---|
+| Language | Rust (stable) |
+| Engine | **Bevy** (recommended), pinned to one version for the whole project. Its ECS suits many interacting puzzle entities, and it has built-in gamepad, audio and UI support plus asset hot-reload. *Alternative:* Macroquad, which is simpler and compiles faster but means more DIY for menus and UI. ❓ |
+| Simulation | Fixed 60 Hz tick and custom tile-based kinematic platforming. Fully deterministic, which enables replays, automated solution tests and (if wanted) netcode. |
+| Levels | Text-authored rooms (ASCII tile layers plus entity lists in RON) with hot-reload, written by the build sessions. No editor required. |
+| Input | Keyboard (1 player, or 2 sharing the keyboard) plus up to 4 gamepads (Xbox, PlayStation, Switch Pro). Fully remappable. |
+| Saves | Auto-save per room, 3 slots, settings file, in the OS-standard app-data folder |
+| Online ❓ | **A — Local only.** **B — Local + "play online" via Parsec:** no code; friends' controllers act as local pads. **C — Built-in online:** host-authoritative netcode with room codes over a relay. This is a big chunk of work, and it needs a small free-tier signaling/relay server account. Puzzles are latency-tolerant, so C is feasible. |
+| Platforms ❓ | macOS (Apple Silicon) as primary. Windows and Linux builds via GitHub Actions (also Steam Deck friendly). A web (WASM) build is optional. |
+| Quality | Unit tests for rules. **Replay tests that solve every room headlessly in CI.** Clippy/clean lint gates. A bug-bash checklist in Stage 5. |
+| Accessibility | Remappable controls, colorblind-safe puzzle cues (shape + color), text speed, screen-shake toggle, optional "Story mode" (no enemy damage), and the hint system |
+| Distribution | Zipped builds from CI. Unsigned on macOS, since Apple notarization costs $99/yr and isn't needed for personal use. itch.io-ready, but not published. |
+| Repo | `andrewmacheret/golds-gains` (public), following your standards: MIT LICENSE.md, a README with setup steps, description and topics, Dependabot, and secret scanning with push protection. |
+
+---
+
+## 11. Scope, risks, mitigations
+
+| Risk | Mitigation |
+|---|---|
+| Puzzles aren't actually clever | Stage 4 is dedicated to puzzle design: the full "puzzle bible" is reviewed with you, blocked out, playtested and replay-verified before polish |
+| Andead or Otto flaws feel frustrating | Flaws are telegraphed and deterministic, and Uruk can override Andead. Flaws are tuned in the prototype, with a settings toggle as a last resort |
+| Art volume (4 heroes × forms, ~25 enemies, 7 tilesets) | A shared palette, chibi scale and the text-sprite pipeline keep it tractable. Art is produced zone by zone |
+| Bevy API churn and compile times | Pin the version, use dynamic linking for dev builds, and keep the engine surface small |
+| Online netcode (if C) | Deterministic sim plus host-authoritative state sync; built *after* local co-op is solid |
+| "Zero bugs" | Determinism plus solution replays in CI, plus a Stage 5 bug-bash pass across every room with 1, 2 and 4 players |
+
+**Out of scope:** publishing, store pages, Apple notarization, achievements and platform SDKs, localization (English only), and a level editor for players.
+
+---
+
+## 12. Stage plan
+
+| Stage | Deliverable | Gate (what you approve) |
+|---|---|---|
+| **1. Design** *(now)* | This GDD, plus your decisions (§ ❓) | "Yes, build this" |
+| **2. Setup** | A checklist of things **you** install or sign up for. Likely: `rustup` (Rust toolchain), and an optional gamepad or two. Depending on decisions: Parsec account (B), free relay/signaling host account (C), Aseprite (optional). Xcode Command Line Tools are already present. | Everything installed; a "hello window" builds on your Mac |
+| **3. Prototype** | A playable vertical slice: all 4 heroes with core kits, swapping, local co-op on gamepads, ~4 rooms (one tutorial, then combo rooms including "Fastball Special"), on-style but rough art, basic SFX | You play it: is it fun? Do the heroes feel right? |
+| **4. Puzzle planning** | The puzzle bible: every room's goal, mechanics, intended solution(s) and difficulty curve, plus blockouts and replay tests | You sign off on the puzzle list |
+| **5. Polish** | Full art and animation, music and SFX, menus (title, options, remapping, save slots, pause), dialog and cutscenes, bosses, online (if chosen), accessibility, CI builds for all platforms, and a zero-known-bug pass | Release candidate |

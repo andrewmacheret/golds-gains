@@ -1,0 +1,10 @@
+[package]
+name = "whey_sfx"
+description = "Procedural sound effects synth (including farts and belches) for Golds Gains: Whey Out"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]

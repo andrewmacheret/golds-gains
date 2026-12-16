@@ -1,0 +1,30 @@
+[workspace]
+resolver = "3"
+members = ["crates/whey_sim", "crates/whey_art", "crates/whey_sfx", "crates/whey_view", "crates/golds_gains"]
+default-members = ["crates/golds_gains"]
+
+[workspace.package]
+version = "0.3.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/andrewmacheret/golds-gains"
+rust-version = "1.97"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+ron = "0.10"
+whey_sim = { path = "crates/whey_sim" }
+whey_art = { path = "crates/whey_art" }
+whey_sfx = { path = "crates/whey_sfx" }
+whey_view = { path = "crates/whey_view" }
+
+# Fast-enough dev builds: our code lightly optimised, dependencies (Bevy) fully optimised.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+codegen-units = 1
+lto = "thin"

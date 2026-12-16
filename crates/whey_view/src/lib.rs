@@ -1,0 +1,108 @@
+//! Software renderer for Golds Gains: Whey Out.
+//!
+//! Everything is drawn into a 640x360 RGBA [`Canvas`] on the CPU, which the game shell
+//! uploads as one texture per frame. Keeping rendering engine-free means screenshots and
+//! visual checks can run headlessly (see `examples/snapshot.rs`).
+
+pub mod fx;
+pub mod scene;
+pub mod ui;
+
+use whey_art::{Art, Blit, Canvas, Rgba};
+use whey_sim::room::RoomDef;
+use whey_sim::{World, heroes::OTTO};
+
+pub use whey_art;
+pub use whey_sim;
+
+pub const W: usize = 640;
+pub const H: usize = 360;
+/// Rooms are 40x22 tiles (352 px) drawn below an 8 px strip.
+pub const OY: i32 = 8;
+
+/// P1..P4 tag colours: red, blue, gold, pink.
+pub const PLAYER_COLORS: [Rgba; 4] =
+    [[229, 82, 79, 255], [101, 148, 232, 255], [255, 210, 90, 255], [244, 163, 203, 255]];
+
+/// Everything the renderer needs that isn't in the sim.
+#[derive(Clone, Debug, Default)]
+pub struct Hud {
+    /// Which player (0-based) controls each hero.
+    pub players: [Option<u8>; 4],
+    /// Progress of the hold-to-reset, 0..=255.
+    pub reset_hold: u8,
+    /// Short status text in the top strip (recording, replaying, ...).
+    pub status: String,
+    pub room_no: usize,
+    pub room_count: usize,
+    /// Real-time frames since the room (re)started, for the banner.
+    pub since_start: u32,
+    /// Transient message (e.g. "room reloaded").
+    pub toast: Option<String>,
+}
+
+pub struct View {
+    pub art: Art,
+    pub fx: fx::Fx,
+}
+
+impl View {
+    pub fn new(art: Art) -> View {
+        View { art, fx: fx::Fx::default() }
+    }
+
+    pub fn reset(&mut self) {
+        self.fx.clear();
+    }
+
+    /// Call once after every sim step.
+    pub fn after_step(&mut self, w: &World) {
+        self.fx.absorb(&self.art, w);
+        self.fx.step();
+    }
+
+    /// Screen-shake offset in canvas pixels for this frame.
+    pub fn shake(&self, frame: u32) -> (i32, i32) {
+        if self.fx.shake <= 0 {
+            return (0, 0);
+        }
+        let k = self.fx.shake.min(6);
+        let f = frame as i32;
+        let x = ((f * 7919) % (2 * k + 1)) - k;
+        let y = ((f * 104_729) % (k + 1)) - k / 2;
+        (x / 2, y / 2)
+    }
+
+    /// Draw a room in play.
+    pub fn draw_room(&self, c: &mut Canvas, def: &RoomDef, w: &World, hud: &Hud) {
+        let art = &self.art;
+        let formulas = hud.players[OTTO].is_some() && !w.heroes[OTTO].downed;
+        scene::background(c, art, def, w.tick);
+        scene::tiles(c, art, w);
+        scene::mechanisms(c, art, w, formulas);
+        scene::bodies(c, art, w, &self.fx, hud);
+        scene::projectiles(c, art, w);
+        self.fx.draw(c, art);
+        scene::overlays(c, art, w, hud, formulas);
+        scene::signs(c, art, w);
+        scene::speech(c, art, w);
+        scene::offscreen(c, art, w, hud);
+        ui::hero_cards(c, art, w, hud);
+        ui::top_strip(c, art, def, w, hud);
+        if hud.since_start < 200 {
+            ui::banner(c, art, def, hud);
+        }
+    }
+}
+
+/// Blit a sprite at its origin. Returns false (drawing nothing) if the sprite is missing.
+pub fn draw_sprite(c: &mut Canvas, art: &Art, name: &str, t: u32, x: i32, y: i32, o: &Blit) -> bool {
+    let Some(s) = art.sprite(name) else { return false };
+    c.blit(s.frame_at(t), s.origin, x, y, o);
+    true
+}
+
+/// Tenths of a pound as display text: 1350 -> "135", 25 -> "2.5".
+pub fn lb_text(lb10: i32) -> String {
+    if lb10 % 10 == 0 { format!("{}", lb10 / 10) } else { format!("{}.{}", lb10 / 10, (lb10 % 10).abs()) }
+}

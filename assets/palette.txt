@@ -1,0 +1,38 @@
+# Golds Gains: Whey Out — shared palette.
+# key  hex      name         [shade=<key> used by the `stitch`/`rim` sprite effects]
+# '.' and ' ' are always transparent in sprites. Keys are single characters.
+.  none     transparent
+k  1d1626   ink
+K  3b2f4d   ink_soft
+w  fbf3e4   cream        shade=W
+W  d8c7b4   cream_dark
+s  f5c6a5   skin         shade=S
+S  d4957a   skin_dark
+g  7fbf5a   orc          shade=G
+G  4c8a3e   orc_dark
+z  a8c8b0   zombie       shade=Z
+Z  6f9284   zombie_dark
+b  9a6440   brown        shade=B
+B  65402c   brown_dark
+r  e5524f   red          shade=R
+R  a33441   red_dark
+o  f39143   orange       shade=O
+O  b8602c   orange_dark
+y  ffd25a   gold         shade=Y
+Y  c6912c   gold_dark
+t  4fd6c8   teal         shade=T
+T  2a8f93   teal_dark
+u  6594e8   blue         shade=U
+U  3d5fb0   blue_dark
+p  b083e3   purple       shade=P
+P  6f4fa6   purple_dark
+m  f4a3cb   pink         shade=M
+M  c86d9f   pink_dark
+n  8f8798   grey         shade=N
+N  5b5468   grey_dark
+l  cdc5d6   grey_light   shade=n
+v  b9e86a   gas          shade=g
+1  231c30   bg_deep
+2  352a46   bg_mid
+3  4b3d5f   bg_light
+4  2c2433   floor

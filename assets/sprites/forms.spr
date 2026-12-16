@@ -1,0 +1,353 @@
+# Felyna's wild-shapes and the familiars (Jimothy the raccoon, Otto's Clippy). All face right.
+
+# Felyna: panther form (tail sways)
+sprite panther.idle
+outline k
+stitch
+rim
+frame 18
+.............PP....PP.
+.............PmP..PmP.
+.PP.........PPpppppPP.
+P..P........PpPPPPPPPP
+P...........PPykPPPykP
+P...........PPykPPPykP
+.P..PpppppppPPPPPpppPP
+.PPPPPPPPPPPPPPPppmmp.
+..PPPPPPPPPPPPPPPpkkp.
+..PPPPPPPPPPPPPPPPPP..
+..PPPPPPPPPPPPPPPPP...
+...PPPpppppppPPPP.....
+...PP.KK....KK.PP.....
+...PP.KK....KK.PP.....
+...PPPKKK...KKKPPP....
+end
+frame 18
+.............PP....PP.
+.PP..........PmP..PmP.
+P.P.........PPpppppPP.
+P..P........PpPPPPPPPP
+P...........PPykPPPykP
+PP..........PPykPPPykP
+.P..PpppppppPPPPPpppPP
+.PPPPPPPPPPPPPPPppmmp.
+..PPPPPPPPPPPPPPPpkkp.
+..PPPPPPPPPPPPPPPPPP..
+..PPPPPPPPPPPPPPPPP...
+...PPPpppppppPPPP.....
+...PP.KK....KK.PP.....
+...PP.KK....KK.PP.....
+...PPPKKK...KKKPPP....
+end
+
+sprite panther.walk
+outline k
+stitch
+rim
+frame 5
+.............PP....PP.
+.............PmP..PmP.
+.PP.........PPpppppPP.
+P..P........PpPPPPPPPP
+P...........PPykPPPykP
+P...........PPykPPPykP
+.P..PpppppppPPPPPpppPP
+.PPPPPPPPPPPPPPPppmmp.
+..PPPPPPPPPPPPPPPpkkp.
+..PPPPPPPPPPPPPPPPPP..
+..PPPPPPPPPPPPPPPPP...
+...PPPpppppppPPPP.....
+...PP.KK...KK..PP.....
+..PP...KK.KK....PP....
+.PPP...KKKKK....PPP...
+end
+frame 5
+.............PmP..PmP.
+.PP.........PPpppppPP.
+P..P........PpPPPPPPPP
+P...........PPykPPPykP
+P...........PPykPPPykP
+.P..PpppppppPPPPPpppPP
+.PPPPPPPPPPPPPPPppmmp.
+..PPPPPPPPPPPPPPPpkkp.
+..PPPPPPPPPPPPPPPPPP..
+..PPPPPPPPPPPPPPPPP...
+...PPPpppppppPPPP.....
+......................
+....PPKK.....KKPP.....
+....PPKK.....KKPP.....
+....PPPKKK...KKPPP....
+end
+frame 5
+.............PP....PP.
+.............PmP..PmP.
+.PP.........PPpppppPP.
+P..P........PpPPPPPPPP
+P...........PPykPPPykP
+P...........PPykPPPykP
+.P..PpppppppPPPPPpppPP
+.PPPPPPPPPPPPPPPppmmp.
+..PPPPPPPPPPPPPPPpkkp.
+..PPPPPPPPPPPPPPPPPP..
+..PPPPPPPPPPPPPPPPP...
+...PPPpppppppPPPP.....
+...KK.PP...PP..KK.....
+..KK...PP.PP....KK....
+.KKK...PPPPP....KKK...
+end
+frame 5
+.............PmP..PmP.
+.PP.........PPpppppPP.
+P..P........PpPPPPPPPP
+P...........PPykPPPykP
+P...........PPykPPPykP
+.P..PpppppppPPPPPpppPP
+.PPPPPPPPPPPPPPPppmmp.
+..PPPPPPPPPPPPPPPpkkp.
+..PPPPPPPPPPPPPPPPPP..
+..PPPPPPPPPPPPPPPPP...
+...PPPpppppppPPPP.....
+......................
+....KKPP.....PPKK.....
+....KKPP.....PPKK.....
+....KKKPPP...PPKKK....
+end
+
+sprite panther.jump
+outline k
+stitch
+rim
+frame 8
+..............PP....PP
+..............PmP..PmP
+.............PPPPPPPPP
+.............PPPPPPPPP
+.............PPykPPPyk
+.PPP.........PPykPPPyk
+P...PPPPPPPPPPPPPPpppP
+....PPPPPPPPPPPPPPppmm
+...PPPPPPPPPPPPPPPPpkk
+...PPPPPPPPPPPPPPPPPP.
+..PPPPpppppppPPPPPPP..
+.PPKKK.......KKKPPPP..
+PPKK...........KKPP...
+PK..............KKP...
+......................
+end
+
+# Pounce attack: claws out
+sprite panther.pounce
+outline k
+stitch
+rim
+frame 8
+................PP....PP...
+................PmP..PmP...
+...............PPpppppPP...
+...............PpPPPPPPPP..
+...............PPykPPPykP..
+PPP............PPykPPPykP..
+...PppppppppppPPPPPPpppP...
+.....PPPPPPPPPPPPPPPpkkpPPP
+....PPPPPPPPPPPPPPPPpmmpPPw
+...PPPPPpppppppPPPPPPPP..Pw
+.PPKKK..........KKKPPPP.KKw
+PKK................KKKK..Kw
+K..........................
+end
+
+# Felyna: armadillo form
+sprite armadillo.idle
+outline k
+stitch
+rim
+frame 8
+....llllll......
+..lllnlnlnlWW...
+.nnnNnNnNnNWWW..
+nnnnNnNnNnNnWWW.
+nnnnNnNnNnNnWkWW
+WnnnNnNnNnNnWWWW
+.WnnNnNnNnNnnWWW
+..nnnnnnnnnnn...
+...WW....WW.....
+..WWW...WWW.....
+end
+
+sprite armadillo.walk
+outline k
+stitch
+rim
+frame 8
+....llllll......
+..lllnlnlnlWW...
+.nnnNnNnNnNWWW..
+nnnnNnNnNnNnWWW.
+nnnnNnNnNnNnWkWW
+WnnnNnNnNnNnWWWW
+.WnnNnNnNnNnnWWW
+..nnnnnnnnnnn...
+..WW......WW....
+.WWW.....WWW....
+end
+frame 8
+....llllll......
+..lllnlnlnlWW...
+.nnnNnNnNnNWWW..
+nnnnNnNnNnNnWWW.
+nnnnNnNnNnNnWkWW
+WnnnNnNnNnNnWWWW
+.WnnNnNnNnNnnWWW
+..nnnnnnnnnnn...
+....WW..WW......
+...WWW.WWW......
+end
+
+# rolled-up armadillo; spun by the game
+sprite armadillo.ball
+origin 6 6
+outline k
+stitch
+rim
+frame 8
+...nNnnNn...
+..nlnNNnNn..
+.nlNnNNnNNn.
+nlNNnNNnNNnn
+nNNnnNNnnNNn
+nNNnnNNnnNNn
+nNNnnNNnnNNn
+nNNnnNNnnNNn
+nnNNnNNnWWnn
+.nNNnNNnWNn.
+..nNnNNnNn..
+...nNnnNn...
+end
+
+# Jimothy: Seattle raccoon cryptid (blinks); fits through 1-tile vents
+sprite jimothy.idle
+outline k
+stitch
+rim
+frame 30
+..............
+.........N..N.
+.........NNNN.
+.NK.....NlllNN
+NKNK...NKwlKwl
+KNKN..NNKwKKwl
+NKNNNNNNNllllm
+.NNNNNNNNNlll.
+..NNNNNNNNNN..
+...NN....NN...
+..NNN...NNN...
+end
+frame 8
+..............
+.........N..N.
+.........NNNN.
+.NK.....NlllNN
+NKNK...NKKlKKl
+KNKN..NNKKKKKl
+NKNNNNNNNllllm
+.NNNNNNNNNlll.
+..NNNNNNNNNN..
+...NN....NN...
+..NNN...NNN...
+end
+
+sprite jimothy.walk
+outline k
+stitch
+rim
+frame 6
+..............
+.........N..N.
+.........NNNN.
+.NK.....NlllNN
+NKNK...NKwlKwl
+KNKN..NNKwKKwl
+NKNNNNNNNllllm
+.NNNNNNNNNlll.
+..NNNNNNNNNN..
+..NN......NN..
+.NNN.....NNN..
+end
+frame 6
+.........N..N.
+.........NNNN.
+.NK.....NlllNN
+NKNK...NKwlKwl
+KNKN..NNKwKKwl
+NKNNNNNNNllllm
+.NNNNNNNNNlll.
+..NNNNNNNNNN..
+..............
+....NN..NN....
+...NNN.NNN....
+end
+frame 6
+..............
+.........N..N.
+.........NNNN.
+.NK.....NlllNN
+NKNK...NKwlKwl
+KNKN..NNKwKKwl
+NKNNNNNNNllllm
+.NNNNNNNNNlll.
+..NNNNNNNNNN..
+...NN.....NN..
+..NNN....NNN..
+end
+frame 6
+.........N..N.
+.........NNNN.
+.NK.....NlllNN
+NKNK...NKwlKwl
+KNKN..NNKwKKwl
+NKNNNNNNNllllm
+.NNNNNNNNNlll.
+..NNNNNNNNNN..
+..............
+....NN..NN....
+...NNN.NNN....
+end
+
+# Otto's Clippy familiar: crocheted paperclip, googly eyes
+sprite clippy.idle
+origin 5 7
+outline k
+stitch
+rim
+frame 16
+.kk....kk.
+.ww....ww.
+wwww..wwww
+wkww..wkww
+.ww....ww.
+.l..ll..l.
+.l.l..l.l.
+.l.l..l.l.
+.l.l..l.l.
+.l.l..l.l.
+.l.l..l.l.
+.l.l....l.
+.l......l.
+..llllll..
+end
+frame 16
+..kk....kk
+.ww....ww.
+wwww..wwww
+wwkw..wwkw
+.ww....ww.
+.l..ll..l.
+.l.l..l.l.
+.l.l..l.l.
+.l.l..l.l.
+.l.l..l.l.
+.l.l..l.l.
+.l.l....l.
+.l......l.
+..llllll..
+end

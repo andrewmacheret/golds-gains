@@ -1,0 +1,1649 @@
+//! The four heroes, their familiars, abilities and flaws.
+
+use crate::body::*;
+use crate::fixed::*;
+use crate::input::Buttons;
+use crate::physics::{self, ground_ahead, wall_ahead};
+use crate::world::*;
+
+pub const URUK: usize = 0;
+pub const ANDEAD: usize = 1;
+pub const FELYNA: usize = 2;
+pub const OTTO: usize = 3;
+
+pub const SUPER_JUMP: i32 = 2048;
+/// Rolling friction of the armadillo ball: a full-power throw rolls about five tiles.
+pub const BALL_ROLL_DECEL: i32 = 20;
+pub const AURA_RANGE: i32 = tiles(4);
+pub const CLIPPY_TETHER: i32 = tiles(10);
+pub const AIM_RANGE: i32 = tiles(12);
+pub const DART_RANGE: i32 = tiles(14);
+pub const CHARGE_RANGE: i32 = tiles(14);
+pub const CHARGE_SPEED: i32 = px(4);
+pub const FLEE_TRIGGER: i32 = px(56);
+pub const FLEE_SAFE: i32 = px(96);
+pub const ANDEAD_H: i32 = 28;
+pub const ANDEAD_BRACED_H: i32 = 18;
+
+/// Throw presets in 1/16 px per tick (forward, up).
+const URUK_THROWS: [(i32, i32); 4] = [(0, 0), (32, -48), (48, -64), (56, -88)];
+const ANDEAD_THROWS: [(i32, i32); 4] = [(0, 0), (40, -56), (48, -80), (56, -104)];
+
+fn speed(w: &World, i: usize) -> i32 {
+    match i {
+        URUK => pxf(24),
+        ANDEAD => pxf(18),
+        FELYNA => match w.heroes[FELYNA].form {
+            Form::Elf => pxf(22),
+            Form::Panther => pxf(38),
+            Form::Armadillo => pxf(12),
+        },
+        OTTO => pxf(20),
+        JIMOTHY => pxf(26),
+        CLIPPY => px(2),
+        _ => pxf(10),
+    }
+}
+
+fn accel(w: &World, i: usize) -> i32 {
+    let g = w.bodies[i].grounded;
+    let base = match i {
+        ANDEAD => 20,
+        FELYNA if w.heroes[FELYNA].form == Form::Panther => 96,
+        _ => 64,
+    };
+    if g { base } else { base * 2 / 3 }
+}
+
+pub fn jump_velocity(w: &World, i: usize) -> i32 {
+    match i {
+        URUK => 1536,
+        ANDEAD => 1160,
+        FELYNA => match w.heroes[FELYNA].form {
+            Form::Armadillo => 0,
+            _ => 1173,
+        },
+        OTTO => 1145,
+        JIMOTHY => 886,
+        _ => 0,
+    }
+}
+
+fn lift_limit(i: usize) -> Option<i32> {
+    match i {
+        URUK => Some(1500),
+        ANDEAD => Some(i32::MAX),
+        JIMOTHY | CLIPPY => Some(50),
+        _ => None,
+    }
+}
+
+fn can_lift(w: &World, carrier: usize, j: usize) -> bool {
+    let Some(limit) = lift_limit(carrier) else { return false };
+    let o = &w.bodies[j];
+    if j == carrier || !o.alive || o.frozen || o.carried_by.is_some() || o.fly {
+        return false;
+    }
+    let fam = carrier == JIMOTHY || carrier == CLIPPY;
+    let ok_kind = match &o.kind {
+        Kind::Plate | Kind::Item(_) => o.weight <= if fam { 50 } else { limit },
+        Kind::Hero(_) | Kind::Jimothy => !fam && carrier < 4,
+        Kind::Rat(_) | Kind::Archer(_) => carrier == ANDEAD && !o.is_armored() && (o.asleep || o.stun > 0),
+        Kind::Dummy => carrier == ANDEAD,
+        Kind::Clippy => false,
+    };
+    if !ok_kind {
+        return false;
+    }
+    if carrier == ANDEAD && w.heroes[ANDEAD].braced {
+        return false;
+    }
+    // Uruk lifts light allies only; objects heavier than 25 lb are Andead's job.
+    if carrier == URUK && w.load(j) > limit {
+        return false;
+    }
+    if carrier == URUK && matches!(o.kind, Kind::Plate | Kind::Item(_)) && o.weight > 250 {
+        return false;
+    }
+    // No cycles.
+    let mut c = w.bodies[carrier].carried_by;
+    while let Some(k) = c {
+        if k as usize == j {
+            return false;
+        }
+        c = w.bodies[k as usize].carried_by;
+    }
+    true
+}
+
+fn find_liftable(w: &World, carrier: usize) -> Option<usize> {
+    let b = &w.bodies[carrier];
+    let reach = px(8);
+    let (front, back) = (reach, px(3));
+    let r = if b.facing > 0 {
+        (b.x - back, b.y - px(4), b.right() + front, b.bottom() + px(2))
+    } else {
+        (b.x - front, b.y - px(4), b.right() + back, b.bottom() + px(2))
+    };
+    let mut best: Option<(i32, usize)> = None;
+    for j in 0..w.bodies.len() {
+        if !w.bodies[j].overlaps_rect(r) || !can_lift(w, carrier, j) {
+            continue;
+        }
+        // Don't grab what's standing on you or what you're standing on, unless it's all there is.
+        // Prefer what's in front of you over what's behind you.
+        let dx = w.bodies[j].cx() - b.cx();
+        let d = dx.abs()
+            + if dx * b.facing < 0 { px(32) } else { 0 }
+            + if w.bodies[j].support == Support::Body(carrier as u16) { px(64) } else { 0 };
+        if best.is_none_or(|(bd, _)| d < bd) {
+            best = Some((d, j));
+        }
+    }
+    best.map(|(_, j)| j)
+}
+
+fn pick_up(w: &mut World, carrier: usize, j: usize) {
+    w.bodies[carrier].carrying = Some(j as u16);
+    let o = &mut w.bodies[j];
+    o.carried_by = Some(carrier as u16);
+    o.flight = None;
+    o.vx = 0;
+    o.vy = 0;
+    if j < 4 {
+        w.heroes[j].climbing = false;
+        w.bodies[j].fly = false;
+    }
+    w.emit_at(Ev::Pickup(j as u16), carrier);
+    physics::position_carried(w);
+}
+
+/// Let go of the carried body: power 0 sets it down in front, 1..=3 throws it.
+pub fn throw(w: &mut World, carrier: usize) {
+    let Some(c) = w.bodies[carrier].carrying else { return };
+    let c = c as usize;
+    let power = if carrier < 4 { w.heroes[carrier].power } else { 0 } as usize;
+    w.bodies[carrier].carrying = None;
+    w.bodies[c].carried_by = None;
+    if carrier < 4 {
+        w.heroes[carrier].auto_release = false;
+    }
+    let (cb_x, cb_y, cb_r, cb_b, cb_vx, facing) = {
+        let cb = &w.bodies[carrier];
+        (cb.x, cb.y, cb.right(), cb.bottom(), cb.vx, cb.facing)
+    };
+    let pg = physics::passes_grate(&w.bodies[c]);
+    let (ow, oh) = (w.bodies[c].w * SUB, w.bodies[c].h * SUB);
+    let centre_x = (cb_x + cb_r) / 2 - ow / 2;
+    if power == 0 {
+        let fx = if facing > 0 { cb_r } else { cb_x - ow };
+        let candidates = [(fx, cb_b - oh), (centre_x, cb_b - oh), (centre_x, cb_y - oh)];
+        let mut spot = candidates
+            .iter()
+            .find(|(x, y)| !w.rect_blocked((*x, *y, x + ow, y + oh), pg))
+            .copied()
+            .unwrap_or((centre_x, cb_y - oh));
+        // Pile plates and items on top of whatever is already there.
+        for _ in 0..8 {
+            let r = (spot.0, spot.1, spot.0 + ow, spot.1 + oh);
+            let top = (0..w.bodies.len())
+                .filter(|&j| j != c && physics::stackable(w, j) && w.bodies[j].overlaps_rect(r))
+                .map(|j| w.bodies[j].y)
+                .min();
+            match top {
+                Some(t) if matches!(w.bodies[c].kind, Kind::Plate | Kind::Item(_)) => {
+                    let up = (spot.0, t - oh);
+                    if w.rect_blocked((up.0, up.1, up.0 + ow, up.1 + oh), pg) {
+                        break;
+                    }
+                    spot = up;
+                }
+                _ => break,
+            }
+        }
+        let o = &mut w.bodies[c];
+        o.x = spot.0;
+        o.y = spot.1;
+        o.vx = 0;
+        o.vy = 0;
+        w.emit_at(Ev::Pickup(c as u16), carrier);
+        return;
+    }
+    let presets = if carrier == ANDEAD { ANDEAD_THROWS } else { URUK_THROWS };
+    let (fx, fy) = presets[power.min(3)];
+    let load = w.load(c);
+    let pct = if load <= 250 {
+        100
+    } else if load <= 1500 {
+        85
+    } else {
+        75
+    };
+    let vx = facing * fx * 16 * pct / 100 + cb_vx;
+    let vy = fy * 16 * pct / 100;
+    let ball = c == FELYNA && w.heroes[FELYNA].form == Form::Armadillo;
+    let o = &mut w.bodies[c];
+    if w_rect_blocked_body(o, &w.grid, pg) {
+        o.x = centre_x;
+        o.y = cb_b - oh;
+    }
+    let o = &mut w.bodies[c];
+    o.vx = vx;
+    o.vy = vy;
+    o.facing = facing;
+    o.flight = Some(Flight { thrower: Some(carrier as u16), t: 0, ball, pushed: false });
+    if c < 4 {
+        w.heroes[c].auto_release = false;
+    }
+    w.emit_at(Ev::Throw(c as u16), carrier);
+}
+
+fn w_rect_blocked_body(b: &Body, grid: &crate::tiles::TileGrid, pg: bool) -> bool {
+    let r = b.rect();
+    let (tx0, ty0) = (to_tile(r.0), to_tile(r.1));
+    let (tx1, ty1) = (to_tile(r.2 - 1), to_tile(r.3 - 1));
+    (ty0..=ty1).any(|ty| (tx0..=tx1).any(|tx| grid.get(tx, ty).blocks(pg)))
+}
+
+fn lever_at(w: &World, i: usize, heavy_ok: bool) -> Option<usize> {
+    let b = &w.bodies[i];
+    w.levers.iter().position(|l| {
+        (heavy_ok || !l.heavy)
+            && b.overlaps_rect((tiles(l.tx) - px(2), tiles(l.ty), tiles(l.tx + 1) + px(2), tiles(l.ty + 1)))
+    })
+}
+
+fn toggle_lever(w: &mut World, li: usize) {
+    w.levers[li].on = !w.levers[li].on;
+    let (on, x, y) = (w.levers[li].on, w.levers[li].tx * 16 + 8, w.levers[li].ty * 16 + 8);
+    w.emit(Ev::Lever(on), x, y);
+}
+
+pub fn down(w: &mut World, hi: usize) {
+    w.heroes[hi].downed = true;
+    w.heroes[hi].climbing = false;
+    w.heroes[hi].aim = None;
+    w.heroes[hi].charge = Charge::Idle;
+    w.heroes[hi].fleeing = false;
+    w.heroes[hi].auto_release = false;
+    w.bodies[hi].fly = false;
+    w.drop_carried(hi);
+    if hi == ANDEAD && w.heroes[ANDEAD].braced {
+        w.heroes[ANDEAD].braced = false;
+        w.bodies[ANDEAD].resize_feet(16, ANDEAD_H);
+    }
+    if hi == FELYNA && w.heroes[FELYNA].familiar {
+        dismiss_familiar(w, JIMOTHY);
+    }
+    if hi == OTTO && w.bodies[CLIPPY].alive {
+        dismiss_familiar(w, CLIPPY);
+    }
+    w.emit_at(Ev::Down(hi as u16), hi);
+    let line = match hi {
+        URUK => "Tell my gains... I loved them",
+        ANDEAD => "hrrrnnngh...",
+        FELYNA => "Ugh. Nature.",
+        _ => "Ctrl+Z! CTRL+Z!",
+    };
+    w.say(hi, line, 120);
+}
+
+pub fn dismiss_familiar(w: &mut World, i: usize) {
+    if !w.bodies[i].alive {
+        return;
+    }
+    w.drop_carried(i);
+    if let Some(c) = w.bodies[i].carried_by {
+        w.bodies[c as usize].carrying = None;
+        w.bodies[i].carried_by = None;
+    }
+    w.emit_at(Ev::Dismiss, i);
+    w.bodies[i].alive = false;
+    if i == JIMOTHY {
+        w.heroes[FELYNA].familiar = false;
+    }
+    if w.heroes[OTTO].frozen == Some(Target::Body(i as u16)) {
+        w.heroes[OTTO].frozen = None;
+    }
+    w.bodies[i].frozen = false;
+    w.bodies[i].carrying = None;
+}
+
+fn summon(w: &mut World, fam: usize, owner: usize) {
+    let (cx, y, facing) = {
+        let o = &w.bodies[owner];
+        (o.cx(), if fam == CLIPPY { o.y - px(12) } else { o.bottom() - px(10) }, o.facing)
+    };
+    let b = &mut w.bodies[fam];
+    b.alive = true;
+    b.x = cx - px(5);
+    b.y = y;
+    b.vx = 0;
+    b.vy = 0;
+    b.facing = facing;
+    b.flight = None;
+    b.frozen = false;
+    b.carried_by = None;
+    b.carrying = None;
+    b.bubble = false;
+    b.stun = 0;
+    b.hp = 1;
+    if fam == CLIPPY && w.rect_blocked(w.bodies[fam].rect(), true) {
+        let oy = w.bodies[owner].y;
+        w.bodies[fam].y = oy;
+    }
+    if fam == JIMOTHY {
+        w.heroes[FELYNA].familiar = true;
+    }
+    w.emit_at(Ev::Summon, fam);
+}
+
+fn walk(w: &mut World, i: usize, dx: i32) {
+    let target = dx * speed(w, i);
+    let a = accel(w, i);
+    let b = &mut w.bodies[i];
+    b.vx = approach(b.vx, target, a);
+    if dx != 0 {
+        b.facing = dx;
+    }
+}
+
+fn brake(w: &mut World, i: usize) {
+    let a = if w.bodies[i].grounded { 48 } else { 16 };
+    let b = &mut w.bodies[i];
+    b.vx = approach(b.vx, 0, a);
+}
+
+/// Timers and per-tick bookkeeping.
+fn tick_timers(w: &mut World) {
+    for h in w.heroes.iter_mut() {
+        h.cooldown = (h.cooldown - 1).max(0);
+        h.invuln = (h.invuln - 1).max(0);
+        h.calm = (h.calm - 1).max(0);
+        h.jump_buffer = (h.jump_buffer - 1).max(0);
+        h.action = (h.action - 1).max(0);
+    }
+    for b in w.bodies.iter_mut() {
+        b.stun = (b.stun - 1).max(0);
+        b.drop_through = (b.drop_through - 1).max(0);
+        b.anim = b.anim.wrapping_add(1);
+    }
+    for i in 0..4 {
+        if w.bodies[i].grounded {
+            w.heroes[i].coyote = 6;
+            w.heroes[i].boosted = false;
+        } else {
+            w.heroes[i].coyote = (w.heroes[i].coyote - 1).max(0);
+        }
+    }
+}
+
+pub fn update(w: &mut World) {
+    tick_timers(w);
+    for i in 0..4 {
+        control(w, i);
+    }
+    if w.bodies[JIMOTHY].alive {
+        familiar(w, JIMOTHY, FELYNA);
+    }
+    if w.bodies[CLIPPY].alive {
+        familiar(w, CLIPPY, OTTO);
+    }
+    andead_ai(w);
+    otto_flee(w);
+    darts(w);
+}
+
+fn control(w: &mut World, i: usize) {
+    if w.heroes[i].downed {
+        brake(w, i);
+        return;
+    }
+    let b = &w.bodies[i];
+    if b.frozen {
+        return;
+    }
+    let carried = b.carried_by.is_some();
+    let flying = b.flight.is_some();
+    if (carried || flying) && w.heroes[i].claimed {
+        // Passengers: hop off, Uruk can still throw, Otto can still cast.
+        if carried && w.pressed(i, Buttons::JUMP) && w.heroes[i].form != Form::Armadillo {
+            let c = w.bodies[i].carried_by.unwrap() as usize;
+            w.bodies[c].carrying = None;
+            w.bodies[i].carried_by = None;
+            w.bodies[i].vy = -jump_velocity(w, i) * 3 / 4;
+            w.emit_at(Ev::Jump(i as u16), i);
+            return;
+        }
+        throw_power(w, i);
+        if i == URUK && w.pressed(i, Buttons::INTERACT) && w.bodies[URUK].carrying.is_some() {
+            interact_carry(w, i);
+        }
+        if i == OTTO {
+            otto_actions(w);
+        }
+        return;
+    }
+    if carried || flying || w.bodies[i].stun > 0 {
+        return;
+    }
+    if i == ANDEAD && (w.heroes[ANDEAD].charge != Charge::Idle || w.heroes[ANDEAD].goto.is_some()) {
+        return;
+    }
+    if i == OTTO && w.heroes[OTTO].fleeing {
+        return;
+    }
+    if !w.heroes[i].claimed {
+        if i != ANDEAD {
+            brake(w, i);
+        }
+        if i == URUK && w.heroes[URUK].climbing {
+            w.bodies[URUK].vx = 0;
+            w.bodies[URUK].vy = 0;
+        }
+        return;
+    }
+    // Channeling a familiar: the hero stands still, the familiar gets the input.
+    if (i == FELYNA && w.heroes[FELYNA].familiar) || (i == OTTO && w.bodies[CLIPPY].alive) {
+        brake(w, i);
+        if w.pressed(i, Buttons::A3) {
+            dismiss_familiar(w, if i == FELYNA { JIMOTHY } else { CLIPPY });
+        }
+        return;
+    }
+    if i == OTTO && w.heroes[OTTO].aim.is_some() {
+        brake(w, i);
+        otto_actions(w);
+        return;
+    }
+    if i == ANDEAD && w.heroes[ANDEAD].braced {
+        w.bodies[ANDEAD].vx = 0;
+        if w.pressed(i, Buttons::A1) {
+            toggle_brace(w);
+        }
+        return;
+    }
+    if i == URUK && w.heroes[URUK].climbing {
+        climb(w);
+        return;
+    }
+    if i == FELYNA && w.heroes[FELYNA].action > 0 && w.heroes[FELYNA].form == Form::Panther {
+        return;
+    }
+    let dx = w.cur[i].dx();
+    walk(w, i, dx);
+    throw_power(w, i);
+    jump(w, i);
+    match i {
+        URUK => uruk_actions(w),
+        ANDEAD => andead_actions(w),
+        FELYNA => felyna_actions(w),
+        _ => otto_actions(w),
+    }
+}
+
+fn throw_power(w: &mut World, i: usize) {
+    if w.bodies[i].carrying.is_none() || !(i == URUK || i == ANDEAD) {
+        return;
+    }
+    if w.pressed(i, Buttons::UP) {
+        w.heroes[i].power = (w.heroes[i].power + 1).min(3);
+    }
+    if w.pressed(i, Buttons::DOWN) {
+        w.heroes[i].power = w.heroes[i].power.saturating_sub(1);
+    }
+}
+
+fn on_one_way(w: &World, i: usize) -> bool {
+    match w.bodies[i].support {
+        Support::Tile(tx, ty) => w.grid.get(tx, ty).is_platform_top(),
+        _ => false,
+    }
+}
+
+fn jump(w: &mut World, i: usize) {
+    let pressed = w.pressed(i, Buttons::JUMP);
+    if pressed {
+        w.heroes[i].jump_buffer = 6;
+    }
+    let carrying_down = w.bodies[i].carrying.is_some() && (i == URUK || i == ANDEAD);
+    if w.heroes[i].jump_buffer > 0 && w.heroes[i].coyote > 0 {
+        if w.held(i, Buttons::DOWN) && !carrying_down && on_one_way(w, i) {
+            w.heroes[i].jump_buffer = 0;
+            w.heroes[i].coyote = 0;
+            w.bodies[i].drop_through = 10;
+            w.bodies[i].y += px(2);
+            return;
+        }
+        let mut v = jump_velocity(w, i);
+        if v == 0 {
+            return;
+        }
+        if i == URUK && w.heroes[URUK].crashed {
+            if pressed {
+                w.say(URUK, "*crash* ...need water", 60);
+            }
+            w.heroes[i].jump_buffer = 0;
+            return;
+        }
+        let on_andead = i != ANDEAD && w.bodies[i].support == Support::Body(ANDEAD as u16) && w.heroes[ANDEAD].braced;
+        if on_andead {
+            v = SUPER_JUMP;
+            w.emit_at(Ev::SuperJump(i as u16), ANDEAD);
+            w.say(ANDEAD, "HRRNGH!", 40);
+        } else {
+            w.emit_at(Ev::Jump(i as u16), i);
+        }
+        if i == URUK && w.heroes[URUK].haste > 0 {
+            v = v * 181 / 128;
+            w.heroes[URUK].haste -= 1;
+            if w.heroes[URUK].haste == 0 {
+                w.heroes[URUK].crashed = true;
+                w.emit_at(Ev::Crash, URUK);
+                w.say(URUK, "Oh no. The crash.", 90);
+            }
+        }
+        if i == FELYNA && w.heroes[FELYNA].form == Form::Panther {
+            let f = w.bodies[i].facing;
+            if w.cur[i].dx() != 0 {
+                w.bodies[i].vx = f * px(3);
+            }
+        }
+        w.bodies[i].vy = -v;
+        w.bodies[i].grounded = false;
+        w.heroes[i].jump_buffer = 0;
+        w.heroes[i].coyote = 0;
+    } else if pressed
+        && i == FELYNA
+        && !w.bodies[i].grounded
+        && w.heroes[FELYNA].form == Form::Elf
+        && !w.heroes[FELYNA].boosted
+    {
+        w.heroes[FELYNA].jump_buffer = 0;
+        if w.heroes[FELYNA].gas == 0 {
+            w.say(FELYNA, "*squeak* (out of gas)", 50);
+            return;
+        }
+        w.heroes[FELYNA].gas -= 1;
+        w.heroes[FELYNA].boosted = true;
+        let dx = w.cur[i].dx();
+        let b = &mut w.bodies[FELYNA];
+        b.vy = -pxf(72);
+        b.vx += dx * pxf(24);
+        let (x, y) = (b.cx(), b.bottom());
+        w.emit_at(Ev::ButtThrust, FELYNA);
+        w.noise(x, y, 2);
+    }
+}
+
+fn climb(w: &mut World) {
+    let input = w.cur[URUK];
+    if w.pressed(URUK, Buttons::JUMP) {
+        w.heroes[URUK].climbing = false;
+        w.bodies[URUK].fly = false;
+        w.bodies[URUK].vy = -1200;
+        w.bodies[URUK].vx = input.dx() * pxf(24);
+        w.emit_at(Ev::Jump(URUK as u16), URUK);
+        return;
+    }
+    let b = &mut w.bodies[URUK];
+    b.vx = input.dx() * px(1);
+    b.vy = input.dy() * px(1);
+    if input.dx() != 0 {
+        b.facing = input.dx();
+    }
+}
+
+fn overlaps_holds(w: &World, i: usize) -> bool {
+    let b = &w.bodies[i];
+    let (cx, cy) = (b.cx(), b.cy());
+    w.grid.get(to_tile(cx), to_tile(cy)) == crate::tiles::Tile::Holds
+        || w.grid.get(to_tile(cx), to_tile(b.y + px(2))) == crate::tiles::Tile::Holds
+}
+
+fn interact_carry(w: &mut World, i: usize) {
+    if w.bodies[i].carrying.is_some() {
+        if i == URUK && !w.bodies[i].grounded && w.bodies[i].vy < 0 && w.heroes[i].power > 0 {
+            w.heroes[i].auto_release = true;
+        } else {
+            throw(w, i);
+        }
+        return;
+    }
+    if let Some(l) = lever_at(w, i, false) {
+        toggle_lever(w, l);
+        return;
+    }
+    if let Some(j) = find_liftable(w, i) {
+        pick_up(w, i, j);
+    }
+}
+
+fn uruk_actions(w: &mut World) {
+    if w.held(URUK, Buttons::UP) && w.bodies[URUK].carrying.is_none() && overlaps_holds(w, URUK) {
+        w.heroes[URUK].climbing = true;
+        w.bodies[URUK].fly = true;
+        w.bodies[URUK].vy = 0;
+        return;
+    }
+    if w.pressed(URUK, Buttons::INTERACT) {
+        interact_carry(w, URUK);
+    }
+    if w.pressed(URUK, Buttons::ATTACK) && w.heroes[URUK].cooldown == 0 {
+        w.heroes[URUK].cooldown = 20;
+        let b = &w.bodies[URUK];
+        let (x, y, f) = (b.cx() + b.facing * px(8), b.y + px(8), b.facing);
+        let id = w.alloc_id();
+        w.projectiles.push(Projectile {
+            id,
+            kind: ProjKind::Chalk,
+            x,
+            y,
+            vx: f * px(4),
+            vy: 0,
+            life: 40,
+            target: None,
+            button: None,
+            owner: URUK as u16,
+            frozen: false,
+            alive: true,
+        });
+        w.emit_at(Ev::Chalk, URUK);
+    }
+    if w.pressed(URUK, Buttons::A1) {
+        swoll_aura(w);
+    }
+    if w.pressed(URUK, Buttons::A2) {
+        command(w);
+    }
+}
+
+fn swoll_aura(w: &mut World) {
+    if w.heroes[URUK].charges == 0 {
+        w.say(URUK, "Out of protein! Find a station.", 80);
+        w.emit_at(Ev::Fizzle, URUK);
+        return;
+    }
+    let (ux, uy) = (w.bodies[URUK].cx(), w.bodies[URUK].cy());
+    let mut did = false;
+    for h in 0..4 {
+        let b = &w.bodies[h];
+        let (dx, dy) = ((b.cx() - ux) as i64, (b.cy() - uy) as i64);
+        if dx * dx + dy * dy > (AURA_RANGE as i64).pow(2) || b.frozen {
+            continue;
+        }
+        if w.heroes[h].downed {
+            w.heroes[h].downed = false;
+            w.bodies[h].hp = 2.min(w.bodies[h].max_hp);
+            w.heroes[h].invuln = 60;
+            w.emit_at(Ev::Revive(h as u16), h);
+            did = true;
+        } else if w.bodies[h].hp < w.bodies[h].max_hp {
+            w.bodies[h].hp = (w.bodies[h].hp + 2).min(w.bodies[h].max_hp);
+            did = true;
+        }
+    }
+    if did {
+        w.heroes[URUK].charges -= 1;
+        w.emit_at(Ev::Heal, URUK);
+        w.say(URUK, "FEEL THE SWOLL!", 60);
+    } else {
+        w.say(URUK, "Everyone's already swole.", 60);
+    }
+}
+
+fn command(w: &mut World) {
+    w.emit_at(Ev::Command, URUK);
+    let a = &mut w.heroes[ANDEAD];
+    if a.charge != Charge::Idle {
+        a.charge = Charge::Idle;
+        a.calm = 180;
+        w.bodies[ANDEAD].vx = 0;
+        w.say(URUK, "ANDEAD! STOP!", 60);
+        w.say(ANDEAD, "...hrrm.", 40);
+        return;
+    }
+    if a.goto.is_none() && !a.anchored {
+        a.goto = Some(w.bodies[URUK].cx());
+        w.say(URUK, "ANDEAD! HERE!", 60);
+    } else {
+        a.goto = None;
+        a.anchored = false;
+        w.say(URUK, "ANDEAD! HEEL!", 60);
+    }
+    if w.heroes[ANDEAD].braced {
+        toggle_brace(w);
+    }
+}
+
+fn toggle_brace(w: &mut World) {
+    let braced = w.heroes[ANDEAD].braced;
+    if braced {
+        let b = &w.bodies[ANDEAD];
+        let r = (b.x, b.bottom() - px(ANDEAD_H), b.right(), b.bottom());
+        if w.rect_blocked(r, false) {
+            return;
+        }
+        w.bodies[ANDEAD].resize_feet(16, ANDEAD_H);
+    } else {
+        w.drop_carried(ANDEAD);
+        w.bodies[ANDEAD].resize_feet(18, ANDEAD_BRACED_H);
+        w.bodies[ANDEAD].vx = 0;
+        w.say(ANDEAD, "(back day)", 40);
+    }
+    w.heroes[ANDEAD].braced = !braced;
+    w.emit_at(Ev::Pickup(ANDEAD as u16), ANDEAD);
+}
+
+fn andead_actions(w: &mut World) {
+    if w.pressed(ANDEAD, Buttons::INTERACT) {
+        interact_carry(w, ANDEAD);
+    }
+    if w.pressed(ANDEAD, Buttons::A1) && w.bodies[ANDEAD].grounded {
+        toggle_brace(w);
+        return;
+    }
+    if w.pressed(ANDEAD, Buttons::ATTACK) && w.heroes[ANDEAD].cooldown == 0 && w.bodies[ANDEAD].carrying.is_none() {
+        w.heroes[ANDEAD].cooldown = 34;
+        w.heroes[ANDEAD].action = 12;
+        w.say(ANDEAD, "SMASH!", 30);
+    }
+    if w.heroes[ANDEAD].action == 1 {
+        smash(w);
+    }
+    if w.heroes[ANDEAD].action > 0 {
+        w.bodies[ANDEAD].vx = 0;
+    }
+}
+
+fn smash(w: &mut World) {
+    let b = &w.bodies[ANDEAD];
+    let r = if b.facing > 0 {
+        (b.right() - px(4), b.y - px(4), b.right() + px(18), b.bottom())
+    } else {
+        (b.x - px(18), b.y - px(4), b.x + px(4), b.bottom())
+    };
+    let (f, cx, cy) = (b.facing, b.cx(), b.cy());
+    w.emit(Ev::Smash, to_px((r.0 + r.2) / 2), to_px(r.3) - 6);
+    for ty in to_tile(r.1)..=to_tile(r.3 - 1) {
+        for tx in to_tile(r.0)..=to_tile(r.2 - 1) {
+            if w.grid.get(tx, ty) == crate::tiles::Tile::Cracked {
+                w.break_tile(tx, ty);
+            }
+        }
+    }
+    for li in 0..w.levers.len() {
+        let l = &w.levers[li];
+        if crate::body::rects_overlap(r, (tiles(l.tx), tiles(l.ty), tiles(l.tx + 1), tiles(l.ty + 1))) {
+            toggle_lever(w, li);
+        }
+    }
+    for j in FIRST_ENTITY..w.bodies.len() {
+        if w.bodies[j].alive
+            && (w.bodies[j].is_enemy() || matches!(w.bodies[j].kind, Kind::Dummy))
+            && w.bodies[j].overlaps_rect(r)
+        {
+            w.hurt(j, 2, Some((f * px(3), -px(2))));
+            w.bodies[j].stun = 60;
+        }
+    }
+    w.noise(cx, cy, 4);
+}
+
+fn felyna_actions(w: &mut World) {
+    let form = w.heroes[FELYNA].form;
+    if w.pressed(FELYNA, Buttons::A3) {
+        shift(w);
+        return;
+    }
+    match form {
+        Form::Elf => {
+            if w.pressed(FELYNA, Buttons::INTERACT) {
+                if let Some(l) = lever_at(w, FELYNA, false) {
+                    toggle_lever(w, l);
+                } else if w.bodies[FELYNA].grounded {
+                    summon(w, JIMOTHY, FELYNA);
+                    w.say(FELYNA, "Jimothy! Go!", 40);
+                }
+            }
+            if w.pressed(FELYNA, Buttons::ATTACK) {
+                spell(w, belch);
+            }
+            if w.pressed(FELYNA, Buttons::A1) {
+                spell(w, fartflame);
+            }
+            if w.pressed(FELYNA, Buttons::A2) {
+                spell(w, sleep_gas);
+            }
+        }
+        Form::Panther => {
+            if w.pressed(FELYNA, Buttons::INTERACT)
+                && let Some(l) = lever_at(w, FELYNA, false)
+            {
+                toggle_lever(w, l);
+            }
+            if w.pressed(FELYNA, Buttons::ATTACK) && w.bodies[FELYNA].grounded && w.heroes[FELYNA].cooldown == 0 {
+                let f = w.bodies[FELYNA].facing;
+                w.bodies[FELYNA].vx = f * px(4);
+                w.bodies[FELYNA].vy = -pxf(40);
+                w.heroes[FELYNA].action = 24;
+                w.heroes[FELYNA].cooldown = 30;
+                w.emit_at(Ev::Jump(FELYNA as u16), FELYNA);
+            }
+        }
+        Form::Armadillo => {}
+    }
+}
+
+fn spell(w: &mut World, f: fn(&mut World)) {
+    if w.heroes[FELYNA].gas == 0 {
+        w.say(FELYNA, "*squeak* (out of gas)", 50);
+        w.emit_at(Ev::Fizzle, FELYNA);
+        return;
+    }
+    w.heroes[FELYNA].gas -= 1;
+    f(w);
+}
+
+fn front_box(b: &Body, w: i32, h: i32) -> (i32, i32, i32, i32) {
+    let cy = b.cy();
+    if b.facing > 0 {
+        (b.cx(), cy - h / 2, b.cx() + w, cy + h / 2)
+    } else {
+        (b.cx() - w, cy - h / 2, b.cx(), cy + h / 2)
+    }
+}
+
+fn belch(w: &mut World) {
+    let v = w.rng.below(6) as u8;
+    let b = &w.bodies[FELYNA];
+    let (r, f, cx, cy) = (front_box(b, px(64), px(48)), b.facing, b.cx(), b.cy());
+    w.emit_at(Ev::Belch(v), FELYNA);
+    w.noise(cx, cy, 6);
+    for j in 0..w.bodies.len() {
+        if j == FELYNA {
+            continue;
+        }
+        let o = &w.bodies[j];
+        if !o.alive || o.frozen || o.carried_by.is_some() || !o.overlaps_rect(r) {
+            continue;
+        }
+        let light = matches!(o.kind, Kind::Plate | Kind::Item(_)) && o.weight <= 250;
+        let rat = matches!(o.kind, Kind::Rat(_));
+        if light || rat {
+            let o = &mut w.bodies[j];
+            o.vx = f * px(3);
+            o.vy = -px(2);
+            o.flight = Some(Flight { thrower: None, t: 0, ball: false, pushed: true });
+            if rat {
+                o.stun = 30;
+            }
+        }
+    }
+    crate::mechs::press_targets_in(w, r);
+}
+
+fn fartflame(w: &mut World) {
+    let b = &w.bodies[FELYNA];
+    let (r, cx, cy) = (front_box(b, px(48), px(16)), b.cx(), b.cy());
+    w.emit_at(Ev::Flame, FELYNA);
+    w.noise(cx, cy, 3);
+    for ty in to_tile(r.1)..=to_tile(r.3 - 1) {
+        for tx in to_tile(r.0)..=to_tile(r.2 - 1) {
+            if w.grid.get(tx, ty) == crate::tiles::Tile::Web {
+                w.grid.set(tx, ty, crate::tiles::Tile::Empty);
+                w.emit(Ev::Break, tx * 16 + 8, ty * 16 + 8);
+            }
+        }
+    }
+    let ignite: Vec<usize> = (0..w.clouds.len()).filter(|&c| rects_overlap(w.clouds[c].rect(), r)).collect();
+    for &c in ignite.iter().rev() {
+        let (x, y) = (w.clouds[c].x, w.clouds[c].y);
+        w.clouds.remove(c);
+        crate::enemies::explode(w, x, y);
+    }
+    for j in FIRST_ENTITY..w.bodies.len() {
+        if w.bodies[j].alive
+            && (w.bodies[j].is_enemy() || matches!(w.bodies[j].kind, Kind::Dummy))
+            && w.bodies[j].overlaps_rect(r)
+        {
+            w.hurt(j, 1, None);
+        }
+    }
+}
+
+fn sleep_gas(w: &mut World) {
+    let b = &w.bodies[FELYNA];
+    let (x, y) = (b.cx() + b.facing * px(32), b.cy());
+    w.clouds.push(Cloud { x, y, ttl: 360 });
+    w.emit(Ev::SleepGas, to_px(x), to_px(y));
+}
+
+fn shift(w: &mut World) {
+    let b = &w.bodies[FELYNA];
+    if !b.grounded {
+        return;
+    }
+    let cur = w.heroes[FELYNA].form;
+    let next = if w.held(FELYNA, Buttons::DOWN) {
+        Form::Elf
+    } else {
+        match cur {
+            Form::Elf => Form::Panther,
+            Form::Panther => Form::Armadillo,
+            Form::Armadillo => Form::Elf,
+        }
+    };
+    if next == cur {
+        return;
+    }
+    let (nw, nh) = next.size();
+    let r = (b.cx() - nw * SUB / 2, b.bottom() - nh * SUB, b.cx() + nw * SUB / 2, b.bottom());
+    if w.rect_blocked(r, false) {
+        w.say(FELYNA, "No room to shift!", 50);
+        w.emit_at(Ev::ShiftFail, FELYNA);
+        return;
+    }
+    w.heroes[FELYNA].form = next;
+    w.bodies[FELYNA].resize_feet(nw, nh);
+    w.bodies[FELYNA].weight = next.weight();
+    w.emit_at(Ev::Shift(next as u8), FELYNA);
+    if next == Form::Elf {
+        let v = w.rng.below(8) as u8;
+        let b = &w.bodies[FELYNA];
+        let (x, y) = (b.cx(), b.bottom());
+        w.emit_at(Ev::Toot(v), FELYNA);
+        w.say(FELYNA, "*TOOT* ...sorry. Nature.", 70);
+        w.noise(x, y, 7);
+    }
+}
+
+pub fn freeze_candidates(w: &World) -> Vec<Target> {
+    let o = &w.bodies[OTTO];
+    let (ox, oy) = (o.cx(), o.cy());
+    let mut v: Vec<(i64, Target)> = Vec::new();
+    for j in 0..w.bodies.len() {
+        let b = &w.bodies[j];
+        if j == OTTO || !b.alive || b.is_armored() || matches!(b.kind, Kind::Clippy) {
+            continue;
+        }
+        let d = dist2(ox, oy, b.cx(), b.cy());
+        if d <= (AIM_RANGE as i64).pow(2) {
+            v.push((d, Target::Body(j as u16)));
+        }
+    }
+    for p in &w.projectiles {
+        if p.alive && p.kind == ProjKind::Arrow {
+            let d = dist2(ox, oy, p.x, p.y);
+            if d <= (AIM_RANGE as i64).pow(2) {
+                v.push((d, Target::Arrow(p.id)));
+            }
+        }
+    }
+    v.sort_by_key(|(d, t)| (*d, target_key(*t)));
+    v.into_iter().map(|(_, t)| t).collect()
+}
+
+pub fn bubble_candidates(w: &World) -> Vec<Target> {
+    let o = &w.bodies[OTTO];
+    let (ox, oy) = (o.cx(), o.cy());
+    let mut v: Vec<(i64, Target)> = (0..4)
+        .filter(|&h| !w.heroes[h].downed)
+        .map(|h| {
+            let b = &w.bodies[h];
+            // Prefer others over self by default.
+            let d = if h == OTTO { i64::MAX / 2 } else { dist2(ox, oy, b.cx(), b.cy()) };
+            (d, Target::Body(h as u16))
+        })
+        .collect();
+    v.sort_by_key(|(d, t)| (*d, target_key(*t)));
+    v.into_iter().map(|(_, t)| t).collect()
+}
+
+fn target_key(t: Target) -> u64 {
+    match t {
+        Target::Body(b) => b as u64,
+        Target::Arrow(a) => (1 << 32) | a as u64,
+    }
+}
+
+pub fn dist2(x0: i32, y0: i32, x1: i32, y1: i32) -> i64 {
+    let (dx, dy) = ((x1 - x0) as i64, (y1 - y0) as i64);
+    dx * dx + dy * dy
+}
+
+fn otto_actions(w: &mut World) {
+    // Aiming (hold A1 = Protect Sheet, hold A2 = Freeze Panes, release to cast).
+    if let Some(aim) = w.heroes[OTTO].aim {
+        let (btn, list) = match aim.kind {
+            AimKind::Bubble => (Buttons::A1, bubble_candidates(w)),
+            AimKind::Freeze => (Buttons::A2, freeze_candidates(w)),
+        };
+        let mut idx = aim.target.and_then(|t| list.iter().position(|x| *x == t));
+        if idx.is_none() && !list.is_empty() {
+            idx = Some(0);
+        }
+        if let Some(k) = idx
+            && !list.is_empty()
+        {
+            let n = list.len();
+            let k = if w.pressed(OTTO, Buttons::RIGHT) {
+                (k + 1) % n
+            } else if w.pressed(OTTO, Buttons::LEFT) {
+                (k + n - 1) % n
+            } else {
+                k
+            };
+            idx = Some(k);
+        }
+        let target = idx.map(|k| list[k]);
+        w.heroes[OTTO].aim = Some(Aim { kind: aim.kind, target });
+        if !w.held(OTTO, btn) {
+            w.heroes[OTTO].aim = None;
+            if let Some(t) = target {
+                match aim.kind {
+                    AimKind::Bubble => cast_bubble(w, t),
+                    AimKind::Freeze => cast_freeze(w, t),
+                }
+            }
+        }
+        return;
+    }
+    if w.pressed(OTTO, Buttons::A1) {
+        let t = bubble_candidates(w).first().copied();
+        w.heroes[OTTO].aim = Some(Aim { kind: AimKind::Bubble, target: t });
+        return;
+    }
+    if w.pressed(OTTO, Buttons::A2) {
+        let list = freeze_candidates(w);
+        let t = w.heroes[OTTO].frozen.filter(|f| list.contains(f)).or(list.first().copied());
+        w.heroes[OTTO].aim = Some(Aim { kind: AimKind::Freeze, target: t });
+        return;
+    }
+    if w.bodies[OTTO].carried_by.is_some() || w.bodies[OTTO].flight.is_some() {
+        if w.pressed(OTTO, Buttons::ATTACK) {
+            slicer(w);
+        }
+        return;
+    }
+    if w.pressed(OTTO, Buttons::A3) && w.bodies[OTTO].grounded {
+        summon(w, CLIPPY, OTTO);
+        w.say(OTTO, "I summon CLIPPY!", 50);
+        return;
+    }
+    if w.pressed(OTTO, Buttons::INTERACT)
+        && let Some(l) = lever_at(w, OTTO, false)
+    {
+        toggle_lever(w, l);
+    }
+    if w.pressed(OTTO, Buttons::ATTACK) {
+        slicer(w);
+    }
+}
+
+fn cast_bubble(w: &mut World, t: Target) {
+    let Target::Body(j) = t else { return };
+    let j = j as usize;
+    if let Some(old) = w.heroes[OTTO].bubble_on {
+        w.bodies[old as usize].bubble = false;
+    }
+    w.bodies[j].bubble = true;
+    w.heroes[OTTO].bubble_on = Some(j as u16);
+    w.emit_at(Ev::Bubble(j as u16), j);
+    w.say(OTTO, "Protect Sheet!", 40);
+}
+
+pub fn unfreeze(w: &mut World) {
+    match w.heroes[OTTO].frozen.take() {
+        Some(Target::Body(j)) => {
+            let b = &mut w.bodies[j as usize];
+            b.frozen = false;
+            b.primed = false;
+            b.vx = 0;
+            b.vy = 0;
+            w.emit_at(Ev::Unfreeze, j as usize);
+        }
+        Some(Target::Arrow(id)) => {
+            if let Some(p) = w.projectiles.iter_mut().find(|p| p.id == id) {
+                p.frozen = false;
+                let (x, y) = (to_px(p.x), to_px(p.y));
+                w.emit(Ev::Unfreeze, x, y);
+            }
+        }
+        None => {}
+    }
+}
+
+fn cast_freeze(w: &mut World, t: Target) {
+    if w.heroes[OTTO].frozen == Some(t) {
+        unfreeze(w);
+        w.say(OTTO, "Unfreeze Panes.", 40);
+        return;
+    }
+    unfreeze(w);
+    w.heroes[OTTO].frozen = Some(t);
+    w.say(OTTO, "Freeze Panes!", 40);
+    match t {
+        Target::Body(j) => {
+            let j = j as usize;
+            if w.bodies[j].carried_by.is_some() {
+                w.bodies[j].primed = true;
+                w.emit_at(Ev::Freeze, j);
+                return;
+            }
+            freeze_body(w, j);
+        }
+        Target::Arrow(id) => {
+            if let Some(p) = w.projectiles.iter_mut().find(|p| p.id == id) {
+                p.frozen = true;
+                let (x, y) = (to_px(p.x), to_px(p.y));
+                w.emit(Ev::Freeze, x, y);
+            }
+        }
+    }
+}
+
+pub fn freeze_body(w: &mut World, j: usize) {
+    w.drop_carried(j);
+    let b = &mut w.bodies[j];
+    b.frozen = true;
+    b.primed = false;
+    b.vx = 0;
+    b.vy = 0;
+    b.flight = None;
+    b.grounded = false;
+    b.support = Support::None;
+    if j < 4 {
+        w.heroes[j].climbing = false;
+        w.heroes[j].aim = None;
+        w.heroes[j].auto_release = false;
+        if j == ANDEAD {
+            w.heroes[ANDEAD].charge = Charge::Idle;
+        }
+    }
+    if j == JIMOTHY || j == CLIPPY {
+        // Frozen familiars release their owner.
+        if j == JIMOTHY {
+            w.heroes[FELYNA].familiar = false;
+        }
+    }
+    w.emit_at(Ev::Freeze, j);
+}
+
+pub fn dart_candidates(w: &World) -> Vec<(Option<u16>, Option<u16>)> {
+    let o = &w.bodies[OTTO];
+    let (ox, oy) = (o.cx(), o.cy());
+    let mut v: Vec<(i64, Option<u16>, Option<u16>)> = Vec::new();
+    for j in FIRST_ENTITY..w.bodies.len() {
+        let b = &w.bodies[j];
+        if !b.alive || !(b.is_enemy() || matches!(b.kind, Kind::Dummy)) {
+            continue;
+        }
+        let d = dist2(ox, oy, b.cx(), b.cy());
+        if d <= (DART_RANGE as i64).pow(2) && w.los(ox, oy, b.cx(), b.cy()) {
+            v.push((d, Some(j as u16), None));
+        }
+    }
+    for (k, btn) in w.buttons.iter().enumerate() {
+        if !btn.target || btn.pressed {
+            continue;
+        }
+        let (bx, by) = (tiles(btn.tx) + px(8), tiles(btn.ty) + px(8));
+        let d = dist2(ox, oy, bx, by);
+        if d <= (DART_RANGE as i64).pow(2) && w.los(ox, oy, bx, by) {
+            v.push((d + (1 << 40), None, Some(k as u16)));
+        }
+    }
+    v.sort();
+    v.into_iter().map(|(_, a, b)| (a, b)).collect()
+}
+
+fn slicer(w: &mut World) {
+    if w.heroes[OTTO].cooldown > 0 {
+        return;
+    }
+    if dart_candidates(w).is_empty() {
+        w.say(OTTO, "No cells selected.", 40);
+        w.emit_at(Ev::Fizzle, OTTO);
+        return;
+    }
+    w.heroes[OTTO].cooldown = 40;
+    w.heroes[OTTO].darts = (0, 3);
+    w.say(OTTO, "Apply Slicer!", 40);
+}
+
+fn darts(w: &mut World) {
+    let (t, n) = w.heroes[OTTO].darts;
+    if n == 0 {
+        return;
+    }
+    if t > 0 {
+        w.heroes[OTTO].darts.0 = t - 1;
+        return;
+    }
+    w.heroes[OTTO].darts = (6, n - 1);
+    if w.heroes[OTTO].downed {
+        return;
+    }
+    let Some(&(body, button)) = dart_candidates(w).first() else { return };
+    let o = &w.bodies[OTTO];
+    let (x, y, f) = (o.cx(), o.y + px(4), o.facing);
+    let id = w.alloc_id();
+    w.projectiles.push(Projectile {
+        id,
+        kind: ProjKind::Dart,
+        x,
+        y,
+        vx: f * px(2),
+        vy: -px(2),
+        life: 240,
+        target: body.map(Target::Body),
+        button,
+        owner: OTTO as u16,
+        frozen: false,
+        alive: true,
+    });
+    w.emit_at(Ev::Dart, OTTO);
+}
+
+fn familiar(w: &mut World, i: usize, owner: usize) {
+    let fam = &w.bodies[i];
+    if fam.frozen || fam.carried_by.is_some() {
+        return;
+    }
+    let input = if w.heroes[owner].claimed { w.cur[owner] } else { Buttons::NONE };
+    if i == CLIPPY {
+        let s = speed(w, i);
+        let b = &mut w.bodies[i];
+        b.vx = approach(b.vx, input.dx() * s, 96);
+        b.vy = approach(b.vy, input.dy() * s, 96);
+        if input.dx() != 0 {
+            b.facing = input.dx();
+        }
+    } else {
+        if fam.flight.is_some() {
+            return;
+        }
+        walk(w, i, input.dx());
+        let b = &w.bodies[i];
+        if w.pressed(owner, Buttons::JUMP) && b.grounded {
+            w.bodies[i].vy = -jump_velocity(w, i);
+            w.emit_at(Ev::Jump(i as u16), i);
+        }
+    }
+    if w.pressed(owner, Buttons::INTERACT) {
+        if w.bodies[i].carrying.is_some() {
+            throw(w, i);
+        } else if let Some(l) = lever_at(w, i, false) {
+            toggle_lever(w, l);
+        } else if i == CLIPPY && crate::mechs::press_targets_in(w, w.bodies[i].rect()) {
+        } else if let Some(j) = find_liftable(w, i) {
+            pick_up(w, i, j);
+        }
+    }
+}
+
+fn andead_ai(w: &mut World) {
+    let a = ANDEAD;
+    let b = &w.bodies[a];
+    if w.heroes[a].downed || b.frozen || b.carried_by.is_some() || b.flight.is_some() {
+        w.heroes[a].charge = Charge::Idle;
+        return;
+    }
+    match w.heroes[a].charge {
+        Charge::Idle => {
+            if w.heroes[a].calm == 0
+                && w.bodies[a].stun == 0
+                && let Some(e) = charge_target(w)
+            {
+                if w.heroes[a].braced {
+                    toggle_brace(w);
+                    if w.heroes[a].braced {
+                        // No headroom to stand up: he stays put, seething.
+                        return;
+                    }
+                }
+                let dir = (w.bodies[e].cx() - w.bodies[a].cx()).signum();
+                w.heroes[a].charge = Charge::Windup(40);
+                w.heroes[a].goto = None;
+                w.heroes[a].anchored = false;
+                w.bodies[a].facing = if dir == 0 { w.bodies[a].facing } else { dir };
+                w.drop_carried(a);
+                w.emit_at(Ev::ChargeAlert, a);
+                w.say(a, "!", 40);
+                return;
+            }
+        }
+        Charge::Windup(t) => {
+            w.bodies[a].vx = 0;
+            w.heroes[a].charge = if t <= 1 { Charge::Charging } else { Charge::Windup(t - 1) };
+            return;
+        }
+        Charge::Charging => {
+            let f = w.bodies[a].facing;
+            w.bodies[a].vx = f * CHARGE_SPEED;
+            // Crash through breakables ahead.
+            let b = &w.bodies[a];
+            let lead = if f > 0 { b.right() + CHARGE_SPEED } else { b.x - CHARGE_SPEED };
+            let tx = to_tile(lead);
+            for ty in to_tile(b.y)..=to_tile(b.bottom() - px(3)) {
+                let t = w.grid.get(tx, ty);
+                if matches!(t, crate::tiles::Tile::Cracked | crate::tiles::Tile::Mirror) {
+                    w.break_tile(tx, ty);
+                }
+            }
+            return;
+        }
+    }
+    // Commanded "HERE!": walk to the spot regardless of who's driving.
+    if let Some(gx) = w.heroes[a].goto {
+        let dx = gx - w.bodies[a].cx();
+        if dx.abs() <= px(3) || (w.bodies[a].wall != 0 && w.bodies[a].wall == dx.signum()) {
+            w.heroes[a].goto = None;
+            w.heroes[a].anchored = true;
+            w.bodies[a].vx = 0;
+        } else {
+            let dir = dx.signum();
+            if w.bodies[a].grounded && !ground_ahead(w, a, dir) {
+                w.heroes[a].goto = None;
+                w.heroes[a].anchored = true;
+                w.bodies[a].vx = 0;
+            } else {
+                walk(w, a, dir);
+            }
+        }
+        return;
+    }
+    if w.heroes[a].claimed || w.heroes[a].braced || w.heroes[a].anchored || w.heroes[URUK].downed {
+        if !w.heroes[a].claimed {
+            brake(w, a);
+        }
+        return;
+    }
+    // Loyal (dead) dog: follow Uruk.
+    let dx = w.bodies[URUK].cx() - w.bodies[a].cx();
+    if dx.abs() > tiles(2) {
+        let dir = dx.signum();
+        if w.bodies[a].grounded && !ground_ahead(w, a, dir) {
+            brake(w, a);
+            return;
+        }
+        walk(w, a, dir);
+        if w.bodies[a].grounded && wall_ahead(w, a, dir) {
+            w.bodies[a].vy = -jump_velocity(w, a);
+            w.emit_at(Ev::Jump(a as u16), a);
+        }
+    } else {
+        brake(w, a);
+    }
+}
+
+pub fn charge_target(w: &World) -> Option<usize> {
+    let a = &w.bodies[ANDEAD];
+    let (ax, ay) = (a.cx(), a.bottom() - px(10));
+    let mut best: Option<(i32, usize)> = None;
+    for j in FIRST_ENTITY..w.bodies.len() {
+        let e = &w.bodies[j];
+        if !e.is_awake_enemy() || e.carried_by.is_some() {
+            continue;
+        }
+        let dx = (e.cx() - ax).abs();
+        if dx > CHARGE_RANGE || (e.bottom() - a.bottom()).abs() > px(8) {
+            continue;
+        }
+        if !w.los(ax, ay, e.cx(), e.bottom() - px(8)) {
+            continue;
+        }
+        if best.is_none_or(|(d, _)| dx < d) {
+            best = Some((dx, j));
+        }
+    }
+    best.map(|(_, j)| j)
+}
+
+fn otto_flee(w: &mut World) {
+    let o = &w.bodies[OTTO];
+    if w.heroes[OTTO].downed || o.frozen || o.carried_by.is_some() || o.flight.is_some() {
+        w.heroes[OTTO].fleeing = false;
+        return;
+    }
+    let mut near: Option<(i32, usize)> = None;
+    for j in FIRST_ENTITY..w.bodies.len() {
+        let e = &w.bodies[j];
+        if !matches!(e.kind, Kind::Rat(_)) || !e.is_awake_enemy() || e.carried_by.is_some() {
+            continue;
+        }
+        let dx = (e.cx() - o.cx()).abs();
+        if (e.cy() - o.cy()).abs() > px(32) {
+            continue;
+        }
+        if near.is_none_or(|(d, _)| dx < d) {
+            near = Some((dx, j));
+        }
+    }
+    let fleeing = w.heroes[OTTO].fleeing;
+    match near {
+        Some((d, j)) if d <= FLEE_TRIGGER || (fleeing && d <= FLEE_SAFE) => {
+            if !fleeing {
+                w.heroes[OTTO].fleeing = true;
+                w.heroes[OTTO].aim = None;
+                if w.bodies[CLIPPY].alive {
+                    dismiss_familiar(w, CLIPPY);
+                }
+                w.emit_at(Ev::Flee, OTTO);
+                w.say(OTTO, "NOPE NOPE NOPE", 60);
+            }
+            let dir = (w.bodies[OTTO].cx() - w.bodies[j].cx()).signum();
+            let dir = if dir == 0 { -w.bodies[j].facing } else { dir };
+            if !w.bodies[OTTO].grounded {
+                return;
+            }
+            if !ground_ahead(w, OTTO, dir) || wall_ahead(w, OTTO, dir) {
+                w.bodies[OTTO].vx = 0;
+                w.bodies[OTTO].facing = -dir;
+                return;
+            }
+            w.bodies[OTTO].vx = dir * pxf(24);
+            w.bodies[OTTO].facing = dir;
+        }
+        _ => {
+            if fleeing {
+                w.heroes[OTTO].fleeing = false;
+                w.bodies[OTTO].vx = 0;
+            }
+        }
+    }
+}
+
+/// After movement: flights, apex releases, primed freezes, pits, charge impacts, tethers.
+pub fn post_physics(w: &mut World) {
+    // Auto-release at the apex of Uruk's jump.
+    if w.heroes[URUK].auto_release {
+        let b = &w.bodies[URUK];
+        if b.carrying.is_none() {
+            w.heroes[URUK].auto_release = false;
+        } else if b.vy >= 0 || b.grounded {
+            throw(w, URUK);
+        }
+    }
+    for i in 0..w.bodies.len() {
+        let b = &w.bodies[i];
+        if !b.alive {
+            continue;
+        }
+        if b.primed && b.flight.is_some() && b.vy >= 0 {
+            freeze_body(w, i);
+            continue;
+        }
+        if let Some(mut f) = w.bodies[i].flight {
+            f.t += 1;
+            let b = &mut w.bodies[i];
+            if b.grounded {
+                if f.ball && b.vx.abs() > 32 {
+                    b.vx = approach(b.vx, 0, BALL_ROLL_DECEL);
+                    b.flight = Some(f);
+                } else {
+                    b.flight = None;
+                    if !f.ball {
+                        b.vx = 0;
+                    }
+                }
+            } else {
+                b.flight = Some(f);
+            }
+        }
+        // Pits.
+        if w.bodies[i].y > tiles(w.grid.h) + px(24) && w.bodies[i].carried_by.is_none() {
+            pit(w, i);
+        }
+    }
+    // Safe ground for pit respawns.
+    for i in 0..4 {
+        let b = &w.bodies[i];
+        if b.grounded
+            && b.flight.is_none()
+            && matches!(b.support, Support::Tile(..))
+            && !w.heroes[i].downed
+            && ground_ahead(w, i, 1)
+            && ground_ahead(w, i, -1)
+        {
+            let b = &mut w.bodies[i];
+            b.safe = (b.x, b.y);
+        }
+    }
+    // Uruk climbing ends when he leaves the holds.
+    if w.heroes[URUK].climbing && !overlaps_holds(w, URUK) {
+        w.heroes[URUK].climbing = false;
+        w.bodies[URUK].fly = false;
+        if w.bodies[URUK].vy < 0 {
+            w.bodies[URUK].vy = -px(3);
+        }
+    }
+    // Andead's charge ends at the first thing he hits.
+    if w.heroes[ANDEAD].charge == Charge::Charging {
+        let a = &w.bodies[ANDEAD];
+        let f = a.facing;
+        let hit = (FIRST_ENTITY..w.bodies.len()).find(|&j| {
+            let e = &w.bodies[j];
+            e.alive && e.is_enemy() && e.carried_by.is_none() && e.overlaps(a)
+        });
+        if let Some(j) = hit {
+            w.hurt(j, 2, Some((f * px(4), -px(3))));
+            if w.bodies[j].alive && !w.bodies[j].is_armored() {
+                w.bodies[j].flight = Some(Flight { thrower: None, t: 0, ball: false, pushed: true });
+                w.bodies[j].stun = 60;
+            }
+            w.heroes[ANDEAD].charge = Charge::Idle;
+            w.bodies[ANDEAD].vx = 0;
+            w.bodies[ANDEAD].stun = 30;
+            w.emit_at(Ev::ChargeHit, ANDEAD);
+            w.say(ANDEAD, "HRAAAGH!", 40);
+        } else if w.bodies[ANDEAD].wall != 0 {
+            w.heroes[ANDEAD].charge = Charge::Idle;
+            w.bodies[ANDEAD].stun = 60;
+            w.bodies[ANDEAD].vx = 0;
+            w.emit_at(Ev::ChargeBonk, ANDEAD);
+            w.say(ANDEAD, "@#%!", 50);
+        }
+    }
+    // Clippy's tether.
+    if w.bodies[CLIPPY].alive {
+        let (ox, oy) = (w.bodies[OTTO].cx(), w.bodies[OTTO].cy());
+        let c = &w.bodies[CLIPPY];
+        let (dx, dy) = ((c.cx() - ox) as i64, (c.cy() - oy) as i64);
+        let d = isqrt(dx * dx + dy * dy);
+        if d > CLIPPY_TETHER as i64 {
+            let nx = ox as i64 + dx * CLIPPY_TETHER as i64 / d;
+            let ny = oy as i64 + dy * CLIPPY_TETHER as i64 / d;
+            let c = &mut w.bodies[CLIPPY];
+            let (hw, hh) = (c.w * SUB / 2, c.h * SUB / 2);
+            let (x, y) = (nx as i32 - hw, ny as i32 - hh);
+            let r = (x, y, x + hw * 2, y + hh * 2);
+            if !w.rect_blocked(r, true) {
+                let c = &mut w.bodies[CLIPPY];
+                c.x = x;
+                c.y = y;
+            }
+            let c = &mut w.bodies[CLIPPY];
+            c.vx = 0;
+            c.vy = 0;
+        }
+    }
+    // Familiars vanish if their owner can't channel.
+    if w.bodies[JIMOTHY].alive
+        && (w.heroes[FELYNA].downed
+            || w.bodies[FELYNA].carried_by.is_some()
+            || w.bodies[FELYNA].frozen
+            || w.heroes[FELYNA].form != Form::Elf)
+    {
+        dismiss_familiar(w, JIMOTHY);
+    }
+    if w.bodies[CLIPPY].alive && (w.heroes[OTTO].downed || w.bodies[OTTO].frozen) {
+        dismiss_familiar(w, CLIPPY);
+    }
+    // Panther pounce hits.
+    if w.heroes[FELYNA].form == Form::Panther && w.heroes[FELYNA].action > 0 {
+        let f = w.bodies[FELYNA].facing;
+        let hit = (FIRST_ENTITY..w.bodies.len()).find(|&j| {
+            let e = &w.bodies[j];
+            e.alive && (e.is_enemy() || matches!(e.kind, Kind::Dummy)) && e.overlaps(&w.bodies[FELYNA])
+        });
+        if let Some(j) = hit {
+            w.hurt(j, 1, Some((f * px(3), -px(2))));
+            w.heroes[FELYNA].action = 0;
+            w.bodies[FELYNA].vx = -f * px(1);
+        }
+        if w.bodies[FELYNA].grounded && w.heroes[FELYNA].action < 18 {
+            w.heroes[FELYNA].action = 0;
+        }
+    }
+}
+
+pub fn pit(w: &mut World, i: usize) {
+    let (x, y) = (to_px(w.bodies[i].cx()), tiles(w.grid.h) / SUB - 8);
+    w.emit(Ev::Pit(i as u16), x, y);
+    w.drop_carried(i);
+    if i < 4 {
+        let b = &mut w.bodies[i];
+        b.x = b.safe.0;
+        b.y = b.safe.1;
+        b.vx = 0;
+        b.vy = 0;
+        b.flight = None;
+        b.primed = false;
+        if i == ANDEAD {
+            w.heroes[ANDEAD].charge = Charge::Idle;
+        }
+        if w.bodies[i].bubble {
+            w.pop_bubble(i);
+        } else if !w.heroes[i].downed {
+            w.bodies[i].hp -= 1;
+            w.heroes[i].invuln = 60;
+            w.emit_at(Ev::Hurt(i as u16), i);
+            if w.bodies[i].hp <= 0 {
+                w.bodies[i].hp = 0;
+                down(w, i);
+            }
+        }
+        return;
+    }
+    match w.bodies[i].kind {
+        Kind::Jimothy | Kind::Clippy => dismiss_familiar(w, i),
+        Kind::Rat(_) | Kind::Archer(_) => {
+            w.bodies[i].alive = false;
+            w.emit(Ev::Defeat(i as u16), x, y);
+        }
+        _ => {
+            let b = &mut w.bodies[i];
+            b.x = b.spawn.0;
+            b.y = b.spawn.1;
+            b.vx = 0;
+            b.vy = 0;
+            b.flight = None;
+            b.primed = false;
+            if w.heroes[OTTO].frozen == Some(Target::Body(i as u16)) {
+                w.heroes[OTTO].frozen = None;
+            }
+        }
+    }
+}
