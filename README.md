@@ -19,8 +19,8 @@ You need **Rust stable 1.97 or newer** from [rustup](https://rustup.rs). The gam
 - **Windows:** install the "Desktop development with C++" workload from the
   [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/),
   then run [`rustup-init.exe`](https://rustup.rs).
-- **Linux / Steam Deck:** install rustup, then the audio and gamepad headers. On Debian or
-  Ubuntu that's `sudo apt install pkg-config libasound2-dev libudev-dev`.
+- **Linux / Steam Deck:** install rustup, then the audio, gamepad and windowing headers. On Debian or
+  Ubuntu that's `sudo apt install pkg-config libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev`.
 
 ## Run
 
