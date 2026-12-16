@@ -1,6 +1,7 @@
 //! Devices, players and hero claims. Pure logic, no Bevy types.
 
 use whey_sim::{Buttons, TickInput};
+use whey_view::glyph::DeviceKind;
 use whey_view::ui::Slot;
 
 pub const MAX_PLAYERS: usize = 4;
@@ -19,9 +20,18 @@ pub enum Device {
 impl Device {
     pub fn label(self) -> String {
         match self {
-            Device::KeysA => "KEYS A".into(),
-            Device::KeysB => "KEYS B".into(),
-            Device::Pad(n) => format!("PAD {}", n + 1),
+            Device::KeysA => "KEYBOARD A".into(),
+            Device::KeysB => "KEYBOARD B".into(),
+            Device::Pad(n) => format!("GAMEPAD {}", n + 1),
+        }
+    }
+
+    /// Which button glyphs to show for this device.
+    pub fn kind(self) -> DeviceKind {
+        match self {
+            Device::KeysA => DeviceKind::KeysA,
+            Device::KeysB => DeviceKind::KeysB,
+            Device::Pad(_) => DeviceKind::Pad,
         }
     }
 }
@@ -102,6 +112,15 @@ impl Players {
         Some(self.list.len() - 1)
     }
 
+    /// Remove player `p`; later players move up one slot. Returns false if `p` doesn't exist.
+    pub fn leave(&mut self, p: usize) -> bool {
+        if p >= self.list.len() {
+            return false;
+        }
+        self.list.remove(p);
+        true
+    }
+
     /// Drop players whose pad went away. Keyboards never leave.
     pub fn retain_devices(&mut self, present: &[Device]) {
         self.list.retain(|p| !matches!(p.device, Device::Pad(_)) || present.contains(&p.device));
@@ -149,6 +168,15 @@ impl Players {
         out
     }
 
+    /// The device kind driving each hero, for `Hud::devices`.
+    pub fn kinds(&self) -> [Option<DeviceKind>; 4] {
+        let mut out = [None; 4];
+        for p in &self.list {
+            out[p.hero] = Some(p.device.kind());
+        }
+        out
+    }
+
     /// `Hud::players`: which player drives each hero.
     pub fn hud(&self) -> [Option<u8>; 4] {
         let mut out = [None; 4];
@@ -159,7 +187,7 @@ impl Players {
     }
 
     pub fn slots(&self) -> Vec<Slot> {
-        self.list.iter().map(|p| Slot { device: p.device.label(), hero: Some(p.hero) }).collect()
+        self.list.iter().map(|p| Slot { device: p.device.label(), kind: p.device.kind(), hero: Some(p.hero) }).collect()
     }
 }
 
@@ -302,8 +330,23 @@ mod tests {
         let mut ps = Players::default();
         ps.join(Device::Pad(1), &idle());
         let s = ps.slots();
-        assert_eq!(s[0].device, "PAD 2");
+        assert_eq!(s[0].device, "GAMEPAD 2");
+        assert_eq!(s[0].kind, DeviceKind::Pad);
         assert_eq!(s[0].hero, Some(0));
+    }
+
+    #[test]
+    fn leave_frees_the_hero_and_shifts_later_players() {
+        let mut ps = Players::default();
+        ps.join(Device::KeysA, &idle());
+        ps.join(Device::KeysB, &idle());
+        ps.join(Device::Pad(0), &idle());
+        assert!(ps.leave(1));
+        assert!(!ps.leave(5));
+        assert_eq!(ps.hud(), [Some(0), None, Some(1), None]);
+        assert_eq!(ps.kinds(), [Some(DeviceKind::KeysA), None, Some(DeviceKind::Pad), None]);
+        assert_eq!(ps.join(Device::KeysB, &idle()), Some(2));
+        assert_eq!(ps.list[2].hero, 1, "rejoining takes the freed hero");
     }
 
     #[test]

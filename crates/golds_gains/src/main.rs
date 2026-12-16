@@ -7,6 +7,7 @@ mod controls;
 mod game;
 mod hotreload;
 mod players;
+mod settings;
 mod sfx;
 
 use std::collections::HashMap;
@@ -68,6 +69,7 @@ fn main() -> AppExit {
             return AppExit::error();
         }
     };
+    game.use_settings(settings::default_path());
     if opts.room.is_some() {
         game.start_playing(Device::KeysA);
     }
@@ -164,6 +166,9 @@ fn run_frame(
     let pads: Vec<(Entity, &Gamepad)> = pads.iter().collect();
     let inp = controls::frame_input(&keys, &pads, &mut slots);
     shell.game.frame(&inp, steps as u32);
+    if shell.game.quit {
+        exit.write(AppExit::Success);
+    }
 }
 
 fn present(

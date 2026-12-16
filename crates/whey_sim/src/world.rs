@@ -472,7 +472,10 @@ impl World {
                     b.place_on_tile(tx, ty);
                     w.bodies.push(b);
                 }
-                EntityDef::Snack { .. } | EntityDef::Shake { .. } | EntityDef::Coffee { .. } | EntityDef::Food { .. } => {
+                EntityDef::Snack { .. }
+                | EntityDef::Shake { .. }
+                | EntityDef::Coffee { .. }
+                | EntityDef::Food { .. } => {
                     let k = match e {
                         EntityDef::Snack { .. } => ItemKind::Snack,
                         EntityDef::Shake { .. } => ItemKind::Shake,

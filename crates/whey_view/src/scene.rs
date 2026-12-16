@@ -10,6 +10,7 @@ use whey_sim::world::{AimKind, Charge, StaticKind, Target};
 use whey_sim::{World, preview};
 
 use crate::fx::Fx;
+use crate::glyph::{self, DeviceKind};
 use crate::{Hud, OY, PLAYER_COLORS, draw_sprite, lb_text};
 
 fn hash(x: i32, y: i32) -> u32 {
@@ -577,7 +578,7 @@ pub fn speech(c: &mut Canvas, art: &Art, w: &World) {
 }
 
 /// Sign text when a hero stands at a sign.
-pub fn signs(c: &mut Canvas, art: &Art, w: &World) {
+pub fn signs(c: &mut Canvas, art: &Art, w: &World, hud: &Hud) {
     // One bubble at a time: the sign nearest a claimed hero (any hero if nobody plays).
     let readers: Vec<usize> = if (0..4).any(|h| w.heroes[h].claimed) {
         (0..4).filter(|&h| w.heroes[h].claimed).collect()
@@ -598,20 +599,24 @@ pub fn signs(c: &mut Canvas, art: &Art, w: &World) {
             readers
                 .iter()
                 .filter(|&&h| w.bodies[h].overlaps_rect(r))
-                .map(|&h| (w.bodies[h].cx() - mid).abs())
+                .map(|&h| ((w.bodies[h].cx() - mid).abs(), h))
                 .min()
-                .map(|d| (d, s))
+                .map(|(d, h)| (d, h, s))
         })
-        .min_by_key(|(d, _)| *d);
-    if let Some((_, s)) = near {
-        let lines = whey_art::canvas::wrap(&s.text, 220);
-        let tw = lines.iter().map(|l| whey_art::canvas::text_width(l)).max().unwrap_or(0);
-        let h = lines.len() as i32 * 9 + 6;
+        .min_by_key(|(d, _, _)| *d);
+    if let Some((_, h, s)) = near {
+        // Button tokens use the reading hero's device (or P1's when nobody has that hero).
+        let d = hud.devices[h].or(hud.device).unwrap_or(DeviceKind::KeysA);
+        let lines = glyph::rich_wrap(&s.text, 230, d);
+        let lh = if glyph::has_tokens(&s.text) { 12 } else { 9 };
+        let tw = lines.iter().map(|l| glyph::rich_width(l, d)).max().unwrap_or(0);
+        let h = lines.len() as i32 * lh + 6 + (lh - 9);
         let x = (s.tx * TILE + 8 - tw / 2 - 4).clamp(2, 636 - tw - 8);
         let y = (s.ty * TILE + OY - h - 20).max(26);
         c.panel(x, y, tw + 8, h, art.color("brown"), art.color("ink"));
         for (k, l) in lines.iter().enumerate() {
-            c.text_shadow(x + 4, y + 3 + k as i32 * 9, l, art.color("cream"), art.color("brown_dark"));
+            let ly = y + 3 + (lh - 9) + k as i32 * lh;
+            glyph::rich_text(c, art, (x + 4, ly), l, d, art.color("cream"), Some(art.color("brown_dark")));
         }
     }
 }

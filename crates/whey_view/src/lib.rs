@@ -5,6 +5,8 @@
 //! visual checks can run headlessly (see `examples/snapshot.rs`).
 
 pub mod fx;
+pub mod glyph;
+pub mod help;
 pub mod scene;
 pub mod ui;
 
@@ -39,6 +41,10 @@ pub struct Hud {
     pub since_start: u32,
     /// Transient message (e.g. "room reloaded").
     pub toast: Option<String>,
+    /// The device kind of whoever controls each hero, for button glyphs.
+    pub devices: [Option<glyph::DeviceKind>; 4],
+    /// P1's device kind (for the corner hints); `None` when nobody has joined.
+    pub device: Option<glyph::DeviceKind>,
 }
 
 pub struct View {
@@ -84,11 +90,12 @@ impl View {
         scene::projectiles(c, art, w);
         self.fx.draw(c, art);
         scene::overlays(c, art, w, hud, formulas);
-        scene::signs(c, art, w);
+        scene::signs(c, art, w, hud);
         scene::speech(c, art, w);
         scene::offscreen(c, art, w, hud);
         ui::hero_cards(c, art, w, hud);
         ui::top_strip(c, art, def, w, hud);
+        ui::play_hints(c, art, hud);
         if hud.since_start < 200 {
             ui::banner(c, art, def, hud);
         }

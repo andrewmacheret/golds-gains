@@ -7,8 +7,9 @@ use whey_sim::heroes::{ANDEAD, FELYNA, OTTO, URUK};
 use whey_sim::room::RoomDef;
 use whey_sim::world::Charge;
 
+use crate::glyph::{self, Act, DeviceKind};
 use crate::scene::{draw_sprite_centred, hero_base};
-use crate::{H, Hud, PLAYER_COLORS, W, draw_sprite};
+use crate::{H, Hud, PLAYER_COLORS, W, draw_sprite, help};
 
 pub const HERO_NAMES: [&str; 4] = ["URUK", "ANDEAD", "FELYNA", "OTTO"];
 
@@ -62,11 +63,13 @@ fn pips(c: &mut Canvas, art: &Art, (x, y): (i32, i32), (have, max): (i32, i32), 
     cx
 }
 
-/// The four hero cards across the top of the screen.
+/// Each hero's resource pip icon.
+pub const PIP_ICONS: [&str; 4] = ["hud.charge", "hud.rage", "hud.gas", "hud.battery"];
+
+/// The four hero cards across the top of the screen: name, who plays them and a status
+/// word on top; hearts and resource pips below.
 pub fn hero_cards(c: &mut Canvas, art: &Art, w: &World, hud: &Hud) {
     let ink = art.color("ink");
-    let cream = art.color("cream");
-    let grey = art.color("grey");
     for h in 0..4 {
         let (x, y, cw, ch) = (4 + h as i32 * 159, 2, 154, 22);
         let claimed = hud.players[h];
@@ -76,80 +79,61 @@ pub fn hero_cards(c: &mut Canvas, art: &Art, w: &World, hud: &Hud) {
         let portrait = format!("portrait.{}", hero_base(h));
         let o = if claimed.is_some() { Blit::default() } else { Blit { alpha: 150, ..Default::default() } };
         draw_sprite_centred(c, art, &portrait, 0, x + 11, y + 11, &o);
-        let name_col = if claimed.is_some() { cream } else { grey };
+        let name_col = if claimed.is_some() { art.color("cream") } else { art.color("grey") };
         let nx = x + 22;
-        let mut tx = nx + c.text(nx, y + 3, HERO_NAMES[h], name_col) + 4;
-        match claimed {
-            Some(p) => {
-                c.text(tx, y + 3, &format!("P{}", p + 1), PLAYER_COLORS[p as usize % 4]);
-            }
-            None => {
-                c.text(tx, y + 3, "--", art.color("ink_soft"));
-            }
+        let name_end = nx + c.text(nx, y + 3, HERO_NAMES[h], name_col);
+        if let Some(p) = claimed {
+            let tag = format!("P{}", p + 1);
+            let tw = whey_art::canvas::text_width(&tag);
+            let col = PLAYER_COLORS[p as usize % 4];
+            c.panel(x + cw - tw - 8, y + 2, tw + 6, 10, col, ink);
+            c.text(x + cw - tw - 5, y + 3, &tag, ink);
         }
-        tx += 16;
         let b = &w.bodies[h];
         let hs = &w.heroes[h];
         let heart_end = pips(c, art, (nx, y + 13), (b.hp.max(0), b.max_hp), ("hud.heart", "hud.heart.empty"));
-        let mut status = String::new();
-        let mut status_col = art.color("gold");
-        match h {
-            URUK => {
-                pips(c, art, (heart_end + 3, y + 13), (hs.pips as i32, 3), ("hud.charge", "hud.charge.empty"));
-                if hs.crashed {
-                    status = "CRASH".into();
-                    status_col = art.color("red");
-                } else if hs.haste > 0 {
-                    status = format!("PRE x{}", hs.haste);
-                }
-            }
-            ANDEAD => {
-                status = if hs.charge != Charge::Idle {
-                    status_col = art.color("red");
-                    "CHARGE!".into()
-                } else if hs.braced {
-                    "BRACED".into()
-                } else if claimed.is_none() && !hs.anchored {
-                    "FOLLOW".into()
-                } else if claimed.is_none() {
-                    "STAY".into()
-                } else {
-                    String::new()
-                };
-            }
-            FELYNA => {
-                pips(c, art, (heart_end + 3, y + 13), (hs.pips as i32, 3), ("hud.gas", "hud.gas.empty"));
-                status = match hs.form {
-                    Form::Elf if hs.familiar => "JIMOTHY".into(),
-                    Form::Elf => String::new(),
-                    f => f.name().to_uppercase(),
-                };
-                status_col = art.color("gas");
-            }
-            OTTO => {
-                if hs.fleeing {
-                    status = "NOPE!".into();
-                    status_col = art.color("red");
-                } else if hs.frozen.is_some() {
-                    status = "FROZEN".into();
-                    status_col = art.color("blue");
-                } else if hud.players[OTTO].is_some() {
-                    status = "FORMULAS".into();
-                    status_col = art.color("teal");
-                }
-            }
-            _ => {}
-        }
-        if hs.downed {
-            status = "DOWN".into();
-            status_col = art.color("red");
-        }
+        let icon = PIP_ICONS[h];
+        pips(c, art, (heart_end + 4, y + 13), (hs.pips as i32, 3), (icon, &format!("{icon}.empty")));
+        let (status, col) = hero_status(art, w, h, claimed.is_some());
         if !status.is_empty() {
-            let sw = whey_art::canvas::text_width(&status);
-            c.text(x + cw - sw - 4, y + 13, &status, status_col);
+            c.text(name_end + 5, y + 3, &status, col);
         }
-        let _ = tx;
     }
+}
+
+fn hero_status(art: &Art, w: &World, h: usize, claimed: bool) -> (String, Rgba) {
+    let hs = &w.heroes[h];
+    if hs.downed {
+        return ("DOWN".into(), art.color("red"));
+    }
+    match h {
+        URUK if hs.crashed => ("CRASH".into(), art.color("red")),
+        URUK if hs.haste > 0 => (format!("PRE x{}", hs.haste), art.color("gold")),
+        ANDEAD if hs.charge != Charge::Idle => ("CHARGE!".into(), art.color("red")),
+        ANDEAD if hs.braced => ("BRACED".into(), art.color("gold")),
+        ANDEAD if !claimed && !hs.anchored => ("FOLLOW".into(), art.color("grey_light")),
+        FELYNA if hs.familiar => ("JIMOTHY".into(), art.color("gas")),
+        FELYNA if hs.form != Form::Elf => (hs.form.name().to_uppercase(), art.color("gas")),
+        OTTO if hs.fleeing => ("NOPE!".into(), art.color("red")),
+        OTTO if hs.frozen.is_some() => ("FROZEN".into(), art.color("blue")),
+        _ => (String::new(), art.color("cream")),
+    }
+}
+
+/// Small button reminders in the bottom-left corner while playing.
+pub fn play_hints(c: &mut Canvas, art: &Art, hud: &Hud) {
+    let Some(d) = hud.device else { return };
+    if !hud.status.is_empty() {
+        return;
+    }
+    let mut items = vec![(Act::Pause, "MENU / HELP")];
+    let playing = hud.players.iter().filter(|p| p.is_some()).count();
+    if playing > 0 && playing < 4 {
+        items.push((Act::Swap, "SWAP HERO"));
+    }
+    let wpx = glyph::hint_row_width(&items, d);
+    c.fill_rect_a(2, 344, wpx + 8, 15, art.color("ink"), 170);
+    glyph::hint_row(c, art, (6, 348), &items, d, art.color("cream"));
 }
 
 pub fn top_strip(c: &mut Canvas, art: &Art, def: &RoomDef, w: &World, hud: &Hud) {
@@ -162,14 +146,10 @@ pub fn top_strip(c: &mut Canvas, art: &Art, def: &RoomDef, w: &World, hud: &Hud)
         let tw = whey_art::canvas::text_width(s);
         c.text(320 - tw / 2, 29, s, art.color("cream"));
     }
-    let mut status = hud.status.clone();
-    if status.is_empty() && hud.players.iter().all(|p| p.is_none()) {
-        status = "PRESS ANY BUTTON TO JOIN".into();
-    }
-    if !status.is_empty() {
-        let tw = whey_art::canvas::text_width(&status);
+    if !hud.status.is_empty() {
+        let tw = whey_art::canvas::text_width(&hud.status);
         c.fill_rect_a(320 - tw / 2 - 3, 342, tw + 6, 11, ink, 200);
-        c.text(320 - tw / 2, 344, &status, art.color("gold"));
+        c.text(320 - tw / 2, 344, &hud.status, art.color("gold"));
     }
     if let Some(t) = &hud.toast {
         let tw = whey_art::canvas::text_width(t);
@@ -206,15 +186,23 @@ pub fn banner(c: &mut Canvas, art: &Art, def: &RoomDef, hud: &Hud) {
     centred(c, y + 40, &def.subtitle, art.color("cream"), ink);
 }
 
-/// Who's on which device, for the title and pause screens.
+/// Who's on which device, for the lobby and the players menu.
 #[derive(Clone, Debug)]
 pub struct Slot {
     pub device: String,
+    pub kind: DeviceKind,
     pub hero: Option<usize>,
 }
 
-pub fn title(c: &mut Canvas, art: &Art, frame: u32, slots: &[Slot]) {
-    let ink = art.color("ink");
+/// The title screen's join lobby.
+pub struct Lobby<'a> {
+    pub slots: &'a [Slot],
+    pub room_no: usize,
+    pub room_count: usize,
+    pub room_name: &'a str,
+}
+
+fn title_backdrop(c: &mut Canvas, art: &Art, frame: u32) {
     c.clear(art.color("bg_deep"));
     for ty in 0..23 {
         for tx in 0..40 {
@@ -227,103 +215,193 @@ pub fn title(c: &mut Canvas, art: &Art, frame: u32, slots: &[Slot]) {
         draw_sprite(c, art, "tile.fill", 0, tx * 16, 328, &Blit::default());
         draw_sprite(c, art, "tile.fill", 0, tx * 16, 344, &Blit::default());
     }
-    draw_sprite(c, art, "bg.banner", frame, 60, 40, &Blit::default());
-    draw_sprite(c, art, "bg.banner", frame, 548, 40, &Blit::default());
+    draw_sprite(c, art, "bg.banner", frame, 40, 30, &Blit::default());
+    draw_sprite(c, art, "bg.banner", frame, 568, 30, &Blit::default());
     draw_sprite(c, art, "bg.rack", 0, 40, 272, &Blit::default());
     draw_sprite(c, art, "bg.rack", 0, 552, 272, &Blit::default());
+}
+
+/// A centred line of rich text with an ink outline.
+fn rich_centred(c: &mut Canvas, art: &Art, y: i32, s: &str, d: DeviceKind, col: Rgba) {
+    let tw = glyph::rich_width(s, d);
+    glyph::rich_outline(c, art, (W as i32 / 2 - tw / 2, y), s, d, col);
+}
+
+fn hint_centred(c: &mut Canvas, art: &Art, y: i32, items: &[(Act, &str)], d: DeviceKind, col: Rgba) {
+    let tw = glyph::hint_row_width(items, d);
+    glyph::hint_row(c, art, (W as i32 / 2 - tw / 2, y), items, d, col);
+}
+
+/// One row per player: tag, device, hero picker and the leave button.
+fn player_rows(c: &mut Canvas, art: &Art, slots: &[Slot], y0: i32, leave: &str) -> i32 {
+    let ink = art.color("ink");
+    let mut y = y0;
+    for (p, s) in slots.iter().enumerate() {
+        let col = PLAYER_COLORS[p % 4];
+        c.panel(150, y - 2, 20, 11, col, ink);
+        c.text(154, y, &format!("P{}", p + 1), ink);
+        c.text_outline(178, y, &s.device, art.color("grey_light"), ink);
+        let hero = s.hero.map(|h| HERO_NAMES[h]).unwrap_or("-");
+        let mut x = 268;
+        x += glyph::keycap(c, art, x, y, s.kind, Act::LeftRight) + 5;
+        c.text_outline(x, y, hero, art.color("cream"), ink);
+        if !leave.is_empty() {
+            glyph::hint_row(c, art, (392, y), &[(Act::Attack, leave)], s.kind, art.color("grey_light"));
+        }
+        y += 15;
+    }
+    y
+}
+
+pub fn title(c: &mut Canvas, art: &Art, frame: u32, lobby: &Lobby) {
+    let ink = art.color("ink");
+    let (gold, cream, grey) = (art.color("gold"), art.color("cream"), art.color("grey_light"));
+    title_backdrop(c, art, frame);
     let bob = ((frame / 20) % 2) as i32;
-    big_text(c, 320 - big_width("GOLDS GAINS", 6) / 2, 44 + bob, "GOLDS GAINS", 6, art.color("gold"), ink);
-    big_text(c, 320 - big_width("WHEY OUT", 4) / 2, 104, "WHEY OUT", 4, art.color("cream"), ink);
-    centred(c, 140, "A CO-OP PUZZLE PLATFORMER FOR 1-4 GYM GOERS", art.color("grey_light"), ink);
+    big_text(c, 320 - big_width("GOLDS GAINS", 5) / 2, 14 + bob, "GOLDS GAINS", 5, gold, ink);
+    big_text(c, 320 - big_width("WHEY OUT", 3) / 2, 56, "WHEY OUT", 3, cream, ink);
+    centred(c, 82, "A CO-OP PUZZLE PLATFORMER FOR 1-4 GYM GOERS", grey, ink);
+
+    let (px, py, pw, ph) = (130, 98, 380, 146);
+    c.fill_rect_a(px, py, pw, ph, ink, 200);
+    c.rect(px, py, pw, ph, art.color("gold_dark"));
+    let blink = (frame / 30).is_multiple_of(2);
+    let slots = lobby.slots;
+    if slots.is_empty() {
+        centred(c, 106, "WHO'S PLAYING?", gold, ink);
+        if blink {
+            centred(c, 126, "PRESS JUMP TO JOIN", cream, ink);
+        }
+        let mut x = 156;
+        for d in DeviceKind::ALL {
+            x += glyph::keycap(c, art, x, 146, d, Act::Jump) + 4;
+            x += c.text_outline(x, 146, d.name(), grey, ink) + 22;
+        }
+        centred(c, 172, "ONE PLAYER? JOIN ALONE AND CONTROL ALL FOUR", gold, ink);
+        centred(c, 184, "HEROES, SWAPPING BETWEEN THEM WHENEVER YOU LIKE.", gold, ink);
+        centred(c, 204, "FRIENDS JOIN ON THEIR OWN DEVICES (UP TO 4).", grey, ink);
+    } else {
+        let d = slots[0].kind;
+        centred(c, 104, if slots.len() == 1 { "1 PLAYER" } else { "PLAYERS" }, gold, ink);
+        let y = player_rows(c, art, slots, 120, "LEAVE");
+        let mut y = y.max(150) + 2;
+        if slots.len() == 1 {
+            rich_centred(c, art, y, "SOLO: YOU CONTROL ALL FOUR. {SWAP} SWITCHES HERO.", d, gold);
+            y += 14;
+        }
+        if slots.len() < 4 && blink {
+            centred(c, y, "MORE PLAYERS? PRESS JUMP ON ANOTHER DEVICE.", grey, ink);
+        }
+        let room =
+            format!("ROOM {} OF {}: {}", lobby.room_no + 1, lobby.room_count.max(1), lobby.room_name.to_uppercase());
+        let rw = whey_art::canvas::text_width(&room) + 8 + glyph::keycap_width(d, Act::UpDown);
+        let rx = 320 - rw / 2;
+        let kx = rx + whey_art::canvas::text_width(&room) + 8;
+        c.text_outline(rx, 208, &room, cream, ink);
+        glyph::keycap(c, art, kx, 208, d, Act::UpDown);
+        hint_centred(c, art, 226, &[(Act::Jump, "START"), (Act::Interact, "HELP AND CONTROLS")], d, gold);
+    }
+
     for (k, name) in ["uruk.idle", "andead.idle", "felyna.idle", "otto.idle"].iter().enumerate() {
         let x = 200 + k as i32 * 80;
         let joined = slots.iter().any(|s| s.hero == Some(k));
-        let o = if joined {
+        let solo = slots.len() == 1;
+        let o = if joined || solo {
             Blit::default()
         } else {
             Blit { tint: Some((art.color("bg_deep"), 90)), ..Default::default() }
         };
         draw_sprite(c, art, name, frame + k as u32 * 13, x, 295, &o);
         let tw = whey_art::canvas::text_width(HERO_NAMES[k]);
-        c.text_outline(x - tw / 2, 300, HERO_NAMES[k], art.color("cream"), ink);
+        c.text_outline(x - tw / 2, 300, HERO_NAMES[k], cream, ink);
         if let Some(p) = slots.iter().position(|s| s.hero == Some(k)) {
             let tag = format!("P{}", p + 1);
             let tw = whey_art::canvas::text_width(&tag);
-            c.text_outline(x - tw / 2, 250, &tag, PLAYER_COLORS[p % 4], ink);
+            c.panel(x - tw / 2 - 3, 252, tw + 6, 11, PLAYER_COLORS[p % 4], ink);
+            c.text(x - tw / 2, 254, &tag, ink);
         }
     }
-    let mut y = 166;
-    if slots.is_empty() {
-        if (frame / 30).is_multiple_of(2) {
-            centred(c, y, "PRESS ANY BUTTON OR KEY TO JOIN", art.color("gold"), ink);
-        }
-    } else {
-        for (p, s) in slots.iter().enumerate() {
-            let hero = s.hero.map(|h| HERO_NAMES[h]).unwrap_or("-");
-            let line = format!("P{}  {}  -  {}", p + 1, s.device, hero);
-            let tw = whey_art::canvas::text_width(&line);
-            c.text_outline(320 - tw / 2, y, &line, PLAYER_COLORS[p % 4], ink);
-            y += 11;
-        }
-        y += 4;
-        if (frame / 30).is_multiple_of(2) {
-            centred(c, y, "MORE PLAYERS: PRESS ANY BUTTON.  P1: JUMP TO START", art.color("gold"), ink);
-        }
-    }
-    centred(c, 346, "PROTOTYPE BUILD - ESC FOR CONTROLS IN GAME", art.color("grey_light"), ink);
+    centred(c, 346, "PROTOTYPE BUILD - F10 WATCHES THE ROOM'S SOLUTION", grey, ink);
 }
 
-pub const CONTROLS: &[&str] = &[
-    "KEYS A: WASD MOVE  SPACE JUMP  E GRAB/USE  Q ATTACK  1 2 3 ABILITY  TAB SWAP",
-    "KEYS B: ARROWS  K JUMP  L GRAB/USE  J ATTACK  U I O ABILITY  P SWAP",
-    "PAD: A JUMP  B GRAB/USE  X ATTACK  Y LT RT ABILITY  LB RB SWAP",
-    "HOLD BACKSPACE / SELECT: RESET ROOM    ESC / START: PAUSE",
-];
+/// The help pages over the title backdrop.
+pub fn title_help(c: &mut Canvas, art: &Art, frame: u32, page: usize, d: DeviceKind) {
+    title_backdrop(c, art, frame);
+    dim(c, art, 215);
+    help::draw(c, art, page, d, frame);
+}
 
-pub const HERO_HELP: [&str; 4] = [
-    "URUK: HIGH JUMP. GRAB = PICK UP / THROW (UP/DOWN SETS POWER, GRAB WHILE RISING = APEX THROW). ATTACK CHALK. 1 SWOLL AURA HEALS/REVIVES. 2 ANDEAD HERE/HEEL/STOP. UP ON HOLDS = CLIMB. SHAKES GIVE 3 BIG JUMPS, THEN THE CRASH.",
-    "ANDEAD: LIFTS ANYTHING (UP/DOWN = POWER). ATTACK SMASH: CRACKED WALLS, LEVERS, ENEMIES. 1 BRACE (BACK DAY): JUMP OFF HIS BACK FOR A SUPER JUMP. CHARGES ANY ENEMY HE SEES. FOLLOWS URUK WHEN NOBODY DRIVES.",
-    "FELYNA: JUMP IN THE AIR = BUTT THRUSTER. ATTACK THUNDER BELCH (PUSHES LIGHT STUFF). 1 FARTFLAME (BURNS WEBS). 2 SLEEP GAS. 3 SHIFT: PANTHER > ARMADILLO > ELF. GRAB = JIMOTHY. TOOTS (LOUD!) WHEN SHE TURNS BACK. SNACKS REFILL GAS.",
-    "OTTO: ONLY 2 HEARTS. ATTACK APPLY SLICER. HOLD 1 PROTECT SHEET / HOLD 2 FREEZE PANES, < > TO PICK, RELEASE TO CAST. 3 CLIPPY (GRAB = USE). WHILE PLAYED, SHOWS WEIGHTS. RUNS FROM RATS!",
-];
+/// The help pages over a paused room.
+pub fn help_overlay(c: &mut Canvas, art: &Art, frame: u32, page: usize, d: DeviceKind) {
+    dim(c, art, 225);
+    help::draw(c, art, page, d, frame);
+}
 
-pub fn pause(c: &mut Canvas, art: &Art, def: &RoomDef, hints_shown: usize) {
+pub struct PauseMenu<'a> {
+    pub items: &'a [String],
+    pub sel: usize,
+    /// Hints revealed so far.
+    pub hints: &'a [String],
+    pub device: DeviceKind,
+}
+
+pub fn pause(c: &mut Canvas, art: &Art, def: &RoomDef, m: &PauseMenu) {
     let ink = art.color("ink");
+    let (gold, cream) = (art.color("gold"), art.color("cream"));
     dim(c, art, 200);
-    big_text(c, 320 - big_width("PAUSED", 3) / 2, 34, "PAUSED", 3, art.color("gold"), ink);
-    centred(c, 62, &def.name.to_uppercase(), art.color("cream"), ink);
-    let mut y = 80;
-    for l in CONTROLS {
-        centred(c, y, l, art.color("grey_light"), ink);
-        y += 10;
+    big_text(c, 320 - big_width("PAUSED", 3) / 2, 22, "PAUSED", 3, gold, ink);
+    centred(c, 50, &def.name.to_uppercase(), cream, ink);
+    let (mx, mw, row) = (230, 180, 16);
+    let my = 66;
+    c.fill_rect_a(mx, my, mw, m.items.len() as i32 * row + 8, ink, 220);
+    c.rect(mx, my, mw, m.items.len() as i32 * row + 8, art.color("gold_dark"));
+    for (k, item) in m.items.iter().enumerate() {
+        let y = my + 4 + k as i32 * row;
+        let tw = whey_art::canvas::text_width(item);
+        if k == m.sel {
+            c.panel(mx + 6, y, mw - 12, row - 2, gold, ink);
+            c.text(320 - tw / 2, y + 3, item, ink);
+            c.text(mx + 12, y + 3, ">", ink);
+        } else {
+            c.text(320 - tw / 2, y + 3, item, cream);
+        }
     }
-    y += 6;
-    for (h, help) in HERO_HELP.iter().enumerate() {
-        for l in whey_art::canvas::wrap(help, 600) {
-            c.text_outline(20, y, &l, PLAYER_COLORS[h], ink);
+    let mut y = my + m.items.len() as i32 * row + 20;
+    for (k, hint) in m.hints.iter().enumerate() {
+        for l in whey_art::canvas::wrap(&format!("HINT {}: {hint}", k + 1), 560) {
+            centred(c, y, &l, art.color("teal"), ink);
             y += 10;
         }
-        y += 2;
+        y += 3;
     }
-    y += 6;
-    if def.hints.is_empty() {
-        centred(c, y, "NO HINTS FOR THIS ROOM", art.color("grey"), ink);
-    } else {
-        for (k, hint) in def.hints.iter().enumerate().take(hints_shown) {
-            for l in whey_art::canvas::wrap(&format!("HINT {}: {hint}", k + 1), 600) {
-                c.text_outline(20, y, &l, art.color("teal"), ink);
-                y += 10;
-            }
-        }
-        if hints_shown < def.hints.len() {
-            centred(c, y + 2, "PRESS GRAB/USE FOR A HINT", art.color("gold"), ink);
-        }
-    }
-    centred(c, 330, "JUMP: RESUME   ATTACK: RESTART ROOM   SWAP: SKIP ROOM", art.color("gold"), ink);
-    centred(c, 342, "F9 RECORD REPLAY  F10 WATCH SOLUTION  PGUP/PGDN CHANGE ROOM", art.color("grey"), ink);
+    hint_centred(c, art, 346, &[(Act::UpDown, "CHOOSE"), (Act::Jump, "OK"), (Act::Pause, "RESUME")], m.device, gold);
 }
 
-pub fn cleared(c: &mut Canvas, art: &Art, def: &RoomDef, ticks: u32, frame: u32) {
+/// Join or drop out mid-game.
+pub fn players_menu(c: &mut Canvas, art: &Art, slots: &[Slot], device: DeviceKind) {
+    let ink = art.color("ink");
+    let (gold, grey) = (art.color("gold"), art.color("grey_light"));
+    dim(c, art, 210);
+    big_text(c, 320 - big_width("PLAYERS", 3) / 2, 22, "PLAYERS", 3, gold, ink);
+    let (px, pw) = (130, 380);
+    c.fill_rect_a(px, 62, pw, 82, ink, 210);
+    c.rect(px, 62, pw, 82, art.color("gold_dark"));
+    let leave = if slots.len() > 1 { "DROP OUT" } else { "" };
+    player_rows(c, art, slots, 70, leave);
+    let mut y = 156;
+    if slots.len() < 4 {
+        centred(c, y, "NEW PLAYER? PRESS JUMP ON YOUR DEVICE TO JOIN.", gold, ink);
+        y += 14;
+    }
+    if slots.len() == 1 {
+        rich_centred(c, art, y, "PLAYING SOLO: {SWAP} SWITCHES BETWEEN ALL FOUR HEROES.", slots[0].kind, grey);
+    } else {
+        centred(c, y, "THE LAST PLAYER CAN'T DROP OUT.", grey, ink);
+    }
+    hint_centred(c, art, 346, &[(Act::LeftRight, "CHANGE HERO"), (Act::Pause, "BACK")], device, gold);
+}
+
+pub fn cleared(c: &mut Canvas, art: &Art, def: &RoomDef, ticks: u32, frame: u32, d: DeviceKind) {
     let ink = art.color("ink");
     dim(c, art, 140);
     let s = "ROOM CLEAR!";
@@ -332,11 +410,11 @@ pub fn cleared(c: &mut Canvas, art: &Art, def: &RoomDef, ticks: u32, frame: u32)
     let secs = ticks / 60;
     centred(c, 174, &format!("TIME {}:{:02}", secs / 60, secs % 60), art.color("grey_light"), ink);
     if (frame / 30).is_multiple_of(2) {
-        centred(c, 200, "PRESS JUMP TO CONTINUE", art.color("gold"), ink);
+        hint_centred(c, art, 200, &[(Act::Jump, "CONTINUE")], d, art.color("gold"));
     }
 }
 
-pub fn the_end(c: &mut Canvas, art: &Art, frame: u32) {
+pub fn the_end(c: &mut Canvas, art: &Art, frame: u32, d: DeviceKind) {
     let ink = art.color("ink");
     dim(c, art, 200);
     big_text(c, 320 - big_width("YOU GOT OUT!", 4) / 2, 100, "YOU GOT OUT!", 4, art.color("gold"), ink);
@@ -346,6 +424,6 @@ pub fn the_end(c: &mut Canvas, art: &Art, frame: u32) {
         draw_sprite(c, art, name, frame + k as u32 * 9, 230 + k as i32 * 60, 230, &Blit::default());
     }
     if (frame / 30).is_multiple_of(2) {
-        centred(c, 250, "PRESS ANY BUTTON TO PLAY AGAIN", art.color("gold"), ink);
+        hint_centred(c, art, 250, &[(Act::Jump, "BACK TO THE TITLE")], d, art.color("gold"));
     }
 }

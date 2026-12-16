@@ -18,8 +18,10 @@ KEYS:
   Keyboard A  WASD move, Space jump, E grab/use, Q attack, 1 2 3 abilities, Tab swap
   Keyboard B  arrows move, K jump, L grab/use, J attack, U I O abilities, P swap
   Gamepad     stick/D-pad, A jump, B grab/use, X attack, Y LT RT abilities, LB/RB swap,
-              Start pause, hold Select reset
-  Backspace (hold) reset room, Esc pause, F9 record replay, F10 watch solution,
+              Start menu, hold Select reset
+  On the title screen, press Jump on your device to join (Attack leaves), then Jump
+  again or Enter to start. One player can control all four heroes with Swap.
+  Esc menu and help, Backspace (hold) reset room, F9 record replay, F10 watch solution,
   PageUp/PageDown change room
 ";
 

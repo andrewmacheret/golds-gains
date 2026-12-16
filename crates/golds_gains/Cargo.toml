@@ -21,4 +21,6 @@ whey_sim.workspace = true
 whey_art.workspace = true
 whey_sfx.workspace = true
 whey_view.workspace = true
+serde.workspace = true
+ron.workspace = true
 bevy = { version = "=0.20.1", default-features = false, features = ["2d", "bevy_audio", "wav"] }

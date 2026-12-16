@@ -366,7 +366,8 @@ fn outlets_charge_otto_once() {
 
 #[test]
 fn andead_devours_a_defeated_rat_for_rage_and_health() {
-    let mut w = room_with(&FLAT.replace("A  ", "Ar "), "Exit(at: 'e'), Rat(at: 'r', asleep: true)", "start: (andead: 0)");
+    let mut w =
+        room_with(&FLAT.replace("A  ", "Ar "), "Exit(at: 'e'), Rat(at: 'r', asleep: true)", "start: (andead: 0)");
     idle(&mut w, 5);
     let rat = (FIRST_ENTITY..w.bodies.len()).find(|&j| w.bodies[j].is_enemy()).unwrap();
     w.bodies[ANDEAD].hp = 3;

@@ -8,10 +8,12 @@ use whey_sfx::Sfx;
 use whey_sim::heroes::ANDEAD;
 use whey_sim::world::Charge;
 use whey_sim::{Buttons, Recorder, RoomDef, TickInput, World};
-use whey_view::{Hud, View, ui};
+use whey_view::glyph::DeviceKind;
+use whey_view::{Hud, View, help, ui};
 
 use crate::hotreload::Watcher;
 use crate::players::{Device, DeviceState, Players};
+use crate::settings::Settings;
 use crate::sfx::sfx_for;
 
 /// All timers count 60 Hz ticks.
@@ -22,15 +24,74 @@ pub const RESET_HOLD_TICKS: u32 = 36;
 const TOAST_TICKS: u32 = 180;
 const ERROR_TOAST_TICKS: u32 = 480;
 const POLL_TICKS: u32 = 30;
-const HERO_NAMES: [&str; 4] = ["URUK", "ANDEAD", "FELYNA", "OTTO"];
+
+/// What the pause screen is showing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PauseView {
+    Menu,
+    Help,
+    Players,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PauseItem {
+    Resume,
+    Help,
+    Hint,
+    Restart,
+    Skip,
+    Players,
+    Title,
+    Quit,
+}
+
+pub const PAUSE_ITEMS: [PauseItem; 8] = [
+    PauseItem::Resume,
+    PauseItem::Help,
+    PauseItem::Hint,
+    PauseItem::Restart,
+    PauseItem::Skip,
+    PauseItem::Players,
+    PauseItem::Title,
+    PauseItem::Quit,
+];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Screen {
-    Title,
+    /// The join lobby, or the help pages opened from it.
+    Title {
+        help: bool,
+    },
     Play,
-    Pause { hints: usize },
-    Cleared { t: u32 },
+    /// `sel` indexes [`PAUSE_ITEMS`]; `hints` is how many of the room's hints are revealed.
+    Pause {
+        sel: usize,
+        view: PauseView,
+        hints: usize,
+    },
+    Cleared {
+        t: u32,
+    },
     End,
+}
+
+impl Screen {
+    pub const TITLE: Screen = Screen::Title { help: false };
+
+    fn pause(view: PauseView) -> Screen {
+        Screen::Pause { sel: 0, view, hints: 0 }
+    }
+}
+
+/// Menu navigation merged over every device for one frame.
+#[derive(Clone, Copy, Debug, Default)]
+struct MenuKeys {
+    up: bool,
+    down: bool,
+    left: bool,
+    right: bool,
+    ok: bool,
+    back: bool,
 }
 
 /// One frame of input: per-device state plus the global keys.
@@ -53,16 +114,6 @@ pub struct FrameInput {
     pub hint: bool,
     /// Any key or pad button went down.
     pub any_key: bool,
-}
-
-impl FrameInput {
-    fn any_pressed(&self, b: Buttons) -> bool {
-        self.devices.iter().any(|(_, s)| s.pressed.any(b))
-    }
-
-    fn any_swap(&self) -> bool {
-        self.devices.iter().any(|(_, s)| s.swap != 0)
-    }
 }
 
 struct Watch {
@@ -97,6 +148,16 @@ pub struct Game {
     charging: bool,
     watcher: Watcher,
     poll_t: u32,
+    /// Each device's buttons held last frame, so stick pushes count as menu presses.
+    prev_held: Vec<(Device, Buttons)>,
+    /// This frame's menu presses per device (`pressed` plus new stick directions).
+    nav: Vec<(Device, Buttons)>,
+    /// Button glyphs for menus: the device that last used one.
+    pub menu_device: DeviceKind,
+    pub settings: Settings,
+    settings_path: Option<PathBuf>,
+    /// Set by the pause menu's QUIT GAME; the shell exits.
+    pub quit: bool,
 }
 
 /// Find a room by number (`2` matches `02_rerack`, else the 2nd file), file key, or part of the key.
@@ -143,7 +204,7 @@ impl Game {
             def,
             view: View::new(art),
             players: Players::default(),
-            screen: Screen::Title,
+            screen: Screen::TITLE,
             sounds: Vec::new(),
             frame: 0,
             record_dir: PathBuf::from("recordings"),
@@ -157,7 +218,31 @@ impl Game {
             since_start: 0,
             charging: false,
             poll_t: 0,
+            prev_held: Vec::new(),
+            nav: Vec::new(),
+            menu_device: DeviceKind::KeysA,
+            settings: Settings::default(),
+            settings_path: None,
+            quit: false,
         })
+    }
+
+    /// Load settings from `path` and save changes back there.
+    pub fn use_settings(&mut self, path: Option<PathBuf>) {
+        self.settings = path.as_deref().map(Settings::load).unwrap_or_default();
+        self.settings.help_page = self.settings.help_page.min(help::PAGES - 1);
+        self.settings_path = path;
+    }
+
+    fn turn_help_page(&mut self, dir: i32) {
+        let n = help::PAGES as i32;
+        self.settings.help_page = (self.settings.help_page as i32 + dir).rem_euclid(n) as usize;
+        self.sounds.push(Sfx::Blip);
+        if let Some(path) = &self.settings_path
+            && let Err(e) = self.settings.save(path)
+        {
+            eprintln!("golds-gains: can't save settings: {e}");
+        }
     }
 
     pub fn watching(&self) -> bool {
@@ -345,6 +430,8 @@ impl Game {
             room_count: self.rooms.len(),
             since_start: self.since_start,
             toast: self.toast.as_ref().map(|t| t.0.clone()),
+            devices: if self.watching() { [None; 4] } else { self.players.kinds() },
+            device: self.players.list.first().map(|p| p.device.kind()),
         }
     }
 
@@ -362,13 +449,15 @@ impl Game {
         for (d, st) in &inp.devices {
             self.players.update(*d, st);
         }
+        self.read_nav(inp);
         match self.screen {
-            Screen::Title => self.title_frame(inp),
+            Screen::Title { help } => self.title_frame(inp, help),
             Screen::Play => self.play_frame(inp, steps),
-            Screen::Pause { hints } => self.pause_frame(inp, hints),
+            Screen::Pause { sel, view, hints } => self.pause_frame(inp, sel, view, hints),
             Screen::Cleared { t } => self.cleared_frame(inp, t + steps),
             Screen::End => self.end_frame(inp),
         }
+        self.prev_held = inp.devices.iter().map(|(d, st)| (*d, st.held)).collect();
         self.poll_t += steps;
         if self.poll_t >= POLL_TICKS {
             self.poll_t = 0;
@@ -376,36 +465,118 @@ impl Game {
         }
     }
 
-    fn join(&mut self, d: Device, st: &DeviceState) {
-        match self.players.join(d, st) {
-            Some(p) => {
-                let hero = HERO_NAMES[self.players.list[p].hero];
-                self.toast(format!("P{} ({}) JOINS AS {hero}", p + 1, d.label()));
-                self.sounds.push(Sfx::Join);
+    /// Work out this frame's menu presses and which device's glyphs menus should show.
+    fn read_nav(&mut self, inp: &FrameInput) {
+        self.nav.clear();
+        for (d, st) in &inp.devices {
+            let before = self.prev_held.iter().find(|p| p.0 == *d).map(|p| p.1).unwrap_or(Buttons::NONE);
+            let b = Buttons(st.pressed.0 | (st.held.0 & !before.0));
+            self.nav.push((*d, b));
+            if !b.is_empty() || st.start || st.swap != 0 {
+                self.menu_device = d.kind();
             }
-            None => self.toast("ALL FOUR HEROES ARE TAKEN"),
+        }
+        if inp.pause || inp.enter {
+            self.menu_device = self.keyboard_kind();
         }
     }
 
-    fn title_frame(&mut self, inp: &FrameInput) {
+    /// Glyphs for the shared keyboard keys (Esc, Enter): the first keyboard player's half.
+    fn keyboard_kind(&self) -> DeviceKind {
+        self.players.list.iter().map(|p| p.device.kind()).find(|k| *k != DeviceKind::Pad).unwrap_or(DeviceKind::KeysA)
+    }
+
+    fn nav_of(&self, d: Device) -> Buttons {
+        self.nav.iter().find(|p| p.0 == d).map(|p| p.1).unwrap_or(Buttons::NONE)
+    }
+
+    fn menu_keys(&self, inp: &FrameInput) -> MenuKeys {
+        let any = |b: Buttons| self.nav.iter().any(|p| p.1.any(b));
+        MenuKeys {
+            up: any(Buttons::UP),
+            down: any(Buttons::DOWN),
+            left: any(Buttons::LEFT),
+            right: any(Buttons::RIGHT),
+            ok: inp.enter || any(Buttons::JUMP),
+            back: inp.pause || inp.devices.iter().any(|(_, s)| s.start) || any(Buttons::INTERACT),
+        }
+    }
+
+    /// Page through help. Returns true when the reader backs out.
+    fn help_keys(&mut self, inp: &FrameInput) -> bool {
+        let k = self.menu_keys(inp);
+        if k.left != k.right {
+            self.turn_help_page(if k.left { -1 } else { 1 });
+        }
+        let attack = self.nav.iter().any(|p| p.1.has(Buttons::ATTACK));
+        k.back || k.ok || attack
+    }
+
+    fn join(&mut self, d: Device, st: &DeviceState) -> bool {
+        if self.players.join(d, st).is_some() {
+            self.sounds.push(Sfx::Join);
+            true
+        } else {
+            self.toast("ALL FOUR HEROES ARE TAKEN");
+            false
+        }
+    }
+
+    /// The join lobby: Jump joins, Attack leaves, Left/Right picks a hero, Up/Down picks the
+    /// room, Interact opens help, and Jump again (or Enter/Start) starts.
+    fn title_frame(&mut self, inp: &FrameInput, help: bool) {
+        if help {
+            if self.help_keys(inp) {
+                self.screen = Screen::TITLE;
+                self.sounds.push(Sfx::Blip);
+                self.players.mask_all();
+            }
+            return;
+        }
         if inp.watch {
             return self.start_watch();
         }
-        if inp.room_delta != 0 {
-            self.change_room(inp.room_delta);
-        }
-        let mut start = inp.enter;
+        let mut room_delta = inp.room_delta;
+        let mut start = false;
         for (d, st) in &inp.devices {
-            if self.players.find(*d).is_none() {
-                if st.any_pressed {
-                    self.join(*d, st);
-                    start |= st.start;
+            let nav = self.nav_of(*d);
+            let Some(p) = self.players.find(*d) else {
+                if nav.has(Buttons::JUMP) || st.start {
+                    let joined = self.join(*d, st);
+                    start |= joined && st.start;
                 }
-            } else if st.pressed.has(Buttons::JUMP) || st.start {
+                continue;
+            };
+            if nav.has(Buttons::JUMP) || st.start {
                 start = true;
+            } else if nav.has(Buttons::ATTACK) {
+                self.players.leave(p);
+                self.sounds.push(Sfx::Blip);
+            } else if nav.has(Buttons::INTERACT) {
+                self.screen = Screen::Title { help: true };
+                self.sounds.push(Sfx::Blip);
+                return;
+            } else if nav.any(Buttons::LEFT | Buttons::RIGHT) || st.swap != 0 {
+                let dir = if nav.has(Buttons::LEFT) || st.swap < 0 { -1 } else { 1 };
+                if self.players.swap(p, dir) {
+                    self.sounds.push(Sfx::Swap);
+                }
+            } else if nav.has(Buttons::UP) {
+                room_delta = -1;
+            } else if nav.has(Buttons::DOWN) {
+                room_delta = 1;
             }
         }
-        if start {
+        if room_delta != 0 {
+            self.change_room(room_delta);
+        }
+        if inp.enter {
+            if self.players.list.is_empty() {
+                self.join(Device::KeysA, &DeviceState::default());
+            }
+            start = true;
+        }
+        if start && !self.players.list.is_empty() {
             self.sounds.push(Sfx::Blip);
             self.start_playing(Device::KeysA);
             self.players.mask_all();
@@ -439,17 +610,18 @@ impl Game {
                 self.stop_watch();
             }
         } else {
-            let pad_start = inp.devices.iter().any(|(d, s)| s.start && self.players.find(*d).is_some());
-            if inp.pause || pad_start {
-                self.screen = Screen::Pause { hints: 0 };
+            if self.players.list.is_empty() {
+                self.screen = Screen::pause(PauseView::Players);
+                self.toast("NOBODY'S PLAYING - PRESS JUMP TO JOIN");
+                return;
+            }
+            if inp.pause || inp.devices.iter().any(|(_, s)| s.start) {
+                self.screen = Screen::pause(PauseView::Menu);
                 self.sounds.push(Sfx::Blip);
                 return;
             }
             for (d, st) in &inp.devices {
-                let player = self.players.find(*d);
-                if player.is_none() && st.any_pressed {
-                    self.join(*d, st);
-                } else if let Some(p) = player
+                if let Some(p) = self.players.find(*d)
                     && st.swap != 0
                     && self.players.swap(p, st.swap)
                 {
@@ -537,28 +709,147 @@ impl Game {
         }
     }
 
-    fn pause_frame(&mut self, inp: &FrameInput, hints: usize) {
+    pub fn pause_label(&self, item: PauseItem, hints: usize) -> String {
+        let n = self.def.hints.len();
+        match item {
+            PauseItem::Resume => "RESUME".into(),
+            PauseItem::Help => "HELP & CONTROLS".into(),
+            PauseItem::Hint if n == 0 => "NO HINTS HERE".into(),
+            PauseItem::Hint if hints >= n => "NO MORE HINTS".into(),
+            PauseItem::Hint => format!("SHOW HINT {} OF {n}", hints + 1),
+            PauseItem::Restart => "RESTART ROOM".into(),
+            PauseItem::Skip => "SKIP ROOM".into(),
+            PauseItem::Players => "PLAYERS".into(),
+            PauseItem::Title => "RETURN TO TITLE".into(),
+            PauseItem::Quit => "QUIT GAME".into(),
+        }
+    }
+
+    fn resume(&mut self) {
+        self.screen = Screen::Play;
+        self.sounds.push(Sfx::Blip);
+        self.players.mask_all();
+    }
+
+    fn pause_frame(&mut self, inp: &FrameInput, sel: usize, view: PauseView, hints: usize) {
         if self.globals(inp) {
             return;
         }
-        let pad_start = inp.devices.iter().any(|(_, s)| s.start);
-        if inp.pause || pad_start || inp.any_pressed(Buttons::JUMP) {
-            self.screen = Screen::Play;
-        } else if inp.any_pressed(Buttons::ATTACK) {
-            self.screen = Screen::Play;
-            self.reset_room();
-            self.sounds.push(Sfx::Reset);
-        } else if inp.any_swap() {
-            self.next_room();
-        } else if inp.hint || inp.any_pressed(Buttons::INTERACT | Buttons::UP | Buttons::DOWN) {
-            if hints < self.def.hints.len() {
-                self.screen = Screen::Pause { hints: hints + 1 };
-                self.sounds.push(Sfx::Blip);
+        match view {
+            PauseView::Menu => self.pause_menu_frame(inp, sel, hints),
+            PauseView::Help => {
+                if self.help_keys(inp) {
+                    self.screen = Screen::Pause { sel, view: PauseView::Menu, hints };
+                    self.sounds.push(Sfx::Blip);
+                }
             }
-            return;
-        } else {
+            PauseView::Players => self.players_frame(inp, sel, hints),
+        }
+    }
+
+    fn pause_menu_frame(&mut self, inp: &FrameInput, sel: usize, hints: usize) {
+        let k = self.menu_keys(inp);
+        let n = PAUSE_ITEMS.len();
+        let reveal = |g: &mut Game, hints: usize| {
+            if hints < g.def.hints.len() {
+                g.sounds.push(Sfx::Blip);
+                hints + 1
+            } else {
+                hints
+            }
+        };
+        if k.back {
+            return self.resume();
+        }
+        if inp.hint {
+            let hints = reveal(self, hints);
+            self.screen = Screen::Pause { sel, view: PauseView::Menu, hints };
             return;
         }
+        if k.up != k.down {
+            let sel = if k.up { (sel + n - 1) % n } else { (sel + 1) % n };
+            self.screen = Screen::Pause { sel, view: PauseView::Menu, hints };
+            self.sounds.push(Sfx::Blip);
+            return;
+        }
+        if !k.ok {
+            return;
+        }
+        let at = |view| Screen::Pause { sel, view, hints };
+        match PAUSE_ITEMS[sel.min(n - 1)] {
+            PauseItem::Resume => self.resume(),
+            PauseItem::Help => {
+                self.screen = at(PauseView::Help);
+                self.sounds.push(Sfx::Blip);
+            }
+            PauseItem::Hint => {
+                let hints = reveal(self, hints);
+                self.screen = Screen::Pause { sel, view: PauseView::Menu, hints };
+            }
+            PauseItem::Restart => {
+                self.screen = Screen::Play;
+                if self.watch.take().is_some() {
+                    self.toast("STOPPED WATCHING");
+                }
+                self.reset_room();
+                self.sounds.push(Sfx::Reset);
+                self.players.mask_all();
+            }
+            PauseItem::Skip => {
+                self.sounds.push(Sfx::Blip);
+                self.next_room();
+            }
+            PauseItem::Players => {
+                self.screen = at(PauseView::Players);
+                self.sounds.push(Sfx::Blip);
+            }
+            PauseItem::Title => self.return_to_title(),
+            PauseItem::Quit => self.quit = true,
+        }
+    }
+
+    /// Mid-game join / drop out / change hero.
+    fn players_frame(&mut self, inp: &FrameInput, sel: usize, hints: usize) {
+        for (d, st) in &inp.devices {
+            let nav = self.nav_of(*d);
+            match self.players.find(*d) {
+                None => {
+                    if nav.has(Buttons::JUMP) || st.start {
+                        self.join(*d, st);
+                        return;
+                    }
+                }
+                Some(p) if nav.has(Buttons::ATTACK) => {
+                    if self.players.list.len() > 1 {
+                        self.players.leave(p);
+                        self.sounds.push(Sfx::Blip);
+                    } else {
+                        self.toast("THE LAST PLAYER CAN'T DROP OUT");
+                    }
+                    return;
+                }
+                Some(p) if nav.any(Buttons::LEFT | Buttons::RIGHT) || st.swap != 0 => {
+                    let dir = if nav.has(Buttons::LEFT) || st.swap < 0 { -1 } else { 1 };
+                    if self.players.swap(p, dir) {
+                        self.sounds.push(Sfx::Swap);
+                    }
+                }
+                Some(_) => {}
+            }
+        }
+        let k = self.menu_keys(inp);
+        if (k.back || k.ok) && !self.players.list.is_empty() {
+            self.screen = Screen::Pause { sel, view: PauseView::Menu, hints };
+            self.sounds.push(Sfx::Blip);
+        }
+    }
+
+    /// Back to the lobby with the same players and room, freshly reset.
+    pub fn return_to_title(&mut self) {
+        self.stop_recording();
+        self.watch = None;
+        self.reset_room();
+        self.screen = Screen::TITLE;
         self.sounds.push(Sfx::Blip);
         self.players.mask_all();
     }
@@ -567,7 +858,8 @@ impl Game {
         if self.globals(inp) {
             return;
         }
-        let skip = t >= CLEARED_MIN_TICKS && (inp.enter || inp.any_pressed(Buttons::JUMP | Buttons::INTERACT));
+        let k = self.menu_keys(inp);
+        let skip = t >= CLEARED_MIN_TICKS && (k.ok || k.back);
         if t >= CLEARED_TICKS || skip {
             self.next_room();
         } else {
@@ -576,11 +868,10 @@ impl Game {
     }
 
     fn end_frame(&mut self, inp: &FrameInput) {
-        if inp.enter || inp.devices.iter().any(|(_, s)| s.any_pressed) {
+        let k = self.menu_keys(inp);
+        if k.ok || k.back {
             self.load_room(0);
-            self.screen = Screen::Title;
-            self.sounds.push(Sfx::Blip);
-            self.players.mask_all();
+            self.return_to_title();
         }
     }
 
@@ -617,36 +908,55 @@ impl Game {
     pub fn draw(&self, c: &mut Canvas) {
         let art = &self.view.art;
         let hud = self.hud();
+        let md = self.menu_device;
+        let slots = self.players.slots();
         match self.screen {
-            Screen::Title => {
-                ui::title(c, art, self.frame, &self.players.slots());
-                draw_toast(c, art, &hud);
+            Screen::Title { help: false } => {
+                let lobby = ui::Lobby {
+                    slots: &slots,
+                    room_no: self.room_idx,
+                    room_count: self.rooms.len(),
+                    room_name: &self.def.name,
+                };
+                ui::title(c, art, self.frame, &lobby);
+                draw_toast(c, art, &hud, 330);
             }
+            Screen::Title { help: true } => ui::title_help(c, art, self.frame, self.settings.help_page, md),
             Screen::Play => self.view.draw_room(c, &self.def, &self.world, &hud),
-            Screen::Pause { hints } => {
-                self.view.draw_room(c, &self.def, &self.world, &hud);
-                ui::pause(c, art, &self.def, hints);
+            Screen::Pause { sel, view, hints } => {
+                let quiet = Hud { toast: None, device: None, ..hud.clone() };
+                self.view.draw_room(c, &self.def, &self.world, &quiet);
+                match view {
+                    PauseView::Menu => {
+                        let items: Vec<String> = PAUSE_ITEMS.iter().map(|&i| self.pause_label(i, hints)).collect();
+                        let shown = &self.def.hints[..hints.min(self.def.hints.len())];
+                        ui::pause(c, art, &self.def, &ui::PauseMenu { items: &items, sel, hints: shown, device: md });
+                    }
+                    PauseView::Help => ui::help_overlay(c, art, self.frame, self.settings.help_page, md),
+                    PauseView::Players => ui::players_menu(c, art, &slots, md),
+                }
+                draw_toast(c, art, &hud, 330);
             }
             Screen::Cleared { .. } => {
-                self.view.draw_room(c, &self.def, &self.world, &hud);
-                ui::cleared(c, art, &self.def, self.world.tick, self.frame);
+                self.view.draw_room(c, &self.def, &self.world, &Hud { device: None, ..hud.clone() });
+                ui::cleared(c, art, &self.def, self.world.tick, self.frame, hud.device.unwrap_or(md));
             }
             Screen::End => {
-                self.view.draw_room(c, &self.def, &self.world, &Hud { toast: None, ..hud.clone() });
-                ui::the_end(c, art, self.frame);
-                draw_toast(c, art, &hud);
+                self.view.draw_room(c, &self.def, &self.world, &Hud { toast: None, device: None, ..hud.clone() });
+                ui::the_end(c, art, self.frame, hud.device.unwrap_or(md));
+                draw_toast(c, art, &hud, 330);
             }
         }
     }
 }
 
-/// `draw_room` shows toasts itself; the title and end screens need this.
-fn draw_toast(c: &mut Canvas, art: &Art, hud: &Hud) {
+/// `draw_room` shows toasts itself; menus that cover it draw them again lower down.
+fn draw_toast(c: &mut Canvas, art: &Art, hud: &Hud, y: i32) {
     let Some(t) = &hud.toast else { return };
     let ink = art.color("ink");
     let tw = whey_art::canvas::text_width(t);
-    c.fill_rect_a(320 - tw / 2 - 3, 40, tw + 6, 11, ink, 220);
-    c.text(320 - tw / 2, 42, t, art.color("cream"));
+    c.fill_rect_a(320 - tw / 2 - 3, y - 2, tw + 6, 11, ink, 220);
+    c.text(320 - tw / 2, y, t, art.color("cream"));
 }
 
 #[cfg(test)]
@@ -683,25 +993,112 @@ mod tests {
         assert_eq!(find_room(&rooms, "pool"), None);
     }
 
+    fn both_keyboards(a: DeviceState, b: DeviceState) -> FrameInput {
+        FrameInput { devices: vec![(Device::KeysA, a), (Device::KeysB, b)], any_key: true, ..Default::default() }
+    }
+
+    fn tap(b: Buttons) -> DeviceState {
+        DeviceState { held: b, pressed: b, any_pressed: true, ..Default::default() }
+    }
+
+    /// Press then release, so the next press of the same button is a fresh edge.
+    fn click(g: &mut Game, inp: FrameInput) {
+        g.frame(&inp, 1);
+        g.frame(&idle(), 1);
+    }
+
+    fn in_menu(g: &Game) -> (usize, PauseView, usize) {
+        match g.screen {
+            Screen::Pause { sel, view, hints } => (sel, view, hints),
+            s => panic!("not paused: {s:?}"),
+        }
+    }
+
+    /// Move the pause cursor to `item` and confirm it.
+    fn choose(g: &mut Game, item: PauseItem) {
+        let want = PAUSE_ITEMS.iter().position(|&i| i == item).unwrap();
+        while in_menu(g).0 != want {
+            click(g, press(Device::KeysA, Buttons::DOWN));
+        }
+        click(g, press(Device::KeysA, Buttons::JUMP));
+    }
+
     #[test]
     fn title_join_then_jump_starts() {
         let mut g = game(None);
         g.frame(&press(Device::Pad(0), Buttons::A1), 1);
-        assert_eq!(g.screen, Screen::Title, "joining press doesn't start");
+        assert!(g.players.list.is_empty(), "only the join button joins");
+        g.frame(&idle(), 1);
+        g.frame(&press(Device::Pad(0), Buttons::JUMP), 1);
+        assert_eq!(g.screen, Screen::TITLE, "joining press doesn't start");
         assert_eq!(g.players.hud()[0], Some(0));
+        g.frame(&FrameInput { devices: vec![(Device::Pad(0), DeviceState::default())], ..Default::default() }, 1);
         let mut inp = press(Device::Pad(0), Buttons::JUMP);
         inp.devices.push((Device::KeysA, DeviceState::default()));
         g.frame(&inp, 1);
         assert_eq!(g.screen, Screen::Play);
+        assert_eq!(g.players.list.len(), 1, "keyboard A didn't sneak in");
+    }
+
+    #[test]
+    fn stray_keys_never_join() {
+        let mut g = game(None);
+        for b in [Buttons::LEFT, Buttons::ATTACK, Buttons::A2, Buttons::INTERACT] {
+            click(&mut g, both_keyboards(DeviceState::default(), tap(b)));
+        }
+        assert!(g.players.list.is_empty());
+        click(&mut g, FrameInput { enter: true, ..idle() });
+        assert_eq!(g.screen, Screen::Play, "Enter with nobody joined starts solo on keyboard A");
+        assert_eq!(g.players.list.len(), 1);
+        for b in [Buttons::JUMP, Buttons::RIGHT, Buttons::A1] {
+            click(&mut g, both_keyboards(DeviceState::default(), tap(b)));
+        }
+        assert_eq!(g.players.list.len(), 1, "keyboard B can't join mid-room by accident");
+    }
+
+    #[test]
+    fn lobby_join_leave_pick_hero_and_room() {
+        let mut g = game(None);
+        click(&mut g, press(Device::KeysA, Buttons::JUMP));
+        click(&mut g, both_keyboards(DeviceState::default(), tap(Buttons::JUMP)));
+        assert_eq!(g.players.hud(), [Some(0), Some(1), None, None]);
+        click(&mut g, both_keyboards(DeviceState::default(), tap(Buttons::ATTACK)));
+        assert_eq!(g.players.list.len(), 1, "keyboard B left");
+        click(&mut g, press(Device::KeysA, Buttons::RIGHT));
+        assert_eq!(g.players.list[0].hero, 1, "picked Andead");
+        click(&mut g, press(Device::KeysA, Buttons::DOWN));
+        assert_eq!(g.room_idx, 1, "next room");
+        click(&mut g, press(Device::KeysA, Buttons::JUMP));
+        assert_eq!(g.screen, Screen::Play);
+        assert_eq!(g.players.hud(), [None, Some(0), None, None]);
+    }
+
+    #[test]
+    fn solo_player_swaps_through_all_four() {
+        let mut g = game(Some("1"));
+        g.start_playing(Device::KeysA);
+        let mut seen = vec![g.players.list[0].hero];
+        for _ in 0..4 {
+            let swap = DeviceState { swap: 1, any_pressed: true, ..Default::default() };
+            click(&mut g, FrameInput { devices: vec![(Device::KeysA, swap)], ..Default::default() });
+            seen.push(g.players.list[0].hero);
+        }
+        assert_eq!(seen, vec![0, 1, 2, 3, 0]);
     }
 
     #[test]
     fn reset_keeps_claims() {
         let mut g = game(Some("1"));
         g.start_playing(Device::KeysA);
-        g.frame(&press(Device::KeysB, Buttons::JUMP), 1);
+        g.players.join(Device::KeysB, &DeviceState::default());
         let swap = DeviceState { swap: 1, any_pressed: true, ..Default::default() };
-        g.frame(&FrameInput { devices: vec![(Device::KeysB, swap)], ..Default::default() }, 1);
+        g.frame(
+            &FrameInput {
+                devices: vec![(Device::KeysA, DeviceState::default()), (Device::KeysB, swap)],
+                ..Default::default()
+            },
+            1,
+        );
         assert_eq!(g.players.hud(), [Some(0), None, Some(1), None]);
         for _ in 0..RESET_HOLD_TICKS {
             g.frame(&FrameInput { reset_held: true, ..idle() }, 1);
@@ -713,18 +1110,114 @@ mod tests {
     }
 
     #[test]
-    fn pause_reveals_hints_and_resumes() {
+    fn pause_menu_hints_restart_title_and_quit() {
         let mut g = game(Some("1"));
         g.start_playing(Device::KeysA);
-        g.frame(&FrameInput { pause: true, ..idle() }, 1);
-        assert_eq!(g.screen, Screen::Pause { hints: 0 });
+        for _ in 0..10 {
+            g.frame(&idle(), 1);
+        }
+        click(&mut g, FrameInput { pause: true, ..idle() });
+        assert_eq!(in_menu(&g), (0, PauseView::Menu, 0));
         let tick = g.world.tick;
-        g.frame(&press(Device::KeysA, Buttons::INTERACT), 1);
-        let want = 1.min(g.def.hints.len());
-        assert_eq!(g.screen, Screen::Pause { hints: want });
+        choose(&mut g, PauseItem::Hint);
+        assert_eq!(in_menu(&g).2, 1.min(g.def.hints.len()));
         assert_eq!(g.world.tick, tick, "paused");
-        g.frame(&FrameInput { pause: true, ..idle() }, 1);
+        choose(&mut g, PauseItem::Restart);
         assert_eq!(g.screen, Screen::Play);
+        assert!(g.world.tick <= 1, "restarted");
+        click(&mut g, FrameInput { pause: true, ..idle() });
+        choose(&mut g, PauseItem::Title);
+        assert_eq!(g.screen, Screen::TITLE);
+        assert_eq!(g.players.list.len(), 1, "players stay joined");
+        click(&mut g, press(Device::KeysA, Buttons::JUMP));
+        assert_eq!(g.screen, Screen::Play);
+        click(&mut g, FrameInput { pause: true, ..idle() });
+        choose(&mut g, PauseItem::Quit);
+        assert!(g.quit);
+    }
+
+    #[test]
+    fn pause_resumes_on_escape_and_a_pad_stick_moves_the_cursor() {
+        let mut g = game(Some("1"));
+        g.start_playing(Device::Pad(0));
+        let pad = |held: Buttons| FrameInput {
+            devices: vec![(Device::Pad(0), DeviceState { held, ..Default::default() })],
+            ..Default::default()
+        };
+        click(
+            &mut g,
+            FrameInput {
+                devices: vec![(Device::Pad(0), DeviceState { start: true, ..Default::default() })],
+                ..Default::default()
+            },
+        );
+        assert_eq!(g.menu_device, DeviceKind::Pad);
+        g.frame(&pad(Buttons::DOWN), 1);
+        g.frame(&pad(Buttons::DOWN), 1);
+        assert_eq!(in_menu(&g).0, 1, "a held stick moves once");
+        g.frame(&FrameInput { pause: true, ..pad(Buttons::NONE) }, 1);
+        assert_eq!(g.screen, Screen::Play);
+    }
+
+    #[test]
+    fn players_menu_join_and_drop_out() {
+        let mut g = game(Some("1"));
+        g.start_playing(Device::KeysA);
+        click(&mut g, FrameInput { pause: true, ..idle() });
+        choose(&mut g, PauseItem::Players);
+        assert_eq!(in_menu(&g).1, PauseView::Players);
+        click(&mut g, press(Device::KeysA, Buttons::ATTACK));
+        assert_eq!(g.players.list.len(), 1, "the last player can't drop out");
+        click(&mut g, both_keyboards(DeviceState::default(), tap(Buttons::JUMP)));
+        assert_eq!(g.players.list.len(), 2, "keyboard B joined");
+        click(&mut g, press(Device::KeysA, Buttons::ATTACK));
+        assert_eq!(g.players.list.len(), 1);
+        assert_eq!(g.players.list[0].device, Device::KeysB);
+        click(&mut g, FrameInput { pause: true, ..idle() });
+        assert_eq!(in_menu(&g).1, PauseView::Menu);
+    }
+
+    #[test]
+    fn losing_every_player_opens_the_players_menu() {
+        let mut g = game(Some("1"));
+        g.start_playing(Device::Pad(0));
+        g.frame(&idle(), 1);
+        assert_eq!(in_menu(&g).1, PauseView::Players, "pad unplugged");
+        click(&mut g, press(Device::KeysA, Buttons::JUMP));
+        click(&mut g, FrameInput { pause: true, ..idle() });
+        click(&mut g, FrameInput { pause: true, ..idle() });
+        assert_eq!(g.screen, Screen::Play);
+    }
+
+    #[test]
+    fn help_page_is_remembered_across_restarts() {
+        let dir = std::env::current_exe().unwrap().with_file_name("gg-test-help-page");
+        let _ = std::fs::remove_dir_all(&dir);
+        let path = dir.join("settings.ron");
+        let mut g = game(None);
+        g.use_settings(Some(path.clone()));
+        click(&mut g, press(Device::KeysA, Buttons::JUMP));
+        click(&mut g, press(Device::KeysA, Buttons::INTERACT));
+        assert_eq!(g.screen, Screen::Title { help: true });
+        click(&mut g, press(Device::KeysA, Buttons::RIGHT));
+        click(&mut g, press(Device::KeysA, Buttons::RIGHT));
+        assert_eq!(g.settings.help_page, 2);
+        click(&mut g, press(Device::KeysA, Buttons::LEFT));
+        click(&mut g, FrameInput { pause: true, ..idle() });
+        assert_eq!(g.screen, Screen::TITLE);
+
+        let mut g = game(Some("1"));
+        g.use_settings(Some(path));
+        assert_eq!(g.settings.help_page, 1, "loaded from disk");
+        g.start_playing(Device::KeysA);
+        click(&mut g, FrameInput { pause: true, ..idle() });
+        choose(&mut g, PauseItem::Help);
+        assert_eq!(in_menu(&g).1, PauseView::Help);
+        click(&mut g, press(Device::KeysA, Buttons::LEFT));
+        click(&mut g, press(Device::KeysA, Buttons::LEFT));
+        assert_eq!(g.settings.help_page, help::PAGES - 1, "wraps around");
+        click(&mut g, press(Device::KeysA, Buttons::INTERACT));
+        assert_eq!(in_menu(&g).1, PauseView::Menu);
     }
 
     #[test]
@@ -773,11 +1266,46 @@ mod tests {
 
     #[test]
     fn draws_every_screen() {
+        // `GG_SHOTS=dir cargo test -p golds_gains draws_every_screen` saves each screen as a PNG.
+        let shots = std::env::var_os("GG_SHOTS").map(PathBuf::from);
         let mut g = game(Some("1"));
         let mut c = Canvas::new(whey_view::W, whey_view::H);
-        for s in [Screen::Title, Screen::Play, Screen::Pause { hints: 1 }, Screen::Cleared { t: 0 }, Screen::End] {
-            g.screen = s;
+        let mut shoot = |g: &Game, name: &str| {
             g.draw(&mut c);
+            if let Some(dir) = &shots {
+                std::fs::create_dir_all(dir).unwrap();
+                c.save_png(&dir.join(format!("{name}.png"))).unwrap();
+            }
+        };
+        shoot(&g, "title-empty");
+        g.players.join(Device::KeysA, &DeviceState::default());
+        shoot(&g, "title-solo");
+        g.players.join(Device::Pad(0), &DeviceState::default());
+        g.players.join(Device::KeysB, &DeviceState::default());
+        shoot(&g, "title-three");
+        g.players.leave(2);
+        g.players.leave(1);
+        for page in 0..help::PAGES {
+            g.settings.help_page = page;
+            g.screen = Screen::Title { help: true };
+            shoot(&g, &format!("help-{page}"));
         }
+        g.start_playing(Device::KeysA);
+        for _ in 0..240 {
+            g.frame(&idle(), 1);
+        }
+        shoot(&g, "play");
+        g.screen = Screen::Pause { sel: 3, view: PauseView::Menu, hints: 1 };
+        shoot(&g, "pause");
+        g.screen = Screen::pause(PauseView::Players);
+        shoot(&g, "players");
+        g.menu_device = DeviceKind::Pad;
+        g.settings.help_page = 4;
+        g.screen = Screen::pause(PauseView::Help);
+        shoot(&g, "help-pad-otto");
+        g.screen = Screen::Cleared { t: 0 };
+        shoot(&g, "cleared");
+        g.screen = Screen::End;
+        shoot(&g, "end");
     }
 }

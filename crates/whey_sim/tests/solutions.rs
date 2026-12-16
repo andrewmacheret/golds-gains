@@ -113,7 +113,8 @@ fn replays_are_deterministic() {
 
 #[test]
 fn workshop_smash_needs_rage_from_the_drumstick() {
-    let src = upto(&solution("01_workshop"), "walk_to 16.5") + "walk_to 18\nface right\ntap X\nwait 40\nexpect andead pips 0\n";
+    let src = upto(&solution("01_workshop"), "walk_to 16.5")
+        + "walk_to 18\nface right\ntap X\nwait 40\nexpect andead pips 0\n";
     let w = play("01_workshop", &src);
     assert_eq!(w.grid.get(20, 17), Tile::Cracked, "Andead smashed with no Rage");
 }

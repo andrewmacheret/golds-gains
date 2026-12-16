@@ -158,7 +158,10 @@ pub fn contacts(w: &mut World) {
                 }
             }
             ItemKind::Snack => {
-                if !w.heroes[FELYNA].downed && w.heroes[FELYNA].pips < PIP_MAX && w.bodies[FELYNA].overlaps(&w.bodies[i]) {
+                if !w.heroes[FELYNA].downed
+                    && w.heroes[FELYNA].pips < PIP_MAX
+                    && w.bodies[FELYNA].overlaps(&w.bodies[i])
+                {
                     consume(w, i);
                     w.heroes[FELYNA].pips = PIP_MAX;
                     w.emit_at(Ev::Snack, FELYNA);

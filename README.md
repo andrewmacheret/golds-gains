@@ -38,28 +38,54 @@ cargo run --release -- --room 3 --watch  # watch the room's solution play itself
 cargo run --release -- --help            # every flag
 ```
 
-## Controls
+## Players and controls
 
-Press any button on a keyboard half or gamepad to join. Each player takes the next free hero.
-Heroes nobody controls stay put, except Andead, who lumbers after Uruk. Press **Swap** to jump
-to the next free hero, so one or two players can run all four. All four heroes must reach the
-exit.
+**Joining.** The title screen is a lobby. Each player presses **Jump** on their own keyboard
+half or gamepad to join, and appears in the list with their hero. **Attack** leaves, **Left /
+Right** picks a hero, **Up / Down** picks the starting room, and **Interact** opens help. Press
+**Jump** again (or Enter) to start. Nothing else joins, so a stray key can't add a player.
+
+**Playing alone** is fully supported: join once and you control all four heroes, pressing
+**Swap** to switch between them. With two or three players, Swap moves you to the next free
+hero. Heroes nobody controls stay put, except Andead, who lumbers after Uruk. All four must
+reach the exit.
 
 | | Keyboard A | Keyboard B | Gamepad |
 |---|---|---|---|
 | Move / aim | WASD | Arrows | Stick / D-pad |
-| Jump | Space | K | A |
+| Jump (join, OK) | Space | K | A |
 | Grab, throw, use | E | L | B |
-| Attack | Q | J | X |
+| Attack (leave) | Q | J | X |
 | Ability 1 / 2 / 3 | 1 / 2 / 3 | U / I / O | Y / LT / RT |
 | Swap hero | Tab | P | LB / RB |
-| Pause (hints) | Esc | Esc | Start |
+| Menu and help | Esc | Esc | Start |
 | Reset room (hold) | Backspace | Backspace | Select |
+
+**Menu.** Esc or Start pauses: **Resume**, **Help & Controls**, **Show hint**, **Restart
+room**, **Skip room**, **Players** (join, drop out or change hero mid-game), **Return to
+title** and **Quit game**.
+
+**Help.** The help screen has a controls page plus one page per hero listing every ability with
+its button (for the reader's own device), its pip cost and what it does. Page with Left /
+Right. The game remembers the last page you looked at in a small settings file:
+`~/Library/Application Support/golds-gains/settings.ron` on macOS, `%APPDATA%\golds-gains` on
+Windows, `~/.config/golds-gains` on Linux.
 
 Other keys: **F10** watches the room's solution, **F9** records your attempt to
 `recordings/`, **PageUp / PageDown** change room, and **Cmd+Q** quits.
 
 ### The heroes
+
+Every hero has three pips of a special resource, shown on their card at the top of the screen.
+Special moves cost one pip; walking, jumping, grabbing and basic attacks are free. Pickups in
+each room refill pips, and resetting a room refills everything.
+
+| Hero | Resource | Spent by | Refilled by |
+|---|---|---|---|
+| Uruk | Swoll | Swoll Aura (only if it heals someone), Command | Protein stations (one use each) |
+| Andead | Rage | SMASH, a full-power (3) Heave throw | Devouring food or a defeated enemy (also +2 hearts) |
+| Felyna | Gas | Butt Thruster, Thunderous Belch, Fartflame, Sleeping Gas | Snacks and beans |
+| Otto | Battery | Protect Sheet, Freeze Panes, Clippy | Coffee, or a wall outlet (one use each) |
 
 When carrying something, Up and Down set the throw power, and an arc shows where it will land.
 
@@ -67,26 +93,27 @@ When carrying something, Up and Down set the throw power, and an arc shows where
   - Grab: picks up and throws allies and light objects (Spot Me!). Throwing during a jump
     releases at the apex.
   - Attack: chalk.
-  - 1: Swoll Aura heals and revives, using protein charges.
+  - 1: Swoll Aura heals and revives nearby friends.
   - 2: commands Andead (stop a charge, come here, or heel).
   - *Flaw:* protein shakes give 3 big jumps, then the crash.
 - **Andead**, the strongman: heaves heavy things, enemies and allies.
   - Attack: SMASH hits enemies and levers and breaks cracked walls.
   - 1: Back Day. He braces so others can stand on him, and a jump off his back launches
     them high.
+  - 2: Devour food or a defeated enemy.
   - *Flaw:* he charges any awake enemy he can see, and only Uruk can call him off.
 - **Felyna**, the gassy shape-shifter:
   - Jump in mid-air: Butt Thruster.
   - Attack: Thunderous Belch, which pushes things and stuns rats.
-  - 1: Fartflame burns webs.
-  - 2: Sleeping Gas. Snacks refill her gas.
-  - 3: shift to panther, then armadillo (throwable, fits through mouseholes).
-  - Down+3: back to elf.
-  - Grab: pulls a lever, or sends Jimothy the familiar through vents.
+  - 1: Fartflame burns webs. 2: Sleeping Gas.
+  - 3: shift elf, then panther, then armadillo (throwable, fits through mouseholes), then
+    back to elf.
+  - Grab as an elf: sends Jimothy the raccoon through vents (3 calls him back).
   - *Flaw:* changing back to elf always toots, and the noise wakes nearby sleepers.
 - **Otto**, the spreadsheet sorcerer: 2 hearts.
   - Attack: Apply Slicer.
   - Hold 1 (Protect Sheet) or hold 2 (Freeze Panes): aim with Left/Right, release to cast.
+    Unfreezing is free.
   - 3: Clippy, a remote hand that grabs and carries things.
   - While Otto is in play, Show Formulas labels every weight and door requirement.
   - *Flaw:* he flees from nearby awake enemies.
@@ -99,7 +126,7 @@ When carrying something, Up and Down set the throw power, and an arc shows where
    archer.
 4. **Mirror, Mirror**: Andead hates what he sees.
 
-Stuck? Pause for hints, or press F10 to watch the solution.
+Stuck? Open the menu for hints, or press F10 to watch the solution.
 
 ## Development
 

@@ -2877,6 +2877,8 @@ name = "golds_gains"
 version = "0.3.0"
 dependencies = [
  "bevy",
+ "ron 0.10.1",
+ "serde",
  "whey_art",
  "whey_sfx",
  "whey_sim",
