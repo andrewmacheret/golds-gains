@@ -312,16 +312,6 @@ fn body_sprite(w: &World, i: usize, fx: &Fx) -> (String, u32, i32) {
                             pick("panther")
                         }
                     }
-                    Form::Armadillo => {
-                        if b.flight.is_some() || b.carried_by.is_some() || air {
-                            let rot = (anim as i32 * 12 * b.facing.signum()).rem_euclid(360);
-                            return (s("armadillo.ball"), anim, if b.flight.is_some() || air { rot } else { 0 });
-                        } else if moving {
-                            s("armadillo.walk")
-                        } else {
-                            s("armadillo.idle")
-                        }
-                    }
                     Form::Elf => {
                         if h.familiar {
                             s("felyna.channel")

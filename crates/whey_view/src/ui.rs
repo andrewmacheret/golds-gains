@@ -101,8 +101,11 @@ pub fn hero_cards(c: &mut Canvas, art: &Art, w: &World, hud: &Hud) {
 
 fn hero_status(art: &Art, w: &World, h: usize, claimed: bool) -> (String, Rgba) {
     let hs = &w.heroes[h];
-    if hs.downed {
+    if hs.downed && h == URUK {
         return (format!("DOWN {}", (hs.rest + 59) / 60), art.color("red"));
+    }
+    if hs.downed {
+        return ("DOWN".into(), art.color("red"));
     }
     match h {
         URUK if hs.crashed => ("CRASH".into(), art.color("red")),
@@ -126,13 +129,12 @@ mod keys {
     use crate::glyph::Act::*;
     pub const SET_DOWN: &[Key] = &[(Interact, "SET DOWN", false)];
     pub const CARRY: &[Key] = &[(Interact, "THROW", false), (UpDown, "POWER", false)];
-    // Andead's power 3 is the Rage heave.
-    pub const HEAVE: &[Key] = &[(Interact, "THROW", false), (UpDown, "POWER", true)];
     pub const CLIMB: &[Key] = &[(UpDown, "CLIMB", false), (LeftRight, "STEP OFF", false)];
     pub const URUK: &[Key] =
         &[(Attack, "CHALK", true), (A1, "AURA", true), (A2, "COMMAND", false), (Interact, "SPOT ME", false)];
     pub const BRACED: &[Key] = &[(A1, "STAND UP", false)];
-    pub const ANDEAD: &[Key] = &[(Attack, "SMASH", true), (A1, "BACK DAY", false), (Interact, "HEAVE", false)];
+    pub const ANDEAD: &[Key] = &[(Attack, "SMASH", true), (A1, "BACK DAY", false), (Interact, "LEVER", false)];
+    pub const DOWNED: &[Key] = &[(Jump, "HOLD: BACK TO START", false)];
     pub const JIMOTHY: &[Key] = &[(Move, "JIMOTHY", false), (Interact, "USE", false), (A3, "RECALL", false)];
     pub const ELF: &[Key] = &[
         (Attack, "BELCH", true),
@@ -141,28 +143,29 @@ mod keys {
         (A3, "PANTHER", false),
         (Interact, "JIMOTHY", false),
     ];
-    pub const PANTHER: &[Key] = &[(Attack, "POUNCE", false), (A3, "ARMADILLO", false)];
-    pub const ARMADILLO: &[Key] = &[(A3, "ELF (TOOT!)", false)];
+    pub const PANTHER: &[Key] = &[(Attack, "POUNCE", false), (A3, "ELF (TOOT!)", false)];
     pub const CLIPPY: &[Key] = &[(Move, "CLIPPY", false), (Interact, "USE", false), (A3, "RECALL", false)];
     pub const AIM: &[Key] = &[(LeftRight, "PICK A FRIEND, LET GO TO CAST", false)];
     pub const OTTO: &[Key] =
         &[(Attack, "SLICER", false), (A1, "SHEET", true), (A2, "FREEZE", true), (A3, "CLIPPY", true)];
     #[cfg(test)]
-    pub const ALL: [&[Key]; 15] =
-        [SET_DOWN, CARRY, HEAVE, CLIMB, URUK, BRACED, ANDEAD, JIMOTHY, ELF, PANTHER, ARMADILLO, CLIPPY, AIM, OTTO, &[]];
+    pub const ALL: [&[Key]; 14] =
+        [SET_DOWN, CARRY, CLIMB, URUK, BRACED, ANDEAD, DOWNED, JIMOTHY, ELF, PANTHER, CLIPPY, AIM, OTTO, &[]];
 }
 
 /// What a hero can do right now, for the bottom row. Follows the hero's state: carrying,
 /// climbing, braced, Felyna's form, a familiar out, or Otto aiming.
 pub fn hero_keys(w: &World, h: usize) -> &'static [Key] {
     let (hs, b) = (&w.heroes[h], &w.bodies[h]);
+    if hs.downed && h != URUK {
+        return keys::DOWNED;
+    }
     if hs.downed || b.carried_by.is_some() {
         return &[];
     }
     if let Some(c) = b.carrying {
         return match w.bodies[c as usize].kind {
             Kind::Plate => keys::SET_DOWN,
-            _ if h == ANDEAD => keys::HEAVE,
             _ => keys::CARRY,
         };
     }
@@ -177,7 +180,6 @@ pub fn hero_keys(w: &World, h: usize) -> &'static [Key] {
         FELYNA => match hs.form {
             Form::Elf => keys::ELF,
             Form::Panther => keys::PANTHER,
-            Form::Armadillo => keys::ARMADILLO,
         },
         _ if w.bodies[CLIPPY].alive => keys::CLIPPY,
         _ if hs.aim.is_some() => keys::AIM,
@@ -195,10 +197,12 @@ fn menu_pills(hud: &Hud) -> Vec<(Act, &'static str)> {
 }
 
 /// Width of the bottom row's contents.
+/// How far `play_hints` advances along the row. Drawn text advances one column past
+/// `text_width` (the trailing gap), so each label counts one extra pixel.
 fn hints_width(pills: &[(Act, &str)], keys: &[Key], d: DeviceKind) -> i32 {
-    let mut wpx = glyph::hint_row_width(pills, d);
+    let mut wpx = glyph::hint_row_width(pills, d) + pills.len() as i32;
     for (k, (a, name, cost)) in keys.iter().enumerate() {
-        wpx += if k == 0 { 15 } else { 10 } + glyph::keycap_width(d, *a) + 3 + whey_art::canvas::text_width(name);
+        wpx += if k == 0 { 15 } else { 10 } + glyph::keycap_width(d, *a) + 3 + whey_art::canvas::text_width(name) + 1;
         wpx += if *cost { 9 } else { 0 };
     }
     wpx
@@ -213,7 +217,7 @@ pub fn play_hints(c: &mut Canvas, art: &Art, w: &World, hud: &Hud) {
     let items = menu_pills(hud);
     let hero = (0..4).find(|&h| hud.players[h] == Some(0));
     let keys = hero.map(|h| hero_keys(w, h)).unwrap_or_default();
-    c.fill_rect_a(2, 344, hints_width(&items, keys, d) + 8, 15, art.color("ink"), 170);
+    c.fill_rect_a(2, 344, hints_width(&items, keys, d) + 12, 15, art.color("ink"), 170);
     let cream = art.color("cream");
     let mut x = 6 + glyph::hint_row(c, art, (6, 348), &items, d, cream);
     if let Some(h) = hero.filter(|_| !keys.is_empty()) {

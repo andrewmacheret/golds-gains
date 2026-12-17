@@ -114,17 +114,23 @@ pub struct Aim {
 /// who runs dry can always walk back for more.
 pub const PIP_MAX: u8 = 1;
 
-/// How long a downed hero lies there before getting back up at the room start (5 s). Swoll
-/// Aura gets them up on the spot sooner.
+/// A downed hero stays down until Uruk's Swoll Aura gets them up. Uruk can't spot himself:
+/// he lies there this long (5 s), then walks it off on the spot.
 pub const REST_TICKS: i32 = 300;
+
+/// Holding Jump this long while downed taps out: the hero is helped back to the room start,
+/// still down, to wait for a spot there. Never needed in a clean run.
+pub const TAP_OUT_TICKS: i32 = 60;
 
 /// Per-hero state beyond the body. Fields unused by a hero stay at defaults.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct HeroState {
     pub claimed: bool,
     pub downed: bool,
-    /// Ticks until a downed hero gets up at the room start.
+    /// Ticks until a downed Uruk walks it off.
     pub rest: i32,
+    /// Ticks Jump has been held while downed (see [`TAP_OUT_TICKS`]).
+    pub tap_out: i32,
     pub cooldown: i32,
     pub invuln: i32,
     pub coyote: i32,
@@ -167,6 +173,7 @@ impl HeroState {
             claimed: false,
             downed: false,
             rest: 0,
+            tap_out: 0,
             cooldown: 0,
             invuln: 0,
             coyote: 0,
@@ -343,8 +350,9 @@ pub struct World {
 
 pub const HERO_SIZES: [(i32, i32); 4] = [(12, 26), (16, 28), (10, 22), (10, 20)];
 pub const HERO_WEIGHTS: [i32; 4] = [2600, 3200, 1400, 1500];
-/// Jimothy the rat familiar weighs 7.5 lb: more than the 5 lb plate he can lift.
-pub const JIMOTHY_WEIGHT: i32 = 75;
+/// Jimothy the raccoon familiar weighs 10 lb: he counts on scales and pressure plates, and Uruk
+/// can carry and throw him like any light object. He lifts one small item (5 lb or less).
+pub const JIMOTHY_WEIGHT: i32 = 100;
 
 impl World {
     pub fn new(room: &RoomDef) -> World {
@@ -669,7 +677,57 @@ impl World {
         }
     }
 
-    /// Hit a body. Heroes have no health: any hit that gets past a Protect Sheet downs them.
+    /// Arrows and blasts don't down a hero: they send them flying, off a ledge, into a pit or
+    /// back toward the start. A Protect Sheet still soaks the hit. Returns true if it landed.
+    pub fn knock_hero(&mut self, i: usize, (kx, ky): (i32, i32)) -> bool {
+        let b = &self.bodies[i];
+        if !b.alive || b.frozen || self.heroes[i].downed || self.heroes[i].invuln > 0 {
+            return false;
+        }
+        if b.bubble {
+            self.pop_bubble(i);
+            self.heroes[i].invuln = 30;
+            return false;
+        }
+        self.emit_at(Ev::Hurt(i as u16), i);
+        if let Some(c) = self.bodies[i].carried_by {
+            self.drop_carried(c as usize);
+        }
+        self.drop_carried(i);
+        self.heroes[i].climbing = false;
+        self.heroes[i].auto_release = false;
+        self.heroes[i].aim = None;
+        self.heroes[i].invuln = 30;
+        // Back Day: a braced Andead doesn't budge.
+        if self.heroes[i].braced {
+            return true;
+        }
+        let b = &mut self.bodies[i];
+        b.fly = false;
+        b.vx = kx;
+        b.vy = ky;
+        b.grounded = false;
+        b.stun = 30;
+        true
+    }
+
+    /// Shove Jimothy like an arrow shoves a hero: he lets go of what he carries (and whoever
+    /// carries him lets go), then flies. Off a ledge he falls; into a pit he goes back to Felyna.
+    pub fn knock_jimothy(&mut self, (kx, ky): (i32, i32)) {
+        let j = JIMOTHY;
+        if let Some(c) = self.bodies[j].carried_by {
+            self.drop_carried(c as usize);
+        }
+        self.drop_carried(j);
+        self.emit_at(Ev::Hurt(j as u16), j);
+        let b = &mut self.bodies[j];
+        b.vx = kx;
+        b.vy = ky;
+        b.grounded = false;
+        b.flight = Some(Flight { thrower: None, t: 0, pushed: true });
+    }
+
+    /// Hit a body. Heroes have no health: a bite that gets past a Protect Sheet downs them.
     /// Enemies lose `dmg` hp and are knocked out (asleep, hp refilled) at 0. Returns true if the
     /// hit landed (not blocked or immune).
     pub fn hurt(&mut self, i: usize, dmg: i32, knock: Option<(i32, i32)>) -> bool {

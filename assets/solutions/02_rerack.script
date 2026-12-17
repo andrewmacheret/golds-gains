@@ -1,19 +1,24 @@
-# Always Rerack Your Weights: 45 + 45 + 25 + 5 + 2.5 + 2.5 + armadillo (10) = 135.
+# Always Rerack Your Weights: 45 + 45 + 25 + 5 + 2.5 + 2.5 + Jimothy (10) = 135.
 as andead
 expect andead pips 0
-walk_to 17                 # the turkey leg: full Rage
+walk_to 17                 # the turkey leg: Rage
 expect andead pips 1
 walk_to 6
 face left
 tap X                      # SMASH the shed
 wait 40
+
+as uruk
+walk_to 9
+tap 2                      # ANDEAD! HERE! (he stays put, off the pan)
+wait 40
 walk_to 3
 face left
-tap I                      # 45 from the shed
+tap I                      # 45 from the shed: Uruk lifts every plate
 expect carrying
 walk_to 27
 face right
-tap I                      # power 0: set it down
+tap I                      # plates are only ever set down
 wait 10
 walk_to 12
 face right
@@ -26,7 +31,6 @@ wait 10
 walk_to 22
 expect scale pan 90
 
-as uruk
 walk_to 13
 tap J
 wait 12
@@ -122,13 +126,15 @@ tap 3                      # dismiss
 expect scale pan 125
 
 as felyna
-walk_to 22
-tap 3                      # panther
-wait 6
-tap 3                      # armadillo
-expect armadillo
-walk_to 24.5
+walk_to 22                 # off the pan
+face right
+tap I                      # summon Jimothy: 10 lb of raccoon
+expect jimothy alive
+press R
+until jimothy past 25.5 within 90
+release
 until gate door open within 60
+tap 3                      # call him home: the door stays open
 walk_to 34
 
 as otto

@@ -302,7 +302,6 @@ pub(crate) fn raw(sfx: Sfx) -> Vec<f32> {
         Sfx::Panic => panic_squeaks(),
         Sfx::Chalk => chalk(),
         Sfx::Explosion => explosion(),
-        Sfx::Bounce => bounce(),
         Sfx::Snore => snore(),
         Sfx::Chomp => chomp(),
         Sfx::PowerUp => power_up(),
@@ -1054,13 +1053,6 @@ fn panic_squeaks() -> Vec<f32> {
         };
         layer(&mut out, sfxr(&p, 480 + k), k as f32 * 0.11, 1.0 - k as f32 * 0.08);
     }
-    out
-}
-
-fn bounce() -> Vec<f32> {
-    let mut out = Vec::new();
-    layer(&mut out, boing(0.3, 180.0, 18.0, 0.25, -0.5), 0.0, 1.0);
-    layer(&mut out, thump(0.12, 180.0, 70.0, 0.6, 530), 0.0, 0.8);
     out
 }
 

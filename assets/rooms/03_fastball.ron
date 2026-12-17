@@ -1,12 +1,12 @@
 Room(
     name: "Fastball Special",
-    subtitle: "Uruk throws. Andead lifts. Otto worries.",
+    subtitle: "Uruk throws. Andead braces. Otto worries.",
     hints: [
         "Nobody can jump that high alone. Not even off Andead's Back Day ({A1}) springboard.",
-        "Felyna's Armadillo is the perfect ball, and it fits through mouseholes. Uruk can throw ({INTERACT}) from the top of a super-jump. Any medium or full throw reaches the long ledge.",
+        "Jimothy is the perfect fastball: 10 lb, and he fits through mouseholes. Uruk can pick him up and throw him ({INTERACT}) from the top of a super-jump. Any medium or full throw reaches the long ledge.",
         "The archer shoots anything that flies. Otto's Protect Sheet (hold {A1}, release) soaks one hit, once he has charged at the wall outlet.",
-        "Armadillos can't pull levers. {A3} turns her back into an elf.",
-        "A wild throw always ends back at the start, by chasm or by arrow. Recharge Otto and go again.",
+        "Felyna steers Jimothy from the start floor. He can pull the bridge lever himself. If he's lost, {A3} calls him home.",
+        "A wild throw always ends back at the start: the chasm catches misses, and an arrow knocks you off the ledge. Recharge Otto and go again.",
     ],
     tiles: r#"
 ########################################
@@ -60,7 +60,7 @@ Room(
         Sign(at: 'a', text: "GLOBOLD ARCHERY CLUB. MEMBERS ONLY. ASK ABOUT OUR PLATINUM TIER: NOW WITH 20% MORE ARROWS!"),
         Gate(at: 'g', id: "bridge", size: (21, 1), mode: Bridge, cond: Lever("lever"), latch: true),
         Lever(at: 'l', id: "lever"),
-        Archer(at: 'k', facing: Left, watch: Some((17, 1, 6, 12)), armored: true),
+        Archer(at: 'k', facing: Left, watch: Some((17, 1, 3, 12)), armored: true),
         Refill(at: 'o', item: Outlet),
         Refill(at: 'p', item: Station),
         Exit(at: 'e'),

@@ -48,7 +48,7 @@ use Cost::{Free, Pip};
 
 pub const HEROES: [HeroHelp; 4] = [
     HeroHelp {
-        role: "THE LEADER: JUMPS HIGH, THROWS FRIENDS, REVIVES",
+        role: "THE LEADER: JUMPS HIGH, LIFTS, THROWS, REVIVES",
         colour: "orc",
         resource: "SWOLL",
         icon: "hud.charge",
@@ -62,7 +62,7 @@ pub const HEROES: [HeroHelp; 4] = [
                 &[Act::Interact],
                 "SPOT ME",
                 Free,
-                "PICK UP A FRIEND OR A WEIGHT UP TO 25 LB. AGAIN TO THROW. PLATES ARE ONLY SET DOWN.",
+                "THE ONLY LIFTER: FRIENDS, PLATES, NAPPING ENEMIES, UP TO 150 LB. AGAIN TO THROW.",
             ),
             ab(&[Act::UpDown], "THROW POWER", Free, "WHILE CARRYING: SETS THE ARC. POWER 0 SETS IT DOWN."),
             ab(
@@ -81,13 +81,13 @@ pub const HEROES: [HeroHelp; 4] = [
                 &[Act::A1],
                 "SWOLL AURA",
                 Pip,
-                "EVERY DOWNED FRIEND NEARBY GETS UP ON THE SPOT. FREE IF NOBODY IS DOWN.",
+                "DOWNED FRIENDS NEARBY GET UP. THEY STAY DOWN UNTIL THEN. FREE IF NOBODY IS DOWN.",
             ),
             ab(&[Act::A2], "COMMAND", Free, "SHOUT AT ANDEAD: COME HERE, HEEL, OR STOP CHARGING."),
         ],
     },
     HeroHelp {
-        role: "THE MUSCLE: LIFTS, THROWS AND SMASHES ANYTHING",
+        role: "THE MUSCLE: BRACES, SMASHES AND CHARGES",
         colour: "zombie",
         resource: "RAGE",
         icon: "hud.rage",
@@ -95,17 +95,10 @@ pub const HEROES: [HeroHelp; 4] = [
         flaw: "CHARGES AT ANY AWAKE ENEMY HE SEES, EVEN THROUGH GLASS (ONLY A CHARGE BREAKS A MIRROR). WHEN NOBODY DRIVES HIM, HE FOLLOWS URUK.",
         forms: &["andead.idle"],
         abilities: &[
-            ab(&[Act::Interact], "HEAVE", Free, "LIFT 45S, FRIENDS AND SLEEPING ENEMIES. NO JUMPING WHILE CARRYING."),
-            ab(
-                &[Act::UpDown],
-                "THROW POWER",
-                Free,
-                "WHILE CARRYING: SETS THE ARC. 0 SETS IT DOWN. PLATES ARE NEVER THROWN.",
-            ),
-            ab(&[Act::UpDown], "BIG HEAVE", Pip, "POWER 3 USES HIS RAGE. WITHOUT RAGE HE TOPS OUT AT 2."),
-            ab(&[Act::Attack], "SMASH", Pip, "BREAKS CRACKED WALLS, HITS LEVERS AND ENEMIES."),
+            ab(&[Act::Attack], "SMASH", Pip, "BREAKS CRACKED WALLS, FLIPS LEVERS AND KNOCKS ENEMIES OUT."),
             ab(&[Act::A1], "BACK DAY", Free, "BRACE, AND URUK CAN SUPER-JUMP OFF HIS BACK. {A1} AGAIN TO STAND UP."),
-            ab(&[], "MUSCLE", Free, "RUSTED, STIFF LEVERS NEED URUK OR ANDEAD. FAMILIARS CAN'T BUDGE THEM."),
+            ab(&[Act::Interact], "PULL", Free, "PULLS LEVERS, EVEN RUSTED STIFF ONES. FAMILIARS CAN'T BUDGE THOSE."),
+            ab(&[], "320 LB", Free, "HE DOESN'T LIFT OR THROW, AND NOBODY CAN LIFT HIM. NOT EVEN URUK."),
         ],
     },
     HeroHelp {
@@ -115,14 +108,19 @@ pub const HEROES: [HeroHelp; 4] = [
         icon: "hud.gas",
         refill_extra: "",
         flaw: "TURNING BACK INTO AN ELF LETS OUT A LOUD TOOT. IT WAKES UP SLEEPERS.",
-        forms: &["felyna.idle", "panther.idle", "armadillo.idle"],
+        forms: &["felyna.idle", "panther.idle", "jimothy.idle"],
         abilities: &[
             ab(&[Act::Jump], "BUTT THRUSTER", Pip, "A FART OUT THE BACK: JUMP AGAIN IN MID-AIR (ELF ONLY)."),
             ab(&[Act::Attack], "THUNDER BELCH", Pip, "OUT THE FRONT: SHOVES LIGHT THINGS AND STUNS ENEMIES."),
             ab(&[Act::A1], "FARTFLAME", Pip, "OUT THE BACK: BURNS WEBS AND SINGES ENEMIES. FACE AWAY TO AIM."),
             ab(&[Act::A2], "SLEEPING GAS", Pip, "OUT THE BACK: A CLOUD BEHIND HER PUTS ENEMIES TO SLEEP."),
-            ab(&[Act::A3], "SHAPESHIFT", Free, "ELF > PANTHER (POUNCE: {ATTACK}) > ARMADILLO (THROWABLE)."),
-            ab(&[Act::Interact], "JIMOTHY", Free, "AS AN ELF, SEND HER RACCOON INTO VENTS. {A3} CALLS HIM BACK."),
+            ab(&[Act::A3], "SHAPESHIFT", Free, "ELF (140 LB) <> PANTHER (95 LB, POUNCE: {ATTACK}). BACK TO ELF TOOTS."),
+            ab(
+                &[Act::Interact],
+                "JIMOTHY",
+                Free,
+                "AS AN ELF: 10 LB RACCOON. FITS VENTS, PULLS LEVERS, URUK CAN THROW HIM. {A3} RECALLS.",
+            ),
         ],
     },
     HeroHelp {
@@ -158,11 +156,12 @@ pub const CONTROL_ROWS: [(Act, &str); 10] = [
 ];
 
 /// One line each on the controls page (`RULE_W` wide).
-pub const RULES: [&str; 6] = [
+pub const RULES: [&str; 7] = [
     "GET ALL FOUR TO THE EXIT. PLAYING SOLO? {SWAP} SWAPS HERO; ANDEAD FOLLOWS URUK.",
-    "{INTERACT} USES LEVERS AND LIFTS THINGS. CARRYING? {UD} SETS THROW POWER; 0 SETS IT DOWN.",
+    "{INTERACT} PULLS LEVERS. URUK LIFTS AND THROWS: {UD} SETS THE POWER, 0 SETS IT DOWN.",
     "EVERYONE STARTS EMPTY AND HOLDS ONE CHARGE. REFILLS NEVER RUN OUT: WALK BACK TO ONE.",
-    "ONE HIT AND YOU'RE DOWN. URUK'S AURA REVIVES, OR YOU GET UP AT THE START IN 5 S.",
+    "A BITE DOWNS YOU UNTIL URUK'S AURA. ARROWS AND BLASTS JUST KNOCK YOU FLYING.",
+    "URUK WALKS IT OFF. DOWN WHERE HE CAN'T REACH YOU? HOLD {JUMP} TO GO BACK TO THE START.",
     "KNOCKED-OUT ENEMIES JUST NAP. PLATES ARE SET DOWN, NEVER THROWN. {UP} CLIMBS LADDERS.",
     "THE BOTTOM ROW SHOWS YOUR HERO'S BUTTONS. STUCK? HOLD {RESET}, OR GET A HINT IN THE MENU.",
 ];

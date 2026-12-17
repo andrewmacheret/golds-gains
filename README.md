@@ -88,7 +88,7 @@ walking, jumping, grabbing and basic attacks are free.
 | Hero | Resource | Spent by |
 |---|---|---|
 | Uruk | Swoll | Chalk Bullet, Swoll Aura (only if it revives someone) |
-| Andead | Rage | SMASH, a full-power (3) Heave throw |
+| Andead | Rage | SMASH |
 | Felyna | Gas | Butt Thruster, Thunderous Belch, Fartflame, Sleeping Gas |
 | Otto | Battery | Protect Sheet, Freeze Panes, Clippy |
 
@@ -110,47 +110,58 @@ to a refill and goes again, so running out never forces a restart.
 
 The help menu's REFILLS page lists all of this.
 
-When carrying something, Up and Down set the throw power, and an arc shows where it will land.
-Weight plates are the exception: always rerack your weights, so a plate is only ever set down in
-front of you, never thrown.
+**Only Uruk lifts and throws.** He carries friends (everyone but Andead), Jimothy, weight plates
+and napping enemies, up to 150 lb. While he's carrying, Up and Down set the throw power, and an
+arc shows where it will land. Weight plates are the exception: always rerack your weights, so a
+plate is only ever set down in front of you, never thrown. Andead lifts nothing and nobody lifts
+Andead.
 
-**Getting hit.** Heroes have no health. Any hit (an arrow, a rat's bite) knocks a hero down. Uruk's
-Swoll Aura stands every downed friend nearby back up on the spot, Uruk included, for 1 Swoll.
-Otherwise a downed hero rests for 5 seconds (DOWN on their card), then gets up at their room-start
-spot, keeping their pip; Felyna comes back as an elf. Falling into a pit just puts a hero back at
-the start. Nothing ever forces a room restart.
+**Getting hit.** Heroes have no health. Only a rat's bite knocks a hero down. Arrows and blasts
+just knock heroes flying: off a ledge, into the chasm, or back toward the start. Falling into a
+pit puts a hero back at the start.
 
-**Enemies** are never killed, only knocked out: a beaten rat or archer falls asleep. Sleepers can
-be heaved like any napping enemy, and noise (Felyna's toot) wakes them up again.
+- A downed friend stays down (DOWN on their card) until Uruk's Swoll Aura stands them back up on
+  the spot, for 1 Swoll. Pips and progress are kept.
+- Uruk can't spot himself, so he walks it off after 5 seconds.
+- Down somewhere Uruk can't reach? Hold Jump for a second to be helped back to your room-start
+  spot, still down, where Uruk can get to you. Felyna comes back as an elf.
+
+Any room with a rat also has a Swoll refill, so nothing ever forces a room restart.
+
+**Enemies** are never killed, only knocked out: a beaten rat or archer falls asleep. Uruk can
+carry and throw a sleeper like any napping enemy, and noise (a SMASH, Felyna's toot) wakes them
+up again.
 
 **Climbing.** Hold Up on a ladder or chain to climb, and step off at the top with Left or Right.
 Rooms have return paths, so nobody gets stranded on the wrong side of a wall.
 
 - **Uruk**, the athlete: high jump, climbs holds (Up).
-  - Grab: picks up and throws allies and light objects (Spot Me!). Throwing during a jump
-    releases at the apex.
+  - Grab: Spot Me! The only lifter: picks up and throws friends, Jimothy, plates and napping
+    enemies, up to 150 lb. Throwing during a jump releases at the apex.
   - Attack: Chalk Bullet (1 Swoll) knocks out a rat and hits target buttons.
-  - 1: Swoll Aura (1 Swoll) stands every downed friend nearby back up.
+  - 1: Swoll Aura (1 Swoll) stands every downed friend nearby back up. Free if nobody's down.
   - 2: commands Andead (stop a charge, come here, or heel). Free.
   - Jumping off a braced Andead's back is a super-jump. Only Uruk has the legs for it.
   - Rusted, stiff levers need Uruk or Andead. Familiars (Clippy, Jimothy) can't budge them.
   - *Flaw:* pre-workout gives 3 big jumps, then the crash.
-- **Andead**, the strongman: heaves heavy things, enemies and allies.
-  - Grab also lifts sleeping and knocked-out enemies. A napping rat set down on the floor makes
-    a step stool. He can't jump while carrying.
-  - Attack: SMASH hits enemies and levers and breaks cracked walls.
+- **Andead**, the strongman (320 lb): braces, smashes and charges, but never lifts or throws.
+  - Grab pulls levers, even rusted stiff ones.
+  - Attack: SMASH (1 Rage) knocks enemies out, flips levers (the heavy ones need it) and breaks
+    cracked walls.
   - 1: Back Day. He braces so others can stand on him, and Uruk super-jumps off his back.
     Press 1 again to stand up.
-  - *Flaw:* he charges any awake enemy he can see, and only Uruk can call him off.
+  - *Flaw:* he charges any awake enemy he can see, even through glass, and only Uruk can call
+    him off. Only his charge breaks a mirror. Unclaimed, he follows Uruk.
 - **Felyna**, the gassy shape-shifter:
   - Farts come out of her back and belches out of her front, so aim accordingly.
   - Jump in mid-air: Butt Thruster.
   - Attack: Thunderous Belch, out the front, which pushes things and stuns rats.
   - 1: Fartflame, out the back: face away from a web to burn it. 2: Sleeping Gas, a cloud
     behind her.
-  - 3: shift elf (140 lb), then panther (95 lb, pounces), then armadillo (10 lb, throwable,
-    fits through mouseholes), then back to elf.
-  - Grab as an elf: sends Jimothy the raccoon (7.5 lb) through vents (3 calls him back).
+  - 3: shift between elf (140 lb) and panther (95 lb, pounces).
+  - Grab as an elf: summons Jimothy the raccoon (10 lb). He fits through vents and mouseholes,
+    pulls normal levers, carries one small item, counts on scales and plates, and Uruk can throw
+    him. 3 calls him back.
   - *Flaw:* changing back to elf always toots, and the noise wakes nearby sleepers.
 - **Otto**, the spreadsheet sorcerer.
   - Attack: Apply Slicer.
@@ -164,13 +175,17 @@ Rooms have return paths, so nobody gets stranded on the wrong side of a wall.
 
 1. **DOD's Workshop**: a tutorial covering every hero's basics. The shelf lever is so high
    that only Uruk can reach it, super-jumping off Andead's Back Day.
-2. **Always Rerack Your Weights**: put exactly 135 lb on the scale. Plates are set down, never
-   thrown, so every 45 stays where Andead can reach it.
-3. **Fastball Special**: Back Day, an apex throw, an armadillo and a Protect Sheet, against an
-   archer, over a chasm. The far ledge is long, so any medium or full throw lands.
-4. **Mirror, Mirror**: Andead hates what he sees in the locker-room mirror, and his lunch (a
-   turkey leg) is hanging out of reach. A ladder on the far side brings anyone who hops the
-   mirror wall back.
+2. **Always Rerack Your Weights**: put exactly 135 lb on the scale. Uruk sets plates down, never
+   throws them, and the only way to make 135 is 125 lb of plates plus Jimothy, with Felyna
+   steering him from off the scale.
+3. **Fastball Special**: Back Day, an apex throw and a Protect Sheet send Jimothy over a chasm
+   and past an archer, and he pulls the bridge lever himself. The far ledge is long, so any
+   medium or full throw lands, and an arrow only knocks him back into the chasm.
+4. **Mirror, Mirror**: two gym mirrors, a napping rat named Kyle, and Andead, who charges
+   anything he sees, even through glass. Otto wakes Kyle through the first mirror, a napping
+   Kyle becomes a step stool to Andead's turkey leg, Felyna burns the cobweb, and Uruk
+   jump-throws Kyle over the second mirror so Andead charges through it. A ladder behind the
+   second mirror brings back anyone who hops it.
 
 Each room has one sign, and it's only there for flavor. Stuck? Open the menu for hints, or press
 F10 to watch the solution. Both are opt-in.

@@ -1,18 +1,20 @@
-# Fastball Special: Armadillo + Protect Sheet + Back Day + an apex throw.
+# Fastball Special: Jimothy + Protect Sheet + Back Day + an apex throw.
 # Everyone starts empty, so Otto charges at the wall outlet first.
 as felyna
-walk_to 13
-tap 3                      # panther
-wait 6
-tap 3                      # armadillo
-expect armadillo
+walk_to 11
+face right
+tap I                      # summon Jimothy (10 lb of raccoon)
+expect jimothy alive
+press R
+until jimothy past 13.2 within 60
+release
 
 as otto
-expect otto pips 0          # everyone starts empty
+expect otto pips 0         # everyone starts empty
 walk_to 1.5                # the wall outlet
 expect otto pips 1
 walk_to 10
-cast bubble felyna
+cast bubble jimothy
 expect otto pips 0
 
 as andead
@@ -22,9 +24,9 @@ tap 1                      # Back Day: brace
 wait 10
 
 as uruk
-walk_to 12
+walk_to 12.5
 face right
-tap I                      # Spot Me: pick up the armadillo
+tap I                      # Spot Me: pick up Jimothy
 expect carrying
 power 2
 walk_to 15
@@ -38,24 +40,19 @@ expect on andead
 tap J                      # super-jump
 wait 2
 tap I                      # throw at the apex
-expect felyna bubbled
-until not felyna bubbled within 90   # the arrow pops the Protect Sheet mid-flight
-expect felyna flying
-until felyna still within 120
-expect felyna above 6
+expect jimothy bubbled
+until not jimothy bubbled within 90   # the arrow pops the Protect Sheet mid-flight
+expect jimothy flying
+until jimothy still within 120
+expect jimothy above 6
 
 as felyna
-walk_to 28                 # roll out of the mousehole
-tap 3                      # back to elf (*TOOT*): armadillos can't pull levers
-expect elf
-walk_to 30
-tap I                      # pull the lever: the bridge extends
-expect gate bridge open
-press R
-tap J
-until past 32 within 40
+press R                    # Jimothy scurries through the mousehole
+until jimothy past 29.6 within 200
 release
-until grounded within 60
+tap I                      # and pulls the lever: the bridge extends
+expect gate bridge open
+tap 3                      # call him home
 walk_to 36
 
 as otto

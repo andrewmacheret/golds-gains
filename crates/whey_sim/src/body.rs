@@ -56,7 +56,6 @@ pub const FIRST_ENTITY: usize = 6;
 pub enum Form {
     Elf,
     Panther,
-    Armadillo,
 }
 
 impl Form {
@@ -64,7 +63,6 @@ impl Form {
         match self {
             Form::Elf => (10, 22),
             Form::Panther => (20, 17),
-            Form::Armadillo => (12, 12),
         }
     }
 
@@ -73,7 +71,6 @@ impl Form {
             Form::Elf => 1400,
             // Lean and mean: a panther is lighter than the elf who becomes one.
             Form::Panther => 950,
-            Form::Armadillo => 100,
         }
     }
 
@@ -81,7 +78,6 @@ impl Form {
         match self {
             Form::Elf => "elf",
             Form::Panther => "panther",
-            Form::Armadillo => "armadillo",
         }
     }
 }
@@ -137,8 +133,6 @@ pub enum Support {
 pub struct Flight {
     pub thrower: Option<u16>,
     pub t: i32,
-    /// Rolls and bounces (the armadillo ball).
-    pub ball: bool,
     /// Shoved (belch / knockback) rather than thrown: doesn't press targets.
     pub pushed: bool,
 }

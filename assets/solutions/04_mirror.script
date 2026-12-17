@@ -1,59 +1,92 @@
-# Mirror, Mirror: throw Kyle into the locker room, wake him, and let Andead see red.
-# Andead starts with no Rage, and only a full-power heave clears the mirror. The turkey leg
-# hangs off a meat hook, out of reach from the floor, so the napping Kyle becomes a step stool.
+# Mirror, Mirror: two gym mirrors, one gym rat, and Andead seeing red twice.
+# Everyone starts empty. Kyle naps behind the first mirror, out of reach of every toot.
 as uruk
-walk_to 20                 # wait by the glass, so Andead stays close when he follows
+walk_to 11.5               # wait by the glass, so Andead follows close
+
+as otto
+walk_to 10
+face right
+tap X                      # Apply Slicer: darts fly through glass and wake Kyle
+until enemy 0 awake within 120
+until andead charging within 120   # Andead sees red, and the first mirror shatters
+until not andead charging within 200
+expect enemy 0 asleep      # knocked out cold
+
+as felyna
+walk_to 15                 # the beans never run out
+expect felyna pips 1
+
+as uruk
+walk_to 25.2
+face right
+tap I                      # Spot Me: pick up the napping Kyle
+expect carrying
+power 0
+walk_to 17
+face right
+tap I                      # set him down under the meat hook
+wait 20
+walk_to 13.5
 
 as andead
 expect andead pips 0
-walk_to 11
-face right
-tap I                      # pick up the napping Kyle
-expect carrying
-power 0
-walk_to 16
-face right
-tap I                      # set him down under the hook
-wait 10
 walk_to 16
 press R
 tap J                      # hop onto Kyle
-wait 12
+until grounded within 60
 release
-until grounded
 wait 4
 tap J                      # and reach the turkey leg
-wait 50
+until grounded within 60
 expect andead pips 1       # Rage, from a leg that's still on the hook
 walk_to 15
-until grounded
-walk_to 16
-face right
-tap I                      # Kyle again, still out cold
-expect carrying
-power 3
-walk_to 21.75
-face right
-tap I                      # heave him over the mirror
-expect andead pips 0
-until enemy 0 past 27 within 90
-wait 30
-expect enemy 0 asleep
 
 as felyna
-walk_to 24.75
-tap 3                      # panther
-wait 6
-tap D3                     # back to elf... *TOOT*
-expect elf
-until enemy 0 awake within 5
-until enemy 0 asleep within 150 # Andead charges straight through the glass: Kyle is out cold
+walk_to 26.5
+face left                  # farts come out the back
+tap 1                      # Fartflame: the web goes up in smoke
+expect felyna pips 0
+walk_to 22
 
-walk_to 36
+as uruk
+walk_to 16.6
+face right
+tap I                      # pick Kyle up again
+expect carrying
+power 3
+walk_to 26
+face right
+tap J
+wait 2
+tap I                      # a jump-throw clears the second mirror
+until enemy 0 past 30 within 120
+wait 60
+expect enemy 0 asleep
+
+as andead
+walk_to 24
 as otto
-walk_to 36
+walk_to 26
+face right
+tap X                      # wake Kyle in the locker room
+until enemy 0 awake within 120
+until andead charging within 120
+until not andead charging within 200
+expect enemy 0 asleep
+
+as andead
+walk_to 29.5
+face right
+tap X                      # SMASH the heavy locker lever
+until lever locker on within 30
+expect gate door open
+
 as uruk
 walk_to 37
+as felyna
+walk_to 37
+as otto
+walk_to 37
 as andead
-walk_to 36
+walk_to 37
 until cleared within 60

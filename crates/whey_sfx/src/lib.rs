@@ -109,8 +109,6 @@ pub enum Sfx {
     Panic,
     Chalk,
     Explosion,
-    /// Armadillo ball bouncing off a wall.
-    Bounce,
     /// Sleeping rat snore (quiet).
     Snore,
     /// Andead eats at a food refill: big wet crunches.
@@ -187,7 +185,6 @@ impl Sfx {
         Sfx::Panic,
         Sfx::Chalk,
         Sfx::Explosion,
-        Sfx::Bounce,
         Sfx::Snore,
         Sfx::Chomp,
         Sfx::PowerUp,
@@ -247,7 +244,6 @@ impl Sfx {
             Sfx::Panic => "panic",
             Sfx::Chalk => "chalk",
             Sfx::Explosion => "explosion",
-            Sfx::Bounce => "bounce",
             Sfx::Snore => "snore",
             Sfx::Chomp => "chomp",
             Sfx::PowerUp => "power_up",

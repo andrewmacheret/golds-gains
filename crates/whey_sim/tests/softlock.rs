@@ -3,7 +3,7 @@
 //! A throw, a super-jump or a carry can put a hero almost anywhere open to the air. From every
 //! such spot, each hero must be able to walk, jump, drop and climb back to where they started,
 //! or fall into a pit (which also puts them back at the start). This is checked on a tile graph
-//! with each hero's real jump height, before the room's puzzle is solved and after it.
+//! with each hero's real jump height, at every stage of solving the room's puzzle.
 //!
 //! The model is deliberately cautious: straight-down falls only, short jumps, no standing on
 //! other bodies. So a pass here is a real way home, and any trap it reports is worth a look.
@@ -12,7 +12,7 @@ use std::collections::VecDeque;
 
 use whey_sim::heroes::{self, jump_velocity};
 use whey_sim::physics::GRAVITY;
-use whey_sim::room::{RoomDef, assets_dir, load_room, room_files};
+use whey_sim::room::{EntityDef, RoomDef, assets_dir, load_room, room_files};
 use whey_sim::tiles::{Tile, TileGrid};
 use whey_sim::world::World;
 
@@ -26,9 +26,9 @@ struct Hero {
     holds: bool,
 }
 
-fn heroes(w: &World) -> [Hero; 4] {
+fn heroes() -> [Hero; 4] {
     let rise = |i| {
-        let v = jump_velocity(w, i) as i64;
+        let v = jump_velocity(i) as i64;
         let px = v * v / (2 * GRAVITY as i64) / 256;
         (px / 16) as i32
     };
@@ -204,25 +204,88 @@ fn stranded(g: &TileGrid, hero: &Hero, home: (i32, i32)) -> Vec<(i32, i32)> {
     out
 }
 
-/// The room once everything breakable is broken and every gate is open.
-fn solved(g: &TileGrid) -> TileGrid {
-    let mut g = g.clone();
-    for t in &mut g.cells {
-        *t = match *t {
-            Tile::Cracked | Tile::Web | Tile::Mirror => Tile::Empty,
-            Tile::DoorClosed(i) => Tile::DoorOpen(i),
-            Tile::BridgeOff(i) => Tile::BridgeOn(i),
-            t => t,
-        };
+/// What can change in a room as it's played: each run of breakable tiles (a whole mirror, a
+/// cracked wall, a cobweb) breaks as one, and each gate opens as one.
+fn parts(g: &TileGrid) -> Vec<Vec<usize>> {
+    let key = |t: Tile| match t {
+        Tile::Cracked => Some(0),
+        Tile::Web => Some(1),
+        Tile::Mirror => Some(2),
+        Tile::DoorClosed(i) => Some(100 + i as i32),
+        Tile::BridgeOff(i) => Some(1000 + i as i32),
+        _ => None,
+    };
+    let mut seen = vec![false; g.cells.len()];
+    let mut out = Vec::new();
+    for start in 0..g.cells.len() {
+        let Some(k) = key(g.cells[start]) else { continue };
+        if seen[start] {
+            continue;
+        }
+        let mut part = Vec::new();
+        let mut q = VecDeque::from([start]);
+        while let Some(c) = q.pop_front() {
+            if seen[c] || key(g.cells[c]) != Some(k) {
+                continue;
+            }
+            seen[c] = true;
+            part.push(c);
+            let (x, y) = ((c as i32) % g.w, (c as i32) / g.w);
+            for (nx, ny) in [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)] {
+                // Gates open as a whole, wherever their cells are.
+                if nx >= 0 && ny >= 0 && nx < g.w && ny < g.h {
+                    q.push_back((ny * g.w + nx) as usize);
+                }
+            }
+            if k >= 100 {
+                q.extend((0..g.cells.len()).filter(|&j| key(g.cells[j]) == Some(k)));
+            }
+        }
+        out.push(part);
     }
-    g
+    out
+}
+
+fn opened(t: Tile) -> Tile {
+    match t {
+        Tile::Cracked | Tile::Web | Tile::Mirror => Tile::Empty,
+        Tile::DoorClosed(i) => Tile::DoorOpen(i),
+        Tile::BridgeOff(i) => Tile::BridgeOn(i),
+        t => t,
+    }
+}
+
+/// The room at every stage of being solved: each combination of broken walls and open gates
+/// (or, in a room with many parts, each part on its own), from untouched to fully solved.
+fn stages(g: &TileGrid) -> Vec<(String, TileGrid)> {
+    let parts = parts(g);
+    let n = parts.len();
+    let masks: Vec<u32> = if n <= 8 {
+        (0..1u32 << n).collect()
+    } else {
+        std::iter::once(0).chain((0..n).map(|i| 1 << i)).chain(std::iter::once((1u32 << n) - 1)).collect()
+    };
+    masks
+        .into_iter()
+        .map(|m| {
+            let mut g = g.clone();
+            for (i, part) in parts.iter().enumerate() {
+                if m & (1 << i) != 0 {
+                    for &c in part {
+                        g.cells[c] = opened(g.cells[c]);
+                    }
+                }
+            }
+            (format!("stage {m:#b}"), g)
+        })
+        .collect()
 }
 
 fn check(def: &RoomDef) -> Vec<String> {
     let w = World::new(def);
     let mut out = Vec::new();
-    for (state, g) in [("unsolved", w.grid.clone()), ("solved", solved(&w.grid))] {
-        for (i, hero) in heroes(&w).iter().enumerate() {
+    for (state, g) in stages(&w.grid) {
+        for (i, hero) in heroes().iter().enumerate() {
             let s = stranded(&g, hero, def.heroes[i]);
             if !s.is_empty() {
                 out.push(format!("{} ({state}): {} stuck at {s:?}", def.key, hero.name));
@@ -242,11 +305,27 @@ fn every_spot_has_a_way_home() {
 }
 
 #[test]
+fn a_room_that_can_down_a_hero_can_revive_them() {
+    // Only a rat's bite downs a hero (arrows and blasts knock them off ledges instead), and
+    // only Uruk's Swoll Aura gets them up. So any room with a rat needs a refill Uruk can use.
+    for p in room_files(&assets_dir()) {
+        let key = p.file_stem().unwrap().to_string_lossy().into_owned();
+        let def = load_room(&assets_dir(), &key).unwrap();
+        let rats = def.entities.iter().any(|e| matches!(e, EntityDef::Rat { .. }));
+        let swoll =
+            def.entities.iter().any(|e| matches!(e, EntityDef::Refill { item, .. } if item.charges(heroes::URUK)));
+        assert!(!rats || swoll, "{key}: a rat can down a hero, but nothing refills Uruk's Swoll");
+    }
+}
+
+#[test]
 fn the_check_finds_the_old_mirror_trap() {
-    // Without the far-side ladder, anyone who got over the glass was stuck there.
+    // Without the locker-room ladder, anyone who got over the second mirror (a throw, a
+    // super-jump) was stuck behind it until it broke.
     let p = assets_dir().join("rooms").join("04_mirror.ron");
-    let src = std::fs::read_to_string(&p).unwrap().replace("ML", "M.");
-    let def = RoomDef::parse(&src, "04_mirror").unwrap();
+    let src = std::fs::read_to_string(&p).unwrap();
+    assert_eq!(src.matches("ML").count(), 6);
+    let def = RoomDef::parse(&src.replace("ML", "M."), "04_mirror").unwrap();
     let traps = check(&def);
-    assert!(traps.iter().any(|t| t.contains("(unsolved): uruk stuck")), "{traps:?}");
+    assert!(traps.iter().any(|t| t.contains("uruk stuck")), "{traps:?}");
 }

@@ -612,7 +612,7 @@ nlllllllllllllllllln
 ..N..............N..
 end
 
-# a knocked-out enemy: stays put; Andead can Devour it for Rage
+# a knocked-out enemy (unused since Devour was cut; kept for Stage 4's corpse ideas)
 sprite corpse
 outline k
 stitch

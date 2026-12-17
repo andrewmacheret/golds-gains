@@ -157,32 +157,31 @@ impl Runner {
                         let other = hero_arg(rest.first().ok_or("on <hero>")?)?;
                         return Ok(b.grounded && b.support == crate::body::Support::Body(other as u16));
                     }
+                    "grounded" => return Ok(b.grounded),
+                    "still" => return Ok(b.grounded && b.vx == 0 && b.vy == 0),
+                    "airborne" => return Ok(!b.grounded),
+                    "apex" => return Ok(!b.grounded && b.vy >= 0),
+                    "rising" => return Ok(!b.grounded && b.vy < 0),
+                    "carrying" => return Ok(b.carrying.is_some()),
+                    "empty" => return Ok(b.carrying.is_none()),
+                    "carried" => return Ok(b.carried_by.is_some()),
+                    "flying" => return Ok(b.flight.is_some()),
+                    "frozen" => return Ok(b.frozen),
+                    "bubbled" => return Ok(b.bubble),
                     _ => {}
                 }
                 if h >= 4 {
                     return Err(format!("unknown familiar condition {state:?}"));
                 }
-                let b = &w.bodies[h];
                 let hs = &w.heroes[h];
                 match state {
-                    "grounded" => b.grounded,
-                    "still" => b.grounded && b.vx == 0 && b.vy == 0,
-                    "airborne" => !b.grounded,
-                    "apex" => !b.grounded && b.vy >= 0,
-                    "rising" => !b.grounded && b.vy < 0,
                     "downed" => hs.downed,
                     "up" => !hs.downed,
-                    "carrying" => b.carrying.is_some(),
-                    "empty" => b.carrying.is_none(),
-                    "carried" => b.carried_by.is_some(),
-                    "flying" => b.flight.is_some(),
-                    "frozen" => b.frozen,
-                    "bubbled" => b.bubble,
                     "braced" => hs.braced,
                     "charging" => hs.charge != crate::world::Charge::Idle,
                     "fleeing" => hs.fleeing,
                     "climbing" => hs.climbing,
-                    "elf" | "panther" | "armadillo" => hs.form.name().eq_ignore_ascii_case(state),
+                    "elf" | "panther" => hs.form.name().eq_ignore_ascii_case(state),
                     "in_exit" => crate::body::point_in(w.exit, b.cx(), b.cy()),
                     "pips" => hs.pips == num::<u8>(rest.first(), "pip count")?,
                     _ => return Err(format!("unknown condition {state:?}")),

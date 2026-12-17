@@ -85,7 +85,6 @@ fn related(w: &World, i: usize, j: usize) -> bool {
 
 pub fn move_body(w: &mut World, i: usize, plats: &[Plat]) {
     let pg = passes_grate(&w.bodies[i]);
-    let ball = w.bodies[i].flight.is_some_and(|f| f.ball);
     {
         let b = &mut w.bodies[i];
         if !b.fly {
@@ -129,11 +128,7 @@ pub fn move_body(w: &mut World, i: usize, plats: &[Plat]) {
         let b = &mut w.bodies[i];
         b.x = if step > 0 { snapped.clamp(old, nx) } else { snapped.clamp(nx, old) };
         b.wall = step.signum();
-        if ball {
-            b.vx = -b.vx * 6 / 10;
-        } else {
-            b.vx = 0;
-        }
+        b.vx = 0;
         break;
     }
 

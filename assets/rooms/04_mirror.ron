@@ -1,54 +1,54 @@
 Room(
     name: "Mirror, Mirror",
-    subtitle: "Andead hates what he sees.",
+    subtitle: "Twice the mirrors. Twice the rage.",
     hints: [
         "Only a charging Andead breaks a mirror, and he only charges an awake enemy he can see. Glass counts.",
-        "Andead needs Rage for a full-power heave ({UP} while carrying). The turkey leg on the hook never runs out, but nobody can jump that high from the floor.",
-        "Kyle is napping, so Andead can carry him ({INTERACT}) and set him down again. A sleeping rat makes a fine step stool.",
-        "Wake Kyle only once he's behind the glass, or Andead will flatten him on this side. Andead follows Uruk, so park Uruk by the mirror.",
-        "Shifting back to elf always toots. Kyle is a light sleeper.",
+        "Kyle naps too far away for Felyna's toot. Otto's Apply Slicer ({ATTACK}) darts fly straight through glass.",
+        "The heavy locker lever only moves for Andead's SMASH ({ATTACK}), and SMASH needs Rage. The turkey leg is too high, but a napping rat makes a fine step stool, and Uruk can carry one ({INTERACT}).",
+        "Andead can't see through cobwebs. Felyna's Fartflame comes out of her rear, so she faces away from the web. The beans never run out.",
+        "Nobody throws over the second mirror from the floor. Uruk jumps first, then throws: he lets go at the top of the jump.",
     ],
     tiles: r#"
 ########################################
-#.........................#............#
-#.........................#............#
-#.........................#............#
-#.........................#............#
-#.........................#............#
-#.........................#............#
-#.........................#............#
-#.........................#............#
-#.........................#............#
-#......................................#
-#......................................#
-#......................................#
-#................f.....................#
-#.........................ML...........#
-#.........................ML...........#
-#.........................ML...........#
-#.........................ML...........#
-#.aUA.FO....r.............ML........e..#
+#............#.....................#...#
+#............#.....................#...#
+#............#.....................#...#
+#............#.....................#...#
+#............#.....................#...#
+#............#.....................#...#
+#............#.....................#...#
+#............#.....................#...#
+#............#.....................#...#
+#............#.....................#...#
+#............#.....................#...#
+#............M.....................#...#
+#............M....f..........ML....#...#
+#............M...............ML....#...#
+#............M...............ML....#...#
+#............M...............ML....d...#
+#............M...............ML........#
+#.aUA.FO..s..Mb......r......wMLl.....e.#
 ########################################
 ########################################
 ########################################
 "#,
     bg: r#"
 ........................................
-.................c......................
-.................c......................
-.................c......................
-.............W...c............W.........
-...W.............c...b..................
-.................c......................
-.................c......................
-.................c......................
-........B........c...............R......
-...........P.....c......................
-.................c......................
-.................h.................p....
+..................c.....................
+..................c.....................
+..................c.....................
+....W.............c....B................
+................W.c.............W.......
+..................c.....................
+..................c.....................
+..................c.....................
+.........P........c.....W...............
+..................c.....................
+..................c.....................
+......R...........h...b..............p..
 ........................................
 ........................................
-...........t............t......t........
+...........t..............t......t......
 ........................................
 ........................................
 ........................................
@@ -57,9 +57,13 @@ Room(
 ........................................
 "#,
     entities: [
-        Sign(at: 'a', text: "LOCKER ROOM MIRROR. LOOKING SWOLE, CHAMP! THIS MIRROR IS SPONSORED BY UPLINK ENERGAINZ. ASK ME HOW TO BE YOUR OWN BOSS!"),
+        Sign(at: 'a', text: "THE GAINS GALLERY: TWO MIRRORS, TWICE THE GAINS. MIRROR SELFIES ARE A BUSINESS EXPENSE FOR UPLINK DIAMOND MEMBERS. ASK ME HOW!"),
+        Refill(at: 's', item: Station),
         Refill(at: 'f', item: Drumstick),
-        Rat(at: 'r', name: Some("Kyle"), asleep: true, facing: Right),
+        Refill(at: 'b', item: Beans),
+        Rat(at: 'r', name: Some("Kyle"), asleep: true, facing: Left),
+        Lever(at: 'l', id: "locker", heavy: true),
+        Gate(at: 'd', id: "door", size: (1, 3), mode: Door, cond: Lever("locker"), latch: true),
         Exit(at: 'e'),
     ],
 )

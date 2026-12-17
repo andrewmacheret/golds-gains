@@ -55,8 +55,8 @@ pub fn put_to_sleep(w: &mut World, i: usize) {
     w.emit_at(Ev::Sleep(i as u16), i);
 }
 
-/// "Killing" an enemy only knocks it out: it falls asleep with its hp back, so it can be heaved
-/// like any sleeper, and noise wakes it up again like any sleeper.
+/// "Killing" an enemy only knocks it out: it falls asleep with its hp back, so Uruk can carry
+/// and throw it like any sleeper, and noise wakes it up again like any sleeper.
 pub fn knock_out(w: &mut World, i: usize) {
     let b = &mut w.bodies[i];
     b.hp = b.max_hp;
@@ -448,8 +448,13 @@ fn arrow(w: &mut World, k: usize) {
         let flying = w.bodies[j].flight.is_some();
         // Knocked out of the air: reversed against the direction of travel.
         let back = if w.bodies[j].vx != 0 { -w.bodies[j].vx.signum() } else { dir };
-        if j < 4 || w.bodies[j].is_familiar() {
-            w.hurt(j, 1, Some((dir * px(2), -px(2))));
+        // Arrows don't down a hero: they knock them flying, off the ledge or back toward the start.
+        if j < 4 {
+            w.knock_hero(j, (dir * px(3), -px(3)));
+        } else if j == crate::body::JIMOTHY {
+            w.knock_jimothy((dir * px(3), -px(3)));
+        } else if w.bodies[j].is_familiar() {
+            w.hurt(j, 1, None);
         }
         if flying && w.bodies[j].alive {
             let b = &mut w.bodies[j];
@@ -457,7 +462,6 @@ fn arrow(w: &mut World, k: usize) {
             b.vy = b.vy.max(-px(1));
             if let Some(f) = &mut b.flight {
                 f.pushed = true;
-                f.ball = false;
             }
         }
         return;
@@ -553,7 +557,12 @@ pub fn explode(w: &mut World, x: i32, y: i32) {
             continue;
         }
         let dir = (b.cx() - x).signum();
-        w.hurt(j, 2, Some((dir * px(3), -px(3))));
+        // A blast throws heroes around but doesn't down them.
+        if j < 4 {
+            w.knock_hero(j, (dir * px(3), -px(3)));
+        } else {
+            w.hurt(j, 2, Some((dir * px(3), -px(3))));
+        }
     }
     w.noise(x, y, 10);
 }
