@@ -127,9 +127,11 @@ fn main() -> AppExit {
     app.run()
 }
 
-/// `--check`: the art compiles and every room's golden solution replay still clears it.
+/// `--check`: the art compiles, the barks load and every room's golden solution replay still
+/// clears it.
 fn check(assets: &std::path::Path) -> Result<usize, String> {
     Art::load(assets).map_err(|e| format!("art: {e}"))?;
+    whey_sim::barks::Barks::load(assets)?;
     let rooms = whey_sim::room_files(assets);
     if rooms.is_empty() {
         return Err("no rooms found".into());
@@ -260,4 +262,6 @@ fn play_sounds(mut commands: Commands, mut shell: ResMut<Shell>) {
                 .spawn((AudioPlayer::new(h.clone()), PlaybackSettings::DESPAWN.with_volume(Volume::Linear(s.gain()))));
         }
     }
+    // Barks are text-only for now: hero voices (Andead's grunts, babble) will play from here.
+    shell.game.voices.clear();
 }

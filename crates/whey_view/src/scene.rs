@@ -712,27 +712,93 @@ pub fn overlays(c: &mut Canvas, art: &Art, w: &World, hud: &Hud, formulas: bool)
     }
 }
 
-pub fn speech(c: &mut Canvas, art: &Art, w: &World) {
+/// A speech bubble, laid out: panel at (x, y, w, h), its tail pointing down at the speaker's `cx`
+/// and ending at `tip` (a stem runs down to it when the bubble had to stack above another).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Bubble {
+    pub lines: Vec<String>,
+    pub x: i32,
+    pub y: i32,
+    pub w: i32,
+    pub h: i32,
+    pub cx: i32,
+    pub tip: i32,
+}
+
+impl Bubble {
+    /// Overlaps `o`, counting the tail below and a pixel's gap either side.
+    fn hits(&self, o: &Bubble) -> bool {
+        self.x - 1 < o.x + o.w && o.x - 1 < self.x + self.w && self.y < o.y + o.h + 3 && o.y < self.y + self.h + 3
+    }
+
+    /// The tail can still reach the speaker from the panel's bottom edge.
+    fn over_speaker(&self) -> bool {
+        self.x + 3 <= self.cx && self.cx <= self.x + self.w - 4 && self.x >= 1 && self.x + self.w <= 639
+    }
+}
+
+/// Lay out speech bubbles: what the sim says, then barks from heroes who aren't already talking.
+/// A bubble that would overlap one already placed slides sideways while it still sits over its
+/// speaker, or else stacks above, so every line stays readable.
+pub fn bubbles(w: &World, barks: &[(usize, String)]) -> Vec<Bubble> {
+    let talking = |h: usize| w.speech.iter().any(|s| s.body as usize == h);
+    let said = w.speech.iter().map(|s| (s.body as usize, s.text.as_str()));
+    let barked = barks.iter().filter(|(h, _)| *h < w.bodies.len() && !talking(*h)).map(|(h, t)| (*h, t.as_str()));
+    let mut out: Vec<Bubble> = Vec::new();
+    for (body, text) in said.chain(barked) {
+        let b = &w.bodies[body];
+        let lines = whey_art::canvas::wrap(text, 150);
+        let tw = lines.iter().map(|l| whey_art::canvas::text_width(l)).max().unwrap_or(0);
+        let (bw, h) = (tw + 6, lines.len() as i32 * 9 + 4);
+        let cx = to_px(b.cx());
+        let lift = if b.carrying.is_some() { 18 } else { 0 };
+        let y = to_px(b.y) + OY - h - 14 - lift;
+        let mut bub = Bubble { lines, x: (cx - tw / 2 - 3).clamp(1, 639 - bw), y, w: bw, h, cx, tip: y + h + 2 };
+        let in_the_way: Vec<&Bubble> = out.iter().filter(|o| bub.hits(o)).collect();
+        if !in_the_way.is_empty() {
+            let slid = in_the_way
+                .iter()
+                .flat_map(|o| [o.x + o.w + 1, o.x - bw - 1])
+                .map(|x| Bubble { x, ..bub.clone() })
+                .filter(|c| c.over_speaker() && !out.iter().any(|o| c.hits(o)))
+                .min_by_key(|c| (c.x - bub.x).abs());
+            match slid {
+                Some(c) => bub = c,
+                None => {
+                    while let Some(top) = out.iter().filter(|o| bub.hits(o)).map(|o| o.y).min() {
+                        bub.y = top - h - 4;
+                    }
+                    bub.y = bub.y.max(1);
+                }
+            }
+        }
+        out.push(bub);
+    }
+    out
+}
+
+pub fn speech(c: &mut Canvas, art: &Art, w: &World, barks: &[(usize, String)]) {
     let ink = art.color("ink");
     let cream = art.color("cream");
-    for s in &w.speech {
-        let b = &w.bodies[s.body as usize];
-        let lines = whey_art::canvas::wrap(&s.text, 150);
-        let tw = lines.iter().map(|l| whey_art::canvas::text_width(l)).max().unwrap_or(0);
-        let h = lines.len() as i32 * 9 + 4;
-        let cx = to_px(b.cx());
-        let x = (cx - tw / 2 - 3).clamp(1, 639 - tw - 6);
-        let lift = if b.carrying.is_some() { 18 } else { 0 };
-        let y = (to_px(b.y) + OY - h - 14 - lift).max(1);
-        c.panel(x, y, tw + 6, h, cream, ink);
+    let all = bubbles(w, barks);
+    let tail_x = |b: &Bubble| b.cx.clamp(b.x + 3, b.x + b.w - 4);
+    // Stems first, so they run behind any bubble they pass.
+    for b in all.iter().filter(|b| b.tip > b.y + b.h + 2) {
+        let (x, top, len) = (tail_x(b), b.y + b.h + 2, b.tip - b.y - b.h - 1);
+        c.fill_rect(x - 1, top, 3, len, ink);
+        c.fill_rect(x, top, 1, len - 1, cream);
+    }
+    for b in &all {
+        let (x, y, h) = (b.x, b.y, b.h);
+        c.panel(x, y, b.w, h, cream, ink);
         // Tail.
-        let tx = cx.clamp(x + 3, x + tw + 2);
+        let tx = tail_x(b);
         c.fill_rect(tx - 1, y + h - 1, 3, 2, cream);
         c.put(tx - 2, y + h, ink);
         c.put(tx + 2, y + h, ink);
         c.put(tx, y + h + 2, ink);
         c.fill_rect(tx - 1, y + h + 1, 2, 1, cream);
-        for (k, l) in lines.iter().enumerate() {
+        for (k, l) in b.lines.iter().enumerate() {
             c.text(x + 3, y + 2 + k as i32 * 9, l, ink);
         }
     }
@@ -809,4 +875,68 @@ pub fn draw_sprite_centred(c: &mut Canvas, art: &Art, name: &str, t: u32, x: i32
 
 pub fn body_screen_rect(b: &Body) -> (i32, i32, i32, i32) {
     (to_px(b.x), to_px(b.y) + OY, b.w, b.h)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use whey_sim::room::{assets_dir, load_room};
+
+    fn rest_day() -> World {
+        World::new(&load_room(&assets_dir(), "03_rest_day").unwrap())
+    }
+
+    fn apart(a: &Bubble, b: &Bubble) -> bool {
+        a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h + 3 <= b.y || b.y + b.h + 3 <= a.y
+    }
+
+    /// Each tail still points at its speaker, from the panel or down a stem.
+    fn points_at(b: &Bubble, w: &World, who: usize) -> bool {
+        let head = to_px(w.bodies[who].y) + OY;
+        b.cx == to_px(w.bodies[who].cx()) && b.x + 3 <= b.cx && b.cx <= b.x + b.w - 4 && b.tip == head - 12
+    }
+
+    #[test]
+    fn bubbles_side_by_side_stack_instead_of_overlapping() {
+        let mut w = rest_day();
+        w.bodies[URUK].place_on_tile(20, 10);
+        w.bodies[OTTO].place_on_tile(21, 10);
+        w.bodies[FELYNA].place_on_tile(22, 10);
+        w.say(OTTO, "I summon CLIPPY!", 60);
+        let barks =
+            [(URUK, "What is this, a door for cats?".to_string()), (FELYNA, "If I sits, I could fits.".to_string())];
+        let b = bubbles(&w, &barks);
+        assert_eq!(b.len(), 3);
+        for (i, who) in [OTTO, URUK, FELYNA].into_iter().enumerate() {
+            assert!(b[i].y >= 1);
+            assert!(points_at(&b[i], &w, who), "{:?}", b[i]);
+            for j in 0..i {
+                assert!(apart(&b[i], &b[j]), "{:?} overlaps {:?}", b[i], b[j]);
+            }
+        }
+        assert!(b.iter().any(|b| b.tip > b.y + b.h + 2), "three abreast: one has to stack");
+    }
+
+    #[test]
+    fn a_bubble_slides_aside_when_it_can() {
+        let mut w = rest_day();
+        w.bodies[URUK].place_on_tile(20, 10);
+        w.bodies[OTTO].place_on_tile(25, 10);
+        let barks = [(URUK, "What is this, a door for cats?".to_string()), (OTTO, "Bars.".to_string())];
+        let alone = bubbles(&w, &barks[1..]);
+        let b = bubbles(&w, &barks);
+        assert!(!apart(&b[0], &alone[0]), "centred over Otto, the bubbles would collide");
+        assert!(apart(&b[0], &b[1]));
+        assert!(b.iter().all(|b| b.tip == b.y + b.h + 2), "side by side, not stacked");
+        assert!(points_at(&b[0], &w, URUK) && points_at(&b[1], &w, OTTO));
+    }
+
+    #[test]
+    fn what_the_sim_says_wins_over_a_bark() {
+        let mut w = rest_day();
+        w.say(FELYNA, "Rawr.", 60);
+        let b = bubbles(&w, &[(FELYNA, "If I sits, I could fits.".to_string())]);
+        assert_eq!(b.len(), 1);
+        assert_eq!(b[0].lines, vec!["Rawr.".to_string()]);
+    }
 }

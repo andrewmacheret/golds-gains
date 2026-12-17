@@ -281,6 +281,10 @@ for now (saving progress comes later).
 Each room has one sign, and it's only there for flavor. Stuck? Open the menu for hints, or press
 F10 to watch the solution. Both are opt-in.
 
+The first time a hero gets near something you can interact with, they say a short line about it
+(once per room), so you know what it is and who might handle it. Every line is in
+[`docs/BARKS.md`](docs/BARKS.md).
+
 ## Development
 
 ```sh
@@ -311,6 +315,13 @@ After an intended rules change, regenerate the pinned replays:
 
 ```sh
 UPDATE_REPLAYS=1 cargo test -p whey_sim --test solutions
+```
+
+Barks (heroes' one-liners about objects) live in `assets/barks.ron`. After editing them,
+regenerate the review table in `docs/BARKS.md`:
+
+```sh
+UPDATE_BARKS_DOC=1 cargo test -p whey_sim --test barks
 ```
 
 To inspect a room headlessly (it prints state and writes PNGs to `screenshots/`):

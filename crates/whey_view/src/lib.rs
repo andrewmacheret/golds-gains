@@ -59,6 +59,8 @@ pub struct Hud {
     pub devices: [Option<glyph::DeviceKind>; 4],
     /// P1's device kind (for the corner hints); `None` when nobody has joined.
     pub device: Option<glyph::DeviceKind>,
+    /// Barks up right now: (hero, line). Cosmetic, from `whey_sim::barks::Barker`.
+    pub barks: Vec<(usize, String)>,
 }
 
 pub struct View {
@@ -105,7 +107,7 @@ impl View {
         self.fx.draw(c, art);
         scene::overlays(c, art, w, hud, formulas);
         scene::signs(c, art, w, hud);
-        scene::speech(c, art, w);
+        scene::speech(c, art, w, &hud.barks);
         scene::offscreen(c, art, w, hud);
         ui::hero_cards(c, art, w, hud);
         ui::top_strip(c, art, def, w, hud);

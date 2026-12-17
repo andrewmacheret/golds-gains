@@ -1,0 +1,309 @@
+// Barks: what each hero says the first time they come near a kind of object in a room.
+// One line per hero per object kind (see `Thing` in crates/whey_sim/src/barks.rs).
+// Say what it is, and often who can use it, without giving away a solution.
+// Pets never speak. Andead only grunts: "(grunt!)" for things he can act on, else "(grunt)".
+// Keep lines short (about 40 characters). After editing, regenerate docs/BARKS.md with
+// `UPDATE_BARKS_DOC=1 cargo test -p whey_sim --test barks`.
+{
+    // Levers.
+    Lever: (
+        uruk: "A lever. Leaders pull. Or delegate.",
+        andead: "(grunt!)",
+        felyna: "A lever. Pull it and see what grows.",
+        otto: "A lever. Binary input. I respect that.",
+    ),
+    StiffLever: (
+        uruk: "Rusted stiff. Good thing I'm swole.",
+        andead: "(grunt!)",
+        felyna: "Rusted solid. Needs more muscle than me.",
+        otto: "Rusted stiff. Not with these noodle arms.",
+    ),
+    HeavyLever: (
+        uruk: "Heavy lever. Even I can't budge it. Weird.",
+        andead: "(grunt!)",
+        felyna: "That lever's rooted like an old cedar.",
+        otto: "That lever needs force, not formulas.",
+    ),
+    Pin: (
+        uruk: "A locking pin. Pull it, stuff happens.",
+        andead: "(grunt!)",
+        felyna: "A pin, holding something back.",
+        otto: "A locking pin. Like a frozen cell.",
+    ),
+    Padlock: (
+        uruk: "Padlocked. Nobody gave the leader a key?",
+        andead: "(grunt!)",
+        felyna: "A padlock. No keys grow in this forest.",
+        otto: "Padlock. Key lookup returned #N/A.",
+    ),
+
+    // Buttons and targets.
+    PressurePlate: (
+        uruk: "A pressure plate. Weigh-in time!",
+        andead: "(grunt!)",
+        felyna: "A pressure plate. Paws on, please.",
+        otto: "Pressure plate. Weight in, TRUE out.",
+    ),
+    Lift: (
+        uruk: "A lift. Needs some real weight on it.",
+        andead: "(grunt!)",
+        felyna: "A lift. It wants a heavy passenger.",
+        otto: "A lift. IF(weight >= enough, UP).",
+    ),
+    Buzzer: (
+        uruk: "A buzzer. Out of reach. Rude.",
+        andead: "(grunt)",
+        felyna: "A buzzer, way back there.",
+        otto: "A buzzer. Needs a hand. A small one.",
+    ),
+    Bell: (
+        uruk: "A bell! Ring it for a new PR!",
+        andead: "(grunt)",
+        felyna: "A bell. The judges must love that.",
+        otto: "A bell. Needs a hand to ring it.",
+    ),
+    CurtainRope: (
+        uruk: "A curtain rope. Too high to grab.",
+        andead: "(grunt)",
+        felyna: "A curtain rope, way up there.",
+        otto: "A rope, way up. Something sharp?",
+    ),
+    Target: (
+        uruk: "A target! Hit it with something.",
+        andead: "(grunt)",
+        felyna: "A target. I aim to please.",
+        otto: "A target. Hit rate so far: 0%.",
+    ),
+
+    // Scales.
+    Scale: (
+        uruk: "A scale! Weigh-in. I'm all muscle.",
+        andead: "(grunt!)",
+        felyna: "A scale. Don't you dare weigh me.",
+        otto: "A scale. Finally, real numbers.",
+    ),
+    Podium: (
+        uruk: "A podium. Tony would be proud.",
+        andead: "(grunt!)",
+        felyna: "A podium with a scale in it. Odd.",
+        otto: "Podium scale. Sort by weight, descending.",
+    ),
+
+    // Gates.
+    Door: (
+        uruk: "Locked door. Leaders find a way.",
+        andead: "(grunt)",
+        felyna: "A shut door. Nature finds a way.",
+        otto: "Locked. Opens when something is TRUE.",
+    ),
+    Hatch: (
+        uruk: "A tiny hatch. Not for these shoulders.",
+        andead: "(grunt)",
+        felyna: "A little hatch. Critter-sized.",
+        otto: "A tiny hatch. Row height: 1.",
+    ),
+    Shutter: (
+        uruk: "A shutter. Closed for business. Rude.",
+        andead: "(grunt)",
+        felyna: "A metal shutter. Cold, like a city.",
+        otto: "A security shutter. Very secure. Good.",
+    ),
+    Curtain: (
+        uruk: "A curtain. Something's backstage.",
+        andead: "(grunt)",
+        felyna: "A curtain. What's behind it, I wonder?",
+        otto: "A curtain. Hiding rows, like me.",
+    ),
+    RevolvingDoor: (
+        uruk: "Revolving door, stuck. Not a push job.",
+        andead: "(grunt)",
+        felyna: "A jammed spinny door. Needs a breeze.",
+        otto: "A revolving door. Circular reference.",
+    ),
+    Bridge: (
+        uruk: "A bridge outline. Not built yet.",
+        andead: "(grunt)",
+        felyna: "A bridge that isn't there. Yet.",
+        otto: "A dotted bridge. Placeholder value.",
+    ),
+    Shelf: (
+        uruk: "A little shelf. Folds away, I bet.",
+        andead: "(grunt)",
+        felyna: "A little shelf. Cozy spot for a cat.",
+        otto: "A hinged shelf. Probably load-bearing.",
+    ),
+    Forklift: (
+        uruk: "A forklift! I'm certified. Basically.",
+        andead: "(grunt)",
+        felyna: "A forklift. Diesel? Ugh, my lungs.",
+        otto: "A forklift. Pallets are just tables.",
+    ),
+    RopeLadder: (
+        uruk: "A rolled-up ladder. Like my sleeves.",
+        andead: "(grunt)",
+        felyna: "A rope ladder, rolled up tight.",
+        otto: "A rolled ladder. Something unrolls it.",
+    ),
+
+    // Tiles.
+    CrackedWall: (
+        uruk: "Cracked wall. Skipped its leg day.",
+        andead: "(grunt!)",
+        felyna: "Cracked wall. It's on its last legs.",
+        otto: "Cracked. One good hit and it's gone.",
+    ),
+    Mirror: (
+        uruk: "A mirror! Hello, gorgeous.",
+        andead: "(grunt!)",
+        felyna: "A mirror. I'm looking feline fine.",
+        otto: "A mirror. I'm not running into that.",
+    ),
+    Cobweb: (
+        uruk: "Cobwebs. Who skipped cleaning day?",
+        andead: "(grunt)",
+        felyna: "Webs. Nothing a little heat can't fix.",
+        otto: "Spiders. Nope. Nope nope nope.",
+    ),
+    Bars: (
+        uruk: "Bars. My traps would never fit.",
+        andead: "(grunt)",
+        felyna: "Bars. Not even a kitten could squeeze.",
+        otto: "Bars. Clippy-sized gaps, I calculated.",
+    ),
+    Holds: (
+        uruk: "Climbing holds! Chalk up, it's go time.",
+        andead: "(grunt)",
+        felyna: "Holds. My arms are more twig than tree.",
+        otto: "Climbing holds? I'll wait for an elevator.",
+    ),
+    Ladder: (
+        uruk: "A ladder. Leaders go first. Follow me!",
+        andead: "(grunt!)",
+        felyna: "A ladder. Climbing is for cats anyway.",
+        otto: "A ladder. Rows go up. I can do rows.",
+    ),
+    CatFlap: (
+        uruk: "What is this, a door for cats?",
+        andead: "(grunt)",
+        felyna: "If I sits, I could fits.",
+        otto: "I'm too big and Clippy is too weak to fit through that.",
+    ),
+    Rope: (
+        uruk: "A rope. Not even good for climbing.",
+        andead: "(grunt)",
+        felyna: "A hemp rope. Highly flammable.",
+        otto: "A rope. Something's hanging by a thread.",
+    ),
+    Mousehole: (
+        uruk: "A tiny tunnel. Too small for these lats.",
+        andead: "(grunt)",
+        felyna: "A raccoon-sized hole. Hmm, Jimothy...",
+        otto: "A mousehole. Not a fan of mice.",
+    ),
+
+    // Refills and supplements.
+    Station: (
+        uruk: "My Uplink station! Ask me how!",
+        andead: "(grunt)",
+        felyna: "Uplink powder. Smells like a pyramid.",
+        otto: "Uplink station. Uruk's thing, not mine.",
+    ),
+    Drumstick: (
+        uruk: "A turkey leg. Andead's kind of protein.",
+        andead: "(grunt!)",
+        felyna: "A turkey leg. My cat would approve.",
+        otto: "Turkey leg. Andead's fuel. Not mine.",
+    ),
+    Beans: (
+        uruk: "Beans. Keep those away from me.",
+        andead: "(grunt)",
+        felyna: "Beans! Hold your noses, friends.",
+        otto: "Beans. Felyna's fuel. Stand back.",
+    ),
+    Outlet: (
+        uruk: "An outlet. For nerds.",
+        andead: "(grunt)",
+        felyna: "An outlet. Not very green of you.",
+        otto: "An outlet! My battery's best friend.",
+    ),
+    Burrito: (
+        uruk: "A burrito? Bad macros, bro.",
+        andead: "(grunt!)",
+        felyna: "Bean burrito! I'm burrito-ly excited.",
+        otto: "A bean burrito. Not near my laptop.",
+    ),
+    Proffee: (
+        uruk: "Proffee. Liquid leadership.",
+        andead: "(grunt)",
+        felyna: "Protein coffee? Seattle would riot.",
+        otto: "Proffee. Caffeine is a valid fuel.",
+    ),
+    Cola: (
+        uruk: "Gassy Cola? Empty calories, bro.",
+        andead: "(grunt)",
+        felyna: "Gassy Cola. Bubbles for days.",
+        otto: "Cola. Caffeine, my old friend.",
+    ),
+    GainzBar: (
+        uruk: "A Gainz Bar! Ask me about my downline.",
+        andead: "(grunt!)",
+        felyna: "A Gainz Bar. Mostly sawdust, I bet.",
+        otto: "Gainz Bar. Not on my meal plan.",
+    ),
+    Platter: (
+        uruk: "Cheat day platter! Team bonding time.",
+        andead: "(grunt!)",
+        felyna: "Cheat day platter! Something for all.",
+        otto: "A platter. Shared resources. Nice.",
+    ),
+    Shake: (
+        uruk: "Uplink pre-workout! I'm a distributor.",
+        andead: "(grunt)",
+        felyna: "Pre-workout. That's not organic.",
+        otto: "Pre-workout. Side effects not listed.",
+    ),
+    Fountain: (
+        uruk: "A fountain. Hydration is leadership.",
+        andead: "(grunt)",
+        felyna: "A fountain! Glacier-fed, I hope.",
+        otto: "A water fountain. Keep it off my laptop.",
+    ),
+
+    // Things that move.
+    WeightPlate: (
+        uruk: "A plate! Lifting is my department.",
+        andead: "(grunt)",
+        felyna: "A weight plate. Too heavy for paws.",
+        otto: "A weight plate. I'll let Uruk handle it.",
+    ),
+    Dummy: (
+        uruk: "A practice dummy. Spot me, bro.",
+        andead: "(grunt!)",
+        felyna: "A practice dummy. Poor thing.",
+        otto: "A dummy. Not a hostile one. Right?",
+    ),
+    ExamDummy: (
+        uruk: "A numbered dummy. Exam time!",
+        andead: "(grunt!)",
+        felyna: "A numbered dummy. Part of the test?",
+        otto: "A numbered dummy. Index noted.",
+    ),
+    CostumeDummy: (
+        uruk: "A rat? No, a dummy in a costume.",
+        andead: "(grunt!)",
+        felyna: "A rat! Oh, it's a costume. Cute.",
+        otto: "A RAT! Oh. A dummy. I knew that.",
+    ),
+    SparringDummy: (
+        uruk: "A sparring dummy. It swings back.",
+        andead: "(grunt)",
+        felyna: "A sparring dummy. It looks swingy.",
+        otto: "A sparring dummy. It hits back?!",
+    ),
+    HugPad: (
+        uruk: "A Hug Pad. Team hugs. Very on brand.",
+        andead: "(grunt)",
+        felyna: "A Hug Pad! Somebody needs a hug.",
+        otto: "A Hug Pad. Built for two. Not me.",
+    ),
+}

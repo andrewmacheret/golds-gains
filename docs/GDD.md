@@ -297,6 +297,7 @@ Most puzzles are built from these interactions. More will be found during Stage 
      - **Exactly one solution.** An alternate is fine only if it's just as complex.
      - **Keep restart-forcing failures to a minimum.** Misses cost a walk back, not a reset (§4.0, *Getting hit*; §6 *Return paths*).
 7. **Replay-verified.** Every room ships with a recorded solution that's checked automatically in CI.
+8. **Barks for every new object type.** A new kind of object gets a one-line bark for each hero in `assets/barks.ron` (§9.2, [`BARKS.md`](BARKS.md)). The tests won't pass without one.
 
 ### 7.2 Puzzle types (mixed throughout)
 - **Traversal combos:** stacks, throws, freezes, boosts.
@@ -422,6 +423,7 @@ Bosses (8): training dummy, Trent, Logan, Brody, Squeak, Hydra-Shawn, DOD, MIL. 
   - About 12 tracks: main theme, DOD's workshop, Free Weights pump-up, Brody's spooky office, Squeak's circus-boxing, climbing adventure, **Barbarella's jazzercise**, **the 80s power ballad** (Barbarella × Rogre), server room, DOD boss, MIL finale (organ meets synth), and credits.
 - **SFX:** procedurally generated (sfxr-style), plus a dedicated **fart/belch synthesizer** with many variants. You will hear every one.
 - **Voices:** Animal-Crossing-style babble per character.
+  - **Barks** (built, text-only for now): the first time a hero comes near a kind of object in a room, they say one short line naming it, and often who has the know-how, without spoiling the solution. Once per hero per object kind per room; pets never speak; Andead only grunts, `(grunt!)` for things he can act on. Lines live in `assets/barks.ron` ([`BARKS.md`](BARKS.md)). Each bark fires a voice hook, ready for babble or recorded grunts.
   - **Optional and very much encouraged: you record Andead's grunts.** You *are* Andead. Your friends could record a few barks for their heroes too. ❓
 
 ---

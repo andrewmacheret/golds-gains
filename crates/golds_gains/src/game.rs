@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use whey_art::{Art, Canvas};
 use whey_sfx::Sfx;
+use whey_sim::barks::{BarkStart, Barker, Barks};
 use whey_sim::heroes::ANDEAD;
 use whey_sim::world::Charge;
 use whey_sim::{Buttons, Recorder, RoomDef, TickInput, World};
@@ -142,6 +143,11 @@ pub struct Game {
     pub screen: Screen,
     /// Sounds triggered this frame; the shell drains them.
     pub sounds: Vec<Sfx>,
+    /// Barks started this frame, the hook for hero voices (grunts, babble); the shell drains them.
+    pub voices: Vec<BarkStart>,
+    barks: Barks,
+    /// Who has said what about the room's objects. Cosmetic: it only reads the world.
+    barker: Barker,
     /// UI animation clock in ticks.
     pub frame: u32,
     /// Where F9 recordings go.
@@ -205,6 +211,7 @@ impl Game {
         };
         let room_path = rooms[room_idx].clone();
         let def = RoomDef::load(&room_path).map_err(|e| e.to_string())?;
+        let barks = Barks::load(assets)?;
         Ok(Game {
             assets: assets.to_path_buf(),
             world: World::new(&def),
@@ -217,6 +224,9 @@ impl Game {
             players: Players::default(),
             screen: Screen::TITLE,
             sounds: Vec::new(),
+            voices: Vec::new(),
+            barks,
+            barker: Barker::new(),
             frame: 0,
             record_dir: PathBuf::from("recordings"),
             watch: None,
@@ -286,11 +296,13 @@ impl Game {
         self.reset_hold = 0;
     }
 
-    /// Fresh world for the current room; players keep their heroes.
+    /// Fresh world for the current room; players keep their heroes, and heroes don't repeat what
+    /// they've already said about the room.
     pub fn reset_room(&mut self) {
         self.save_recording();
         self.world = World::new(&self.def);
         self.view.reset();
+        self.barker.hush();
         self.card_out = CARD_OUT_TICKS;
         self.charging = false;
         self.rest_day_dismissed = false;
@@ -312,6 +324,7 @@ impl Game {
                 self.watcher.set_room(&path);
                 self.room_path = path;
                 self.watch = None;
+                self.barker.forget();
                 self.reset_room();
                 true
             }
@@ -456,6 +469,7 @@ impl Game {
             toast: self.toast.as_ref().map(|t| t.0.clone()),
             devices: if self.watching() { [None; 4] } else { self.players.kinds() },
             device: self.players.list.first().map(|p| p.device.kind()),
+            barks: self.barker.showing(&self.world).into_iter().map(|(h, t)| (h, t.to_string())).collect(),
         }
     }
 
@@ -753,6 +767,7 @@ impl Game {
             r.after_step(&self.world);
         }
         self.view.after_step(&self.world);
+        self.voices.extend(self.barker.update(&self.world, &self.barks));
         for e in &self.world.events {
             if let Some(s) = sfx_for(e, &self.world) {
                 self.sounds.push(s);
@@ -1512,6 +1527,37 @@ mod tests {
         assert!(r.ticks >= 30);
         let (verdict, _) = whey_sim::replay::verify(&g.def, &r);
         assert!(verdict.hash_ok && verdict.diverged_at.is_none(), "{verdict:?}");
+    }
+
+    /// Heroes talk about what's near them once per visit: a restart doesn't replay it, coming
+    /// back to the room does.
+    #[test]
+    fn barks_once_per_visit() {
+        use whey_sim::barks::Thing;
+        use whey_sim::heroes::OTTO;
+        let mut g = game(Some("3"));
+        g.start_playing(Device::KeysA);
+        skip_card(&mut g);
+        let proffee = BarkStart { hero: OTTO, thing: Thing::Proffee };
+        for _ in 0..30 {
+            g.frame(&idle(), 1);
+        }
+        assert!(g.voices.contains(&proffee), "{:?}", g.voices);
+        assert!(g.hud().barks.iter().any(|(h, _)| *h == OTTO));
+
+        g.voices.clear();
+        g.reset_room();
+        assert!(g.hud().barks.is_empty());
+        for _ in 0..300 {
+            g.frame(&idle(), 1);
+        }
+        assert!(!g.voices.contains(&proffee), "a restart doesn't replay lines: {:?}", g.voices);
+
+        assert!(g.load_room(g.room_idx));
+        for _ in 0..30 {
+            g.frame(&idle(), 1);
+        }
+        assert!(g.voices.contains(&proffee), "a new visit does: {:?}", g.voices);
     }
 
     #[test]

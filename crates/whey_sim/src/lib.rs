@@ -8,6 +8,7 @@
 #![allow(clippy::needless_range_loop)]
 
 pub mod ability;
+pub mod barks;
 pub mod body;
 pub mod enemies;
 pub mod fixed;
