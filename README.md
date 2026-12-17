@@ -42,10 +42,17 @@ cargo run --release -- --help            # every flag
 
 ## Players and controls
 
-**Joining.** The title screen is a lobby. Each player presses **Jump** on their own keyboard
-layout or gamepad to join, and appears in the list with their hero. **Attack** leaves, **Left /
-Right** picks a hero, **Up / Down** picks the starting room, and **Interact** opens help. Press
-**Jump** again (or Enter) to start. Nothing else joins, so a stray key can't add a player.
+**Title menu.** The game opens on **Continue**, **New game**, **Load game**, **Room select**,
+**Options**, **Help & Controls** and **Quit**. Every keyboard layout and gamepad can drive it:
+Up / Down choose, **Jump** (or Enter) picks, and **Interact**, Esc or Start goes back. New game
+and Load show the three save slots; Continue picks up the slot you played last.
+
+**Joining.** Picking a slot or a room opens the lobby. Each player presses **Jump** on their own
+keyboard layout or gamepad to join, and appears in the list with their hero. **Attack** leaves,
+**Left / Right** picks a hero, **Up / Down** picks the starting room from the ones the slot has
+reached, and **Interact** opens help. Press **Jump** again (or Enter) to start. Nothing else
+joins, so a stray key can't add a player. With nobody joined, Esc or Interact returns to the menu.
+The device that picks from the menu joins straight away if it used Jump or Start.
 
 **Playing alone** is fully supported: join once and you control all four heroes, pressing
 **Swap** to switch between them. With two or three players, Swap moves you to the next free
@@ -63,6 +70,7 @@ reach the exit.
 | Menu and help | Esc | Esc | Esc | Esc | Start |
 | Reset room (hold) | Backspace | Backspace | 0 | B | Select |
 
+These are the defaults; **Options → Controls** remaps them (see [Options](#options)).
 Keyboards A and B are the two halves of a couch keyboard. **Keyboards C and D** let up to four
 people share one keyboard, which is how four friends play over Parsec on a Mac host (see
 [Playing online](#playing-online)). C puts movement under the left hand and its buttons under the
@@ -76,7 +84,7 @@ skip the card.
 
 **Menu.** Esc or Start pauses. The menu shows the room's name and subtitle above **Resume**,
 **Help & Controls**, **Show hint**, **Restart room**, **Skip room**, **Players** (join, drop
-out or change hero mid-game), **Return to title** and **Quit game**.
+out or change hero mid-game), **Options**, **Return to title** and **Quit game**.
 
 **Help.** The help screen has a controls page plus one page per hero listing every ability with
 its button (for the reader's own device), its pip cost and what it does. Page with Left /
@@ -84,14 +92,39 @@ Right. The game remembers the last page you looked at in a small settings file:
 `~/Library/Application Support/golds-gains/settings.ron` on macOS, `%APPDATA%\golds-gains` on
 Windows, `~/.config/golds-gains` on Linux.
 
+**Saves.** There are three save slots. Each one remembers the furthest room reached, which
+rooms have been cleared and the Silver cards earned, and saves itself whenever a room is
+cleared. *Skip room* and watching a solution (F10) open the next room but don't count as a
+clear. **Room select** lists only the rooms the slot has reached, marking the cleared ones.
+Slots live next to the settings file as `slot1.ron` to `slot3.ron`. A damaged slot is set aside
+as `slotN.damaged.ron` the next time that slot is saved, and the game never crashes over a bad
+file. Starting a new game on a used slot asks first.
+
+### Options
+
+Options opens from the title menu and the pause menu, and every change is saved at once.
+
+- **Music, sound effects and voice volume**, 0 to 10.
+- **Screen shake** on or off.
+- **Text speed** (slow, normal, fast): how long the heroes' speech bubbles stay up.
+- **Window size** (1x to 4x the 640×360 canvas) and **fullscreen**.
+- **Controls** for keyboards A to D and the gamepad. Pick an action, then press the new key or
+  button; Esc (or Start) cancels. A key that another action or keyboard already uses is refused,
+  so no key is ever bound twice. **Reset to defaults** restores the table above. The help
+  pages, the HUD and room hints all show your remapped keys. Enter, Esc and Backspace are shared
+  by every keyboard, and a gamepad's stick, D-pad and Start always stay the same.
+
+There's no Story mode (no enemy damage): some puzzles use a downed hero as a tool.
+
 **HUD.** Each hero's card along the top shows who plays them, their pip and a status word
 (DOWN, BRACED, PANTHER...). The bottom row shows the menu and swap buttons, then a short list of
 what your current hero can do right now, with your own device's buttons. Moves that cost a pip
 carry its icon.
 
 Other keys: **F10** watches the room's solution, **F1** shows the next hint while paused,
-**F9** records your attempt to `recordings/`, **PageUp / PageDown** change room, and **Cmd+Q**
-quits.
+**F9** records your attempt to `recordings/`, **PageUp / PageDown** change room (to any room,
+for testing), and **Cmd+Q** quits. `--room N` also skips the menu and opens any room; with no
+slot picked, nothing is saved.
 
 ### The heroes
 
