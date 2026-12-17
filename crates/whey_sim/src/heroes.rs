@@ -22,6 +22,9 @@ pub const AIM_RANGE: i32 = tiles(12);
 pub const DART_RANGE: i32 = tiles(14);
 pub const CHARGE_RANGE: i32 = tiles(14);
 pub const CHARGE_SPEED: i32 = px(4);
+/// Damage from Andead's charge or SMASH: the only hits that get past a Bro Rat's plate or knock
+/// a costumed dummy flat.
+pub const ANDEAD_HIT: i32 = 3;
 pub const FLEE_TRIGGER: i32 = px(56);
 pub const FLEE_SAFE: i32 = px(96);
 pub const ANDEAD_H: i32 = 28;
@@ -77,7 +80,7 @@ fn lift_limit(i: usize) -> Option<i32> {
     }
 }
 
-fn can_lift(w: &World, carrier: usize, j: usize) -> bool {
+pub fn can_lift(w: &World, carrier: usize, j: usize) -> bool {
     let Some(limit) = lift_limit(carrier) else { return false };
     let o = &w.bodies[j];
     if j == carrier || !o.alive || o.frozen || o.carried_by.is_some() || o.fly {
@@ -88,7 +91,9 @@ fn can_lift(w: &World, carrier: usize, j: usize) -> bool {
         Kind::Plate => o.weight <= if fam { 50 } else { limit },
         Kind::Hero(_) | Kind::Jimothy => !fam && carrier < 4,
         Kind::Rat(_) | Kind::Archer(_) => carrier == URUK && !o.is_armored() && (o.asleep || o.stun > 0),
-        Kind::Dummy => carrier == URUK,
+        // Exam dummies are bolted to their props.
+        Kind::Dummy(d) => carrier == URUK && d.id.is_empty(),
+        Kind::Npc(_) => false,
         Kind::Clippy => false,
     };
     if !ok_kind {
@@ -172,7 +177,7 @@ pub fn throw(w: &mut World, carrier: usize) {
         let cb = &w.bodies[carrier];
         (cb.x, cb.y, cb.right(), cb.bottom(), cb.vx, cb.facing)
     };
-    let pg = physics::passes_grate(&w.bodies[c]);
+    let pg = physics::pass_of(w, c);
     let (ow, oh) = (w.bodies[c].w * SUB, w.bodies[c].h * SUB);
     let centre_x = (cb_x + cb_r) / 2 - ow / 2;
     if power == 0 {
@@ -236,11 +241,11 @@ pub fn throw(w: &mut World, carrier: usize) {
     w.emit_at(Ev::Throw(c as u16), carrier);
 }
 
-fn w_rect_blocked_body(b: &Body, grid: &crate::tiles::TileGrid, pg: bool) -> bool {
+fn w_rect_blocked_body(b: &Body, grid: &crate::tiles::TileGrid, pg: crate::tiles::Pass) -> bool {
     let r = b.rect();
     let (tx0, ty0) = (to_tile(r.0), to_tile(r.1));
     let (tx1, ty1) = (to_tile(r.2 - 1), to_tile(r.3 - 1));
-    (ty0..=ty1).any(|ty| (tx0..=tx1).any(|tx| grid.get(tx, ty).blocks(pg)))
+    (ty0..=ty1).any(|ty| (tx0..=tx1).any(|tx| grid.get(tx, ty).blocks_for(pg)))
 }
 
 /// The lever body `i` can reach. Heavy levers only answer to SMASH.
@@ -1010,11 +1015,8 @@ fn smash(w: &mut World) {
         }
     }
     for j in FIRST_ENTITY..w.bodies.len() {
-        if w.bodies[j].alive
-            && (w.bodies[j].is_enemy() || matches!(w.bodies[j].kind, Kind::Dummy))
-            && w.bodies[j].overlaps_rect(r)
-        {
-            w.hurt(j, 2, Some((f * px(3), -px(2))));
+        if w.bodies[j].alive && (w.bodies[j].is_enemy() || w.bodies[j].is_dummy()) && w.bodies[j].overlaps_rect(r) {
+            w.hurt(j, ANDEAD_HIT, Some((f * px(3), -px(2))));
             w.bodies[j].stun = 60;
         }
     }
@@ -1134,7 +1136,7 @@ fn belch(w: &mut World) {
             }
         }
     }
-    crate::mechs::press_targets_in(w, r);
+    crate::mechs::press_targets_in(w, r, crate::room::Hit::Gust);
 }
 
 /// A fart lit on the way out: it burns what's behind her.
@@ -1145,9 +1147,13 @@ fn fartflame(w: &mut World) {
     w.noise(cx, cy, 3);
     for ty in to_tile(r.1)..=to_tile(r.3 - 1) {
         for tx in to_tile(r.0)..=to_tile(r.2 - 1) {
-            if w.grid.get(tx, ty) == crate::tiles::Tile::Web {
-                w.grid.set(tx, ty, crate::tiles::Tile::Empty);
-                w.emit(Ev::Break, tx * 16 + 8, ty * 16 + 8);
+            match w.grid.get(tx, ty) {
+                crate::tiles::Tile::Web => {
+                    w.grid.set(tx, ty, crate::tiles::Tile::Empty);
+                    w.emit(Ev::Break, tx * 16 + 8, ty * 16 + 8);
+                }
+                crate::tiles::Tile::Rope => burn_rope(w, tx, ty),
+                _ => {}
             }
         }
     }
@@ -1158,12 +1164,22 @@ fn fartflame(w: &mut World) {
         crate::enemies::explode(w, x, y);
     }
     for j in FIRST_ENTITY..w.bodies.len() {
-        if w.bodies[j].alive
-            && (w.bodies[j].is_enemy() || matches!(w.bodies[j].kind, Kind::Dummy))
-            && w.bodies[j].overlaps_rect(r)
-        {
+        if w.bodies[j].alive && (w.bodies[j].is_enemy() || w.bodies[j].is_dummy()) && w.bodies[j].overlaps_rect(r) {
             w.hurt(j, 1, None);
         }
+    }
+}
+
+/// Fire runs up and down a rope: the whole connected run burns away.
+fn burn_rope(w: &mut World, tx: i32, ty: i32) {
+    let mut todo = vec![(tx, ty)];
+    while let Some((x, y)) = todo.pop() {
+        if w.grid.get(x, y) != crate::tiles::Tile::Rope {
+            continue;
+        }
+        w.grid.set(x, y, crate::tiles::Tile::Empty);
+        w.emit(Ev::RopeBurn, x * 16 + 8, y * 16 + 8);
+        todo.extend([(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]);
     }
 }
 
@@ -1455,7 +1471,7 @@ pub fn dart_candidates(w: &World) -> Vec<(Option<u16>, Option<u16>)> {
     let mut v: Vec<(i64, Option<u16>, Option<u16>)> = Vec::new();
     for j in FIRST_ENTITY..w.bodies.len() {
         let b = &w.bodies[j];
-        if !b.alive || !(b.is_enemy() || matches!(b.kind, Kind::Dummy)) {
+        if !b.alive || !(b.is_enemy() || b.is_practice_dummy()) {
             continue;
         }
         let d = dist2(ox, oy, b.cx(), b.cy());
@@ -1464,7 +1480,7 @@ pub fn dart_candidates(w: &World) -> Vec<(Option<u16>, Option<u16>)> {
         }
     }
     for (k, btn) in w.buttons.iter().enumerate() {
-        if !btn.target || btn.pressed {
+        if !btn.accepts(crate::room::Hit::Dart) || btn.pressed {
             continue;
         }
         let (bx, by) = (tiles(btn.tx) + px(8), tiles(btn.ty) + px(8));
@@ -1555,7 +1571,7 @@ fn familiar(w: &mut World, i: usize, owner: usize) {
             throw(w, i);
         } else if let Some(l) = lever_at(w, i) {
             pull(w, i, l);
-        } else if i == CLIPPY && crate::mechs::press_targets_in(w, w.bodies[i].rect()) {
+        } else if i == CLIPPY && crate::mechs::press_targets_in(w, w.bodies[i].rect(), crate::room::Hit::Hand) {
         } else if let Some(j) = find_liftable(w, i) {
             pick_up(w, i, j);
         }
@@ -1691,7 +1707,8 @@ fn otto_flee(w: &mut World) {
     let mut near: Option<(i32, usize)> = None;
     for j in FIRST_ENTITY..w.bodies.len() {
         let e = &w.bodies[j];
-        if !matches!(e.kind, Kind::Rat(_)) || !e.is_awake_enemy() || e.carried_by.is_some() {
+        let rat = matches!(e.kind, Kind::Rat(_)) || e.is_costume_up();
+        if !rat || !e.is_awake_enemy() || e.carried_by.is_some() {
             continue;
         }
         let dx = (e.cx() - o.cx()).abs();
@@ -1787,10 +1804,10 @@ pub fn post_physics(w: &mut World) {
         let f = a.facing;
         let hit = (FIRST_ENTITY..w.bodies.len()).find(|&j| {
             let e = &w.bodies[j];
-            e.alive && e.is_enemy() && e.carried_by.is_none() && e.overlaps(a)
+            (e.alive && e.is_enemy() || e.is_costume_up()) && e.carried_by.is_none() && e.overlaps(a)
         });
         if let Some(j) = hit {
-            w.hurt(j, 2, Some((f * px(4), -px(3))));
+            w.hurt(j, ANDEAD_HIT, Some((f * px(4), -px(3))));
             if w.bodies[j].alive && !w.bodies[j].is_armored() {
                 w.bodies[j].flight = Some(Flight { thrower: None, t: 0, pushed: true });
                 w.bodies[j].stun = 60;
@@ -1848,7 +1865,7 @@ pub fn post_physics(w: &mut World) {
         let f = w.bodies[FELYNA].facing;
         let hit = (FIRST_ENTITY..w.bodies.len()).find(|&j| {
             let e = &w.bodies[j];
-            e.alive && (e.is_enemy() || matches!(e.kind, Kind::Dummy)) && e.overlaps(&w.bodies[FELYNA])
+            e.alive && (e.is_enemy() || e.is_dummy()) && e.overlaps(&w.bodies[FELYNA])
         });
         if let Some(j) = hit {
             w.hurt(j, 1, Some((f * px(3), -px(2))));
@@ -1886,6 +1903,11 @@ pub fn pit(w: &mut World, i: usize) {
         if i == ANDEAD {
             w.heroes[ANDEAD].charge = Charge::Idle;
             w.heroes[ANDEAD].goto = None;
+            // The exam curtain falls back down: close the trapdoor and try again.
+            for b in w.buttons.iter_mut().filter(|b| b.rehang) {
+                b.pressed = false;
+                b.timer = 0;
+            }
         }
     } else if w.bodies[i].is_enemy() {
         w.bodies[i].hp = w.bodies[i].max_hp;

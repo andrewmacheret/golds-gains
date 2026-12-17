@@ -78,7 +78,7 @@ pub fn update(w: &mut World) {
         match b.kind {
             Kind::Rat(_) => rat(w, i),
             Kind::Archer(_) => archer(w, i),
-            Kind::Dummy | Kind::Plate if w.bodies[i].grounded && w.bodies[i].flight.is_none() => {
+            Kind::Dummy(_) | Kind::Plate if w.bodies[i].grounded && w.bodies[i].flight.is_none() => {
                 let b = &mut w.bodies[i];
                 b.vx = approach(b.vx, 0, 48);
             }
@@ -466,7 +466,7 @@ fn arrow(w: &mut World, k: usize) {
         }
         return;
     }
-    crate::mechs::press_targets_in(w, r);
+    crate::mechs::press_targets_in(w, r, crate::room::Hit::Arrow);
 }
 
 fn dart(w: &mut World, k: usize) {
@@ -495,7 +495,7 @@ fn dart(w: &mut World, k: usize) {
         if let Some(Target::Body(j)) = p.target {
             w.hurt(j as usize, 1, None);
         } else if let Some(b) = p.button {
-            crate::mechs::press_target(w, b as usize);
+            crate::mechs::press_target(w, b as usize, crate::room::Hit::Dart);
         }
     }
 }
@@ -507,7 +507,7 @@ fn chalk(w: &mut World, k: usize) {
     let r = w.projectiles[k].rect();
     for j in FIRST_ENTITY..w.bodies.len() {
         let b = &w.bodies[j];
-        if b.alive && (b.is_enemy() || matches!(b.kind, Kind::Dummy)) && b.overlaps_rect(r) {
+        if b.alive && (b.is_enemy() || b.is_dummy()) && b.overlaps_rect(r) {
             w.projectiles[k].alive = false;
             let dir = w.projectiles[k].vx.signum();
             // A Chalk Bullet knocks a rat out in one shot.
@@ -515,7 +515,7 @@ fn chalk(w: &mut World, k: usize) {
             return;
         }
     }
-    if crate::mechs::press_targets_in(w, r) {
+    if crate::mechs::press_targets_in(w, r, crate::room::Hit::Chalk) {
         w.projectiles[k].alive = false;
     }
 }

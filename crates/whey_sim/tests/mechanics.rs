@@ -1,6 +1,6 @@
 //! Focused mechanic tests on tiny hand-built rooms.
 
-use whey_sim::body::{self, FIRST_ENTITY, Support};
+use whey_sim::body::{self, FIRST_ENTITY, Form, Support};
 use whey_sim::enemies;
 use whey_sim::fixed::*;
 use whey_sim::heroes::{ANDEAD, FELYNA, OTTO, URUK};
@@ -985,4 +985,267 @@ fn jimothy_weighs_something_and_the_panther_less_than_the_elf() {
     assert!(w.bodies[FELYNA].weight < elf, "panther {} vs elf {elf}", w.bodies[FELYNA].weight);
     assert_eq!(w.bodies[body::JIMOTHY].weight, world::JIMOTHY_WEIGHT);
     assert!(w.bodies[body::JIMOTHY].weight > 0);
+}
+
+// --- Stage 4 mechanics ------------------------------------------------------------------
+
+/// `FLAT` with a full-height wall in column 25: solid above, `door` (two tiles) at the bottom.
+fn walled(door: char) -> String {
+    FLAT.lines()
+        .enumerate()
+        .map(|(r, l)| match r {
+            1..=7 => format!("{}#{}", &l[..25], &l[26..]),
+            8 | 9 => format!("{}{door}{}", &l[..25], &l[26..]),
+            _ => l.to_string(),
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+#[test]
+fn only_the_panther_fits_through_a_cat_flap() {
+    for h in [URUK, ANDEAD, FELYNA, OTTO] {
+        let mut w = room(&walled('C'), "Exit(at: 'e')");
+        idle(&mut w, 5);
+        run(&mut w, 300, inp(h, Buttons::RIGHT));
+        assert!(w.bodies[h].x + w.bodies[h].w * SUB <= tiles(25), "hero {h} stays out");
+    }
+    let mut w = room(&walled('C'), "Exit(at: 'e')");
+    idle(&mut w, 5);
+    tap(&mut w, FELYNA, Buttons::A3);
+    assert_eq!(w.heroes[FELYNA].form, Form::Panther);
+    run(&mut w, 300, inp(FELYNA, Buttons::RIGHT));
+    assert!(w.bodies[FELYNA].x > tiles(26), "the panther slips through");
+    // Jimothy fits a vent, not a cat flap.
+    let mut w = room(&walled('C'), "Exit(at: 'e')");
+    idle(&mut w, 5);
+    jimothy_at(&mut w, 23);
+    w.bodies[body::JIMOTHY].facing = 1;
+    run(&mut w, 200, inp(FELYNA, Buttons::RIGHT));
+    assert!(w.bodies[body::JIMOTHY].x < tiles(25), "Jimothy can't open a cat flap");
+}
+
+#[test]
+fn fartflame_burns_a_whole_rope_and_drops_the_hung_dummy() {
+    let tiles_ = "\
+########################################
+#                                      #
+#                                      #
+#         RRRRR                        #
+#         R                            #
+#         R   d                        #
+#         R                            #
+#         R                            #
+#         R                            #
+#  U  A   R F                 O     e  #
+########################################";
+    let mut w = room(tiles_, "Exit(at: 'e'), Dummy(at: 'd', id: Some(\"q1\"), lb: 40.0, hung: true)");
+    let d = FIRST_ENTITY;
+    idle(&mut w, 30);
+    let y0 = w.bodies[d].y;
+    assert_eq!(w.bodies[d].y, y0, "it hangs");
+    assert!(!heroes::can_lift(&w, URUK, d), "exam dummies are not for carrying");
+    w.bodies[FELYNA].facing = -1;
+    tap(&mut w, FELYNA, Buttons::A1);
+    idle(&mut w, 2);
+    assert!(w.bodies[d].y == y0, "facing the rope, the fart goes the other way");
+    w.heroes[FELYNA].pips = PIP_MAX;
+    w.bodies[FELYNA].facing = 1;
+    idle(&mut w, 30);
+    w.step(&inp(FELYNA, Buttons::A1));
+    assert!(saw(&w, |e| matches!(e, Ev::RopeBurn)));
+    idle(&mut w, 60);
+    assert!((0..40).all(|x| (0..11).all(|y| w.grid.get(x, y) != Tile::Rope)), "the whole rope burns");
+    assert!(w.bodies[d].grounded && w.bodies[d].bottom() == tiles(10), "the dummy drops");
+}
+
+#[test]
+fn target_buttons_only_take_their_kind_of_hit() {
+    let tiles_ = FLAT.replace("F     O", "F g h O");
+    let ents = "Exit(at: 'e'), Button(at: 'g', id: \"gust\", target: true, only: Some(Gust)), \
+                Button(at: 'h', id: \"hand\", target: true, only: Some(Hand))";
+    let mut w = room(&tiles_, ents);
+    idle(&mut w, 5);
+    assert!(heroes::dart_candidates(&w).iter().all(|(_, b)| b.is_none()), "nothing for a dart");
+    w.bodies[FELYNA].facing = 1;
+    tap(&mut w, FELYNA, Buttons::ATTACK);
+    assert!(w.buttons[0].pressed, "the belch turns the revolving door");
+    assert!(!w.buttons[1].pressed, "a belch doesn't push a buzzer");
+    tap(&mut w, OTTO, Buttons::A3);
+    w.bodies[body::CLIPPY].x = tiles(19);
+    w.bodies[body::CLIPPY].y = tiles(9);
+    idle(&mut w, 2);
+    tap(&mut w, OTTO, Buttons::INTERACT);
+    assert!(w.buttons[1].pressed, "Clippy presses the buzzer");
+}
+
+#[test]
+fn the_sparring_dummy_bonks_once_and_leaves_the_fallen_alone() {
+    let tiles_ = FLAT.replace("O     ", "O  pk ");
+    let ents = "Exit(at: 'e'), Button(at: 'p', id: \"p\", lb: 140.0), Bonker(at: 'k', button: \"p\")";
+    let mut w = empty_room(&tiles_, ents);
+    idle(&mut w, 10);
+    stand_on(&mut w, FELYNA, 24);
+    idle(&mut w, 3);
+    assert!(w.buttons[0].pressed);
+    assert!(w.heroes[FELYNA].downed, "BONK");
+    w.bodies[URUK].x = tiles(22);
+    w.heroes[URUK].pips = 1;
+    idle(&mut w, 5);
+    tap(&mut w, URUK, Buttons::A1);
+    assert!(!w.heroes[FELYNA].downed, "revived");
+    idle(&mut w, 120);
+    assert!(!w.heroes[FELYNA].downed, "lying on the plate, it doesn't swing again");
+    w.heroes[FELYNA].pips = 1;
+    tap(&mut w, FELYNA, Buttons::A3);
+    idle(&mut w, 3);
+    assert!(!w.buttons[0].pressed, "a 95 lb panther doesn't press 140");
+    w.step(&inp(FELYNA, Buttons::A3));
+    idle(&mut w, 3);
+    assert!(w.heroes[FELYNA].downed, "back to 140 lb: BONK again");
+}
+
+#[test]
+fn a_downed_hero_keeps_their_weight_on_a_plate() {
+    let tiles_ = FLAT.replace("O     ", "O  p  ");
+    let ents = "Exit(at: 'e'), Button(at: 'p', id: \"p\", lb: 140.0)";
+    let mut w = empty_room(&tiles_, ents);
+    idle(&mut w, 10);
+    stand_on(&mut w, FELYNA, 24);
+    idle(&mut w, 3);
+    w.hurt(FELYNA, 1, None);
+    idle(&mut w, 30);
+    assert!(w.heroes[FELYNA].downed && w.buttons[0].pressed);
+}
+
+#[test]
+fn plated_rats_shrug_off_darts_and_chalk_but_not_andead() {
+    let tiles_ = FLAT.replace("U     A", "U  r  A");
+    let mut w = room(&tiles_, "Exit(at: 'e'), Rat(at: 'r', asleep: true, plated: true)");
+    idle(&mut w, 5);
+    let rat = FIRST_ENTITY;
+    let hp = w.bodies[rat].hp;
+    assert!(!w.hurt(rat, 1, None), "a dart or chalk tinks off");
+    assert_eq!(w.bodies[rat].hp, hp);
+    assert!(w.hurt(rat, heroes::ANDEAD_HIT, None), "Andead dents the plate");
+    assert!(w.bodies[rat].asleep, "out cold");
+}
+
+#[test]
+fn andead_flattens_the_costume_dummy_and_its_gate_opens() {
+    let tiles_ = FLAT
+        .replace("A     F     O", "A        r FO")
+        .replace("#                                      #\n#  U", "#                                  d   #\n#  U");
+    let ents = "Exit(at: 'e'), Dummy(at: 'r', id: Some(\"rat\"), lb: 30.0, costume: true), \
+                Gate(at: 'd', id: \"g\", size: (1, 2), mode: Door, cond: Down(\"rat\"))";
+    let mut w = room(&tiles_, ents);
+    let d = FIRST_ENTITY;
+    assert!(w.bodies[d].is_awake_enemy(), "it looks like a rat to Andead");
+    let mut fled = false;
+    for _ in 0..300 {
+        idle(&mut w, 1);
+        fled |= w.heroes[OTTO].fleeing;
+    }
+    assert!(fled, "and to Otto");
+    assert!(!w.bodies[d].is_awake_enemy(), "flattened");
+    assert!(w.gate_open("g"));
+}
+
+#[test]
+fn salmonela_follows_jimothy_and_leena_backs_away_from_andead() {
+    let tiles_ = FLAT.replace("F     O", "F  s lO");
+    let ents = "Exit(at: 'e'), Npc(at: 's', who: Salmonela), Npc(at: 'l', who: Leena)";
+    let mut w = room(&tiles_, ents);
+    let (s, l) = (FIRST_ENTITY, FIRST_ENTITY + 1);
+    idle(&mut w, 10);
+    let (sx, lx) = (w.bodies[s].x, w.bodies[l].x);
+    idle(&mut w, 60);
+    assert_eq!((w.bodies[s].x, w.bodies[l].x), (sx, lx), "nobody near: they stay put");
+    jimothy_at(&mut w, 15);
+    idle(&mut w, 120);
+    assert!(w.bodies[s].x < sx - tiles(2), "Salmonela goes to Jimothy");
+    assert!((w.bodies[s].cx() - w.bodies[body::JIMOTHY].cx()).abs() <= px(8));
+    w.bodies[ANDEAD].x = w.bodies[l].x + tiles(2);
+    idle(&mut w, 60);
+    assert!(w.bodies[l].x < lx - tiles(1), "Leena keeps away from Andead");
+    assert!((w.bodies[l].cx() - w.bodies[ANDEAD].cx()).abs() >= tiles(4) - px(2));
+}
+
+#[test]
+fn both_on_the_hug_pad_fuse_into_salmonleena() {
+    let tiles_ = FLAT
+        .replace("F     O", "Fs h lO")
+        .replace("#                                      #\n#  U", "#                                  d   #\n#  U");
+    let ents = "Exit(at: 'e'), Npc(at: 's', who: Salmonela), Npc(at: 'l', who: Leena), HugPad(at: 'h'), \
+                Gate(at: 'd', id: \"g\", size: (1, 2), mode: Door, cond: Fused)";
+    let mut w = room(&tiles_, ents);
+    idle(&mut w, 10);
+    assert!(!w.fused);
+    let (s, l) = (FIRST_ENTITY, FIRST_ENTITY + 1);
+    w.bodies[s].x = tiles(17) + px(4);
+    w.bodies[l].x = tiles(19);
+    idle(&mut w, 5);
+    assert!(w.fused);
+    assert_eq!(w.bodies[s].npc(), Some(body::Npc::Salmonleena));
+    assert!(!w.bodies[l].alive);
+    assert!(w.gate_open("g"));
+}
+
+#[test]
+fn ladder_and_mirror_gates_appear_when_open_and_never_close_on_a_body() {
+    let above = |r: usize, col: usize, c: char| {
+        move |s: String| {
+            s.lines()
+                .enumerate()
+                .map(|(i, l)| if i == r { format!("{}{c}{}", &l[..col], &l[col + 1..]) } else { l.to_string() })
+                .collect::<Vec<_>>()
+                .join("\n")
+        }
+    };
+    let tiles_ = above(7, 24, 'm')(FLAT.replace("O     ", "O    l"));
+    let ents = "Exit(at: 'e'), Lever(at: 'l', id: \"l\"), \
+                Gate(at: 'm', id: \"m\", size: (1, 3), mode: Mirror, cond: Not(Lever(\"l\")))";
+    let mut w = room(&tiles_, ents);
+    idle(&mut w, 5);
+    assert_eq!(w.grid.get(24, 9), Tile::Mirror, "the mirror starts in place");
+    stand_on(&mut w, OTTO, 26);
+    tap(&mut w, OTTO, Buttons::INTERACT);
+    idle(&mut w, 5);
+    assert_eq!(w.grid.get(24, 9), Tile::Empty, "wheeled away");
+    stand_on(&mut w, FELYNA, 24);
+    idle(&mut w, 3);
+    tap(&mut w, OTTO, Buttons::INTERACT);
+    idle(&mut w, 30);
+    assert_eq!(w.grid.get(24, 9), Tile::Empty, "it won't roll over Felyna");
+    w.bodies[FELYNA].x = tiles(15);
+    idle(&mut w, 3);
+    assert_eq!(w.grid.get(24, 9), Tile::Mirror, "back once she moves");
+
+    let tiles_ = above(7, 24, 'm')(FLAT.replace("O     ", "O    l"));
+    let ents = "Exit(at: 'e'), Lever(at: 'l', id: \"l\"), \
+                Gate(at: 'm', id: \"m\", size: (1, 3), mode: Ladder, cond: Lever(\"l\"))";
+    let mut w = room(&tiles_, ents);
+    idle(&mut w, 5);
+    assert_eq!(w.grid.get(24, 8), Tile::Empty, "rolled up");
+    stand_on(&mut w, OTTO, 26);
+    tap(&mut w, OTTO, Buttons::INTERACT);
+    idle(&mut w, 5);
+    assert_eq!(w.grid.get(24, 8), Tile::Ladder, "the rope ladder drops");
+}
+
+#[test]
+fn a_rehang_curtain_drops_again_when_andead_climbs_out_of_the_pit() {
+    let text = format!(
+        "Room(name: \"T\", tiles: r#\"\n{}\n\"#, entities: [Exit(at: 'e'), \
+         Button(at: 'c', id: \"c\", target: true, latch: true, rehang: true)])",
+        FLAT.replace("O     ", "O   c ")
+    );
+    let mut w = World::new(&RoomDef::parse(&text, "t").unwrap());
+    idle(&mut w, 5);
+    whey_sim::mechs::press_target(&mut w, 0, whey_sim::room::Hit::Dart);
+    idle(&mut w, 300);
+    assert!(w.buttons[0].pressed, "latched");
+    w.bodies[ANDEAD].y = tiles(13);
+    idle(&mut w, 5);
+    assert!(!w.buttons[0].pressed, "Andead fell in: the curtain is back down");
 }

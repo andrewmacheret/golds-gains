@@ -3,6 +3,7 @@
 
 use crate::body::*;
 use crate::fixed::*;
+use crate::tiles::Pass;
 use crate::world::{Ev, World};
 
 pub const GRAVITY: i32 = 64;
@@ -45,8 +46,12 @@ fn is_stack_kind(b: &Body) -> bool {
     matches!(b.kind, Kind::Plate)
 }
 
-pub fn passes_grate(b: &Body) -> bool {
-    matches!(b.kind, Kind::Clippy)
+/// The gaps body `i` fits through: Clippy slips through bars, the panther through cat flaps.
+pub fn pass_of(w: &World, i: usize) -> Pass {
+    Pass {
+        grate: matches!(w.bodies[i].kind, Kind::Clippy),
+        flap: i == crate::heroes::FELYNA && w.heroes[i].form == Form::Panther,
+    }
 }
 
 pub fn update(w: &mut World) {
@@ -84,7 +89,7 @@ fn related(w: &World, i: usize, j: usize) -> bool {
 }
 
 pub fn move_body(w: &mut World, i: usize, plats: &[Plat]) {
-    let pg = passes_grate(&w.bodies[i]);
+    let pg = pass_of(w, i);
     {
         let b = &mut w.bodies[i];
         if !b.fly {
@@ -155,7 +160,7 @@ pub fn move_body(w: &mut World, i: usize, plats: &[Plat]) {
                 let top = ty * TILE_SUB;
                 for tx in tx0..=tx1 {
                     let t = w.grid.get(tx, ty);
-                    let hit = if t.blocks(pg) {
+                    let hit = if t.blocks_for(pg) {
                         top >= old_bottom && top < new_bottom
                     } else {
                         t.is_platform_top() && !drop && old_bottom <= top && top < new_bottom
@@ -318,5 +323,5 @@ pub fn ground_ahead(w: &World, i: usize, dir: i32) -> bool {
 pub fn wall_ahead(w: &World, i: usize, dir: i32) -> bool {
     let b = &w.bodies[i];
     let x = if dir > 0 { b.right() } else { b.x - px(1) };
-    w.rect_blocked((x, b.y, x + px(1), b.bottom() - px(1)), passes_grate(b))
+    w.rect_blocked((x, b.y, x + px(1), b.bottom() - px(1)), pass_of(w, i))
 }

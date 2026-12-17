@@ -20,6 +20,10 @@ pub enum Tile {
     Holds,
     /// Ladder or climbable chain: anyone with hands climbs it (Up). Not solid.
     Ladder,
+    /// Cat flap: only panther Felyna fits through. Solid to everyone and everything else.
+    CatFlap,
+    /// Rope: not solid. Fartflame burns the whole hanging run, dropping whatever hangs from it.
+    Rope,
     /// Scale pan (solid) belonging to scale index.
     Scale(u8),
     /// Gate cells, by gate index.
@@ -41,16 +45,25 @@ impl Tile {
             '|' => Tile::Grate,
             'H' => Tile::Holds,
             'L' => Tile::Ladder,
+            'C' => Tile::CatFlap,
+            'R' => Tile::Rope,
             _ => return None,
         })
     }
 
-    /// Blocks bodies moving sideways or upwards.
+    /// Blocks bodies moving sideways or upwards (for bodies that fit no special gaps, or
+    /// that pass bars when `passes_grate`).
     pub fn blocks(self, passes_grate: bool) -> bool {
+        self.blocks_for(Pass { grate: passes_grate, flap: false })
+    }
+
+    /// Blocks a body that fits the gaps in `pass`.
+    pub fn blocks_for(self, pass: Pass) -> bool {
         match self {
             Tile::Solid | Tile::Cracked | Tile::Mirror | Tile::Web | Tile::Scale(_) => true,
             Tile::DoorClosed(_) => true,
-            Tile::Grate => !passes_grate,
+            Tile::Grate => !pass.grate,
+            Tile::CatFlap => !pass.flap,
             _ => false,
         }
     }
@@ -62,11 +75,34 @@ impl Tile {
 
     /// Blocks line of sight (Andead's charge trigger, archer sightlines, dart targeting).
     pub fn opaque(self) -> bool {
-        matches!(self, Tile::Solid | Tile::Cracked | Tile::Web | Tile::Scale(_) | Tile::DoorClosed(_))
+        matches!(self, Tile::Solid | Tile::Cracked | Tile::Web | Tile::Scale(_) | Tile::DoorClosed(_) | Tile::CatFlap)
     }
 
     pub fn blocks_projectile(self) -> bool {
-        matches!(self, Tile::Solid | Tile::Cracked | Tile::Mirror | Tile::Web | Tile::Scale(_) | Tile::DoorClosed(_))
+        matches!(
+            self,
+            Tile::Solid
+                | Tile::Cracked
+                | Tile::Mirror
+                | Tile::Web
+                | Tile::Scale(_)
+                | Tile::DoorClosed(_)
+                | Tile::CatFlap
+        )
+    }
+}
+
+/// The gaps a body fits through (see the passage table in `docs/PUZZLES.md`): bars let Clippy
+/// through, cat flaps let the panther through.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Pass {
+    pub grate: bool,
+    pub flap: bool,
+}
+
+impl From<bool> for Pass {
+    fn from(grate: bool) -> Pass {
+        Pass { grate, flap: false }
     }
 }
 

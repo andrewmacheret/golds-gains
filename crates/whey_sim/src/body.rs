@@ -98,6 +98,58 @@ pub struct RatAi {
     pub cooldown: i32,
     pub name: String,
     pub target: Option<u16>,
+    /// A Bro Rat's front plate: darts, chalk and thrown things tink off. Only Andead's charge or
+    /// SMASH knocks one out.
+    pub plated: bool,
+}
+
+/// A training dummy. Exam dummies wear a number (`id`) and are bolted to their props.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct DummyAi {
+    pub id: String,
+    /// Wears a rat costume: counts as an awake enemy until Andead's charge flattens it.
+    pub costume: bool,
+    /// Flattened (costume dummies only), for good.
+    pub down: bool,
+    /// Hangs from the rope tile at (tx, ty) until the rope burns.
+    pub hang: Option<(i32, i32)>,
+}
+
+/// Friendly NPCs. Flo, DOD and Trent are scenery; Salmonela and Leena follow rules.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, serde::Deserialize)]
+pub enum Npc {
+    Flo,
+    Dod,
+    Trent,
+    /// Follows Jimothy when he's within 4 tiles.
+    Salmonela,
+    /// Backs away from Andead.
+    Leena,
+    /// Salmonela and Leena, fused on the Hug Pad.
+    Salmonleena,
+}
+
+impl Npc {
+    pub fn size(self) -> (i32, i32) {
+        match self {
+            Npc::Salmonela | Npc::Leena => (12, 14),
+            Npc::Salmonleena => (16, 22),
+            Npc::Flo => (14, 24),
+            Npc::Dod => (16, 26),
+            Npc::Trent => (16, 28),
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Npc::Flo => "Flo",
+            Npc::Dod => "DOD",
+            Npc::Trent => "Trent",
+            Npc::Salmonela => "Salmonela",
+            Npc::Leena => "Leena",
+            Npc::Salmonleena => "Salmonleena",
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -118,7 +170,8 @@ pub enum Kind {
     Plate,
     Rat(RatAi),
     Archer(ArcherAi),
-    Dummy,
+    Dummy(DummyAi),
+    Npc(Npc),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -262,6 +315,32 @@ impl Body {
         matches!(&self.kind, Kind::Archer(a) if a.armored)
     }
 
+    /// Darts, chalk and thrown things tink off.
+    pub fn is_plated(&self) -> bool {
+        matches!(&self.kind, Kind::Rat(r) if r.plated)
+    }
+
+    pub fn is_dummy(&self) -> bool {
+        matches!(self.kind, Kind::Dummy(_))
+    }
+
+    /// The workshop's practice dummy: fair game for darts and pounces. Exam dummies wear numbers.
+    pub fn is_practice_dummy(&self) -> bool {
+        matches!(&self.kind, Kind::Dummy(d) if d.id.is_empty())
+    }
+
+    /// A costumed dummy still standing: Andead can't tell it from a rat.
+    pub fn is_costume_up(&self) -> bool {
+        self.alive && matches!(&self.kind, Kind::Dummy(d) if d.costume && !d.down)
+    }
+
+    pub fn npc(&self) -> Option<Npc> {
+        match self.kind {
+            Kind::Npc(n) => Some(n),
+            _ => None,
+        }
+    }
+
     /// Gym rats (and Logan) stop to listen to an MLM pitch. Globolds have heard it all before.
     pub fn hears_pitches(&self) -> bool {
         matches!(self.kind, Kind::Rat(_))
@@ -273,7 +352,7 @@ impl Body {
 
     /// An awake, active enemy (triggers flaws, attacks).
     pub fn is_awake_enemy(&self) -> bool {
-        self.alive && self.is_enemy() && !self.asleep && !self.frozen
+        (self.alive && self.is_enemy() && !self.asleep && !self.frozen) || self.is_costume_up()
     }
 
     /// Resize keeping the feet and horizontal centre in place.

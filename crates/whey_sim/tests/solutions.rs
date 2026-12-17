@@ -2,6 +2,8 @@
 //!
 //! * Each `assets/rooms/<key>.ron` has a walkthrough script `assets/solutions/<key>.script`
 //!   that must clear the room.
+//! * `GG_ROOMS=07_nap_time,08_fastball` limits the all-rooms tests to those keys (handy while
+//!   building one room; CI runs them all).
 //! * The inputs the script produces are pinned in a golden `assets/solutions/<key>.replay`
 //!   (raw per-tick inputs plus state hashes), which must still verify. After an intended sim
 //!   change, regenerate them with `UPDATE_REPLAYS=1 cargo test -p whey_sim --test solutions`.
@@ -22,7 +24,10 @@ fn keys() -> Vec<String> {
     let keys: Vec<String> =
         room_files(&assets_dir()).iter().map(|p| p.file_stem().unwrap().to_string_lossy().into_owned()).collect();
     assert!(keys.len() >= 4, "expected the prototype's rooms, found {keys:?}");
-    keys
+    match std::env::var("GG_ROOMS") {
+        Ok(only) => keys.into_iter().filter(|k| only.split(',').any(|o| o.trim() == k)).collect(),
+        Err(_) => keys,
+    }
 }
 
 fn solution_path(key: &str, ext: &str) -> PathBuf {

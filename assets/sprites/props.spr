@@ -1,0 +1,901 @@
+# Story props and set dressing: tiles (16x16, origin top-left, hand-shaded),
+# doors, vehicles, gadgets and pickups (origin bottom-centre unless noted).
+
+# pet flap in a stone wall, upper tile: frame top + hinge (stack tile.catflap below)
+sprite tile.catflap.top
+origin 0 0
+frame 8
+lllllllllllllllk
+lnnnNnnnNnnnNnNk
+lnnnnnnnnnnnnnNk
+nnNnnnNnnnNnnnNk
+nnnnnnnnnnnnnnNk
+NnnnNnnnNnnnNnNk
+nNNNNNNNNNNNNNNk
+kkkkkkkkkkkkkkkk
+lllllllkllllllll
+NnnnNnNklnnnNnnn
+nkkkkkkkkkkkkkkn
+nkwwwwwwwwwwwwkn
+nkWWWWWWWWWWWWkn
+NkwWlNNNNNNlwWkn
+NkwWBBbBBBBBwWkN
+kkwWBbBBBBBBwWkk
+end
+
+# pet flap, lower tile: the swinging flap itself
+sprite tile.catflap
+origin 0 0
+frame 8
+lkwWBBbBBBBBwWkk
+lkwWBBBbBBBBwWkk
+lkwWBBBBbBBBwWkk
+nkwWBBBBBBBBwWkk
+nkwWBBBBBBBBwWkk
+NkwWBBwBBwBBwWkk
+nkwWBwBBBBwBwWkk
+kkwWBBBwwBBBwWkk
+lkwWBBwwwwBBwWkl
+NkwWBBwwwwBBwWkn
+nkwWBBBwwBBBwWkn
+nkwWBBBBBBbBwWkn
+nkwWBBBBBbBBwWkn
+Nkwwwwwwwwwwwwkn
+NkWWWWWWWWWWWWkN
+kkkkkkkkkkkkkkkk
+end
+
+# thick vertical hemp rope (burns)
+sprite tile.rope
+origin 0 0
+frame 8
+....kbWwWWbk....
+....kWwbWWbk....
+....kWwwbbbk....
+....kWwwWWBk....
+....kbWwWWbk....
+....kWwbWWbk....
+....kWwwbbbk....
+....kWwwWWBk....
+....kbWwWWbk....
+....kWwbWWbk....
+....kWwwbbbk....
+....kWwwWWBk....
+....kbWwWWbk....
+....kWwbWWbk....
+....kWwwbbbk....
+....kWwwWWBk....
+end
+
+# heavy red velvet curtain (opaque)
+sprite tile.curtain
+origin 0 0
+frame 8
+kRrrmrrRkRrrmrrR
+kRrrmrrRkRrrmrrR
+kRrrmrrRkRrrmrrR
+kRRrmrRRkRRrmrRR
+kRrrmrrRkRrrmrrR
+kRrrmrrRkRrrmrrR
+kRrrmrrRkRrrmrrR
+kRRrmrRRkRRrmrRR
+kRrrmrrRkRrrmrrR
+kRrrmrrRkRrrmrrR
+kRrrmrrRkRrrmrrR
+kRRrmrRRkRRrmrRR
+kRrrmrrRkRrrmrrR
+kRrrmrrRkRrrmrrR
+kRrrmrrRkRrrmrrR
+kRRrmrRRkRRrmrRR
+end
+
+# pallet bridge segment (top 6 rows), like gate.bridge
+sprite tile.pallet
+origin 0 0
+frame 8
+WWwWtWWBWWwWtWWB
+lWWWWWlBWWWlWWWB
+oooooooooooooooo
+bbbbbbbBbbbbbbbB
+bB.....bB.....bB
+BBBBBBBBBBBBBBBB
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+end
+
+# corrugated metal security shutter
+sprite tile.shutter
+origin 0 0
+frame 8
+llllllllllllllll
+nnnnnnnnnnnnnnnn
+nnnNnnnnnnnNnnnn
+NNNNNNNNNNNNNNNN
+llllllllllllllll
+nnlnnnnnnnnnnnnn
+nnnNnnnnnnnNnnnn
+NNNNNNNNNNNNNNNN
+llllllllllllllll
+nnnnnnnnnlnnnnnn
+nnnNnnnnnnnNnnnn
+NNNNNNNNNNNNNNNN
+llllllllllllllll
+nnnnnnnnnnnnnlnn
+nnnNnnnnnnnNnnnn
+NNNNNNNNNNNNNNNN
+end
+
+# glass revolving door, wings flat across: blocks the way (origin top-left)
+sprite revdoor.closed
+origin 0 0
+frame 8
+kkkkkkkkkkkkkkkk
+knnnnnnnnnnnnnnk
+kllllllllllllllk
+kNNKNNNNNNNNKNNk
+kNNKNNNNNNNNKNNk
+kyyyyyyyyyyyyyyk
+kKKKKKKKKKKKKKKk
+kkkkkkkkkkkkkkkk
+knkkkkknNkkkkkKk
+knkttttnNttttkKk
+knkttttnNttttkKk
+knkttttnNttttkKk
+knkttttnNttttkKk
+knktttlnNttttkKk
+knktttlnNttttkKk
+knkttllnNttttkKk
+knkttllnNttttkKk
+knktlltnNttttkKk
+knktlltnNttttkKk
+knkllttnNttttkKk
+knkllttnNttttkKk
+knkttttnNttttkKk
+knkttttnNttttkKk
+knkttttnNttttkKk
+knkttttnNttttkKk
+knkttttnNttttkKk
+knkttttnNttttkKk
+knkTTTTnNTTTwkKk
+knkllllnNllllkKk
+knknnnnnNnnnnkKk
+knkTTTTnNTTwTkKk
+knkTTTTnNTwTTkKk
+knkTTTwnNTwTTkKk
+knkTTTwnNwTTTkKk
+knkTTwTnNwTTTkKk
+knkTTwTnNTTTTkKk
+knkTwTTnNTTTTkKk
+knkTwTTnNTTTTkKk
+knkwTTTnNTTTTkKk
+knkwTTTnNTTTTkKk
+knkTTTTnNTTTTkKk
+knkTTTTnNTTTTkKk
+knkTTTTnNTTTTkKk
+knkTTTTnNTTTTkKk
+knkkkkknNkkkkkKk
+kkkkkkkkkkkkkkkk
+kNNNNNNNNNNNNNNk
+kkkkkkkkkkkkkkkk
+end
+
+# revolving door, wings edge-on: open passage (origin top-left)
+sprite revdoor.open
+origin 0 0
+frame 8
+kkkkkkkkkkkkkkkk
+knnnnnnnnnnnnnnk
+kllllllllllllllk
+kNNKNNNNNNNNKNNk
+kNNKNNNNNNNNKNNk
+kyyyyyyyyyyyyyyk
+kKKKKKKKKKKKKKKk
+kkkkkkkkkkkkkkkk
+kn....knNk....Kk
+kn....tnNT....Kk
+kn....tnNT....Kk
+kn....tnNT....Kk
+kn....tnNT....Kk
+kn....tnNT....Kk
+kn....tnNT....Kk
+kn....tnNT....Kk
+kn....tnNT....Kk
+kn....tnNT....Kk
+kn....tnNT....Kk
+kn....tnNT....Kk
+kn....tnNT....Kk
+kn....tnNT....Kk
+kn....tnNT....Kk
+kn....tnNT....Kk
+kn....tnNT....Kk
+kn....tnNT....Kk
+kn....tnNT....Kk
+kn....tnNT....Kk
+kn...nlllln...Kk
+kn....tnNT....Kk
+kn....tnNT....Kk
+kn....tnNT....Kk
+kn....tnNT....Kk
+kn....tnNT....Kk
+kn....tnNT....Kk
+kn....tnNT....Kk
+kn....tnNT....Kk
+kn....tnNT....Kk
+kn....tnNT....Kk
+kn....tnNT....Kk
+kn....tnNT....Kk
+kn....tnNT....Kk
+kn....tnNT....Kk
+kn....tnNT....Kk
+knKKKKKKKKKKKKKk
+kkkkkkkkkkkkkkkk
+kNNNNNNNNNNNNNNk
+kkkkkkkkkkkkkkkk
+end
+
+# little yellow forklift, forks up with a wrapped pallet of UPLINK starter kits
+sprite forklift
+outline k
+stitch
+rim
+frame 8
+..............................................
+..................................wwwwwBwwwwwB
+.............................nNK..WWWWWBWWWlWB
+...............yy............nNK..WWWWWBWWlWWB
+..............oyoo...........nlK..twtwtBtwtwtB
+..............oooo...........nNK..WWWWWBWWWWWB
+.....nnnnnnnnnnnnnnnnnnnnnnn.nNK..WWWWWBWWWWWB
+.....NNNNNNNNNNNNNNNNNNNNNNN.nNK..BBBBBBBBBBBB
+.......nN...............nN...nlK..wwwwwBllwwwB
+.......nN...............nN...nNK..WWWWWllWWWWB
+.......nN...............nN...nNK..WWWWllWWWWWB
+.......nN...............nN...nNK..twtllBtwtwtB
+.......nN.KN.............nN..nlKnNWWllWBWWWWWB
+.......nN.KN.............nN..nNKnNWllWWBWWWWWB
+.......nN.KN........KKKK.nN..nNKnNBBBBBBBBBBBB
+.......nN.KN........KKKK.nN..nNKnNoooooooooooo
+.......nN.KN.........N....nN.nlKnNbb...bb...bb
+YyyyyyYnN.KNKKKKK...N.....nN.nNKnNBBBBBBBBBBBB
+YyyyyyYnN.KNKKKKK..N.........nNKnnnnnnnnnnnnnN
+YYYYYYYnN.KKKKKKK............nNKNNNNNNNNNNNNNN
+YYYYYYYwwwwwwwwwwwwwwwwwwwwwynlK..............
+YYYkkYYyyyyyyyyyyyyyyyyyyyyyynNK..............
+YYkkYYYyyYYYYYYYYYYYYYYYYYYyynNK..............
+YkkYYkYyyyyyyyyyyyyyyyyyyyyyynNK..............
+YkYYkkYyyyyykkkyyyyyyyyyyyyyynlK..............
+YYYkkYYyyyyyyyyyyyyyyKKKyyyyynNK..............
+YYkkYYYyyyyyyyyyyyyKKKKKKKyyynNK..............
+YYYYYKKKyyyyyyyyyyKKKKKKKKKyynNK..............
+YYYKKKKKKKYYYYYYYYKKKnnnKKKYYnlK..............
+YYYKKKKKKKYYYYYYYKKKnnnnnKKKYnNK..............
+..KKKKnKKKK......KKKnnlnnKKK.nNK..............
+..KKKnnnKKK......KKKnnnnnKKK.nNK..............
+..KKKKnKKKK.......KKKnnnKKK..nlK..............
+...KKKKKKK........KKKKKKKKK..nNK..............
+...KKKKKKK.........KKKKKKK....................
+..............................................
+end
+
+# same forklift, forks down, no pallet
+sprite forklift.empty
+outline k
+stitch
+rim
+frame 8
+..............................................
+..............................................
+.............................nNK..............
+...............yy............nNK..............
+..............oyoo...........nlK..............
+..............oooo...........nNK..............
+.....nnnnnnnnnnnnnnnnnnnnnnn.nNK..............
+.....NNNNNNNNNNNNNNNNNNNNNNN.nNK..............
+.......nN...............nN...nlK..............
+.......nN...............nN...nNK..............
+.......nN...............nN...nNK..............
+.......nN...............nN...nNK..............
+.......nN.KN.............nN..nlK..............
+.......nN.KN.............nN..nNK..............
+.......nN.KN........KKKK.nN..nNK..............
+.......nN.KN........KKKK.nN..nNK..............
+.......nN.KN.........N....nN.nlK..............
+YyyyyyYnN.KNKKKKK...N.....nN.nNK..............
+YyyyyyYnN.KNKKKKK..N.........nNK..............
+YYYYYYYnN.KKKKKKK............nNK..............
+YYYYYYYwwwwwwwwwwwwwwwwwwwwwynlK..............
+YYYkkYYyyyyyyyyyyyyyyyyyyyyyynNK..............
+YYkkYYYyyYYYYYYYYYYYYYYYYYYyynNK..............
+YkkYYkYyyyyyyyyyyyyyyyyyyyyyynNK..............
+YkYYkkYyyyyykkkyyyyyyyyyyyyyynlK..............
+YYYkkYYyyyyyyyyyyyyyyKKKyyyyynNK..............
+YYkkYYYyyyyyyyyyyyyKKKKKKKyyynNKnN............
+YYYYYKKKyyyyyyyyyyKKKKKKKKKyynNKnN............
+YYYKKKKKKKYYYYYYYYKKKnnnKKKYYnlKnN............
+YYYKKKKKKKYYYYYYYKKKnnnnnKKKYnNKnN............
+..KKKKnKKKK......KKKnnlnnKKK.nNKnN............
+..KKKnnnKKK......KKKnnnnnKKK.nNKnN............
+..KKKKnKKKK.......KKKnnnKKK..nlKnnnnnnnnnnnnnN
+...KKKKKKK........KKKKKKKKK..nNKNNNNNNNNNNNNNN
+...KKKKKKK.........KKKKKKK....................
+..............................................
+end
+
+# DOD's spring-loaded sparring dummy
+sprite bonker.idle
+outline k
+stitch
+rim
+frame 18
+.....wwwwww.....
+....wrrrrrrw....
+...wrrrrrrrrw...
+...wwwwwwwwww...
+...wwkwwwwkww...
+...wwwwwwwwww...
+...wwwkkkkwww...
+....wwwwwwww....
+......BBBB......
+...WWWWWWWWWWRrr
+..WWwwwwwwwwWrwr
+..Wwwwwrrwwwwrrr
+..Wwwwrwwrwwwrrr
+..WwwwwrrwwwwRrr
+..WWwwwwwwwwWW..
+..BBBBBBBBBBBB..
+...WWWWWWWWWW...
+.....NNNNNN.....
+....llllllll....
+.....nnnnnnnn...
+....llllllll....
+.....nnnnnnnn...
+....llllllll....
+.....nnnnnnnn...
+....llllllll....
+...nnnnnnnnnn...
+..NNlNNNNNNlNN..
+.KKKKKKKKKKKKKK.
+end
+frame 18
+................
+.....wwwwww.....
+....wrrrrrrw....
+...wrrrrrrrrw...
+...wwwwwwwwww...
+...wwkwwwwkww...
+...wwwwwwwwww...
+...wwwkkkkwww...
+....wwwwwwww....
+......BBBB......
+...WWWWWWWWWWRrr
+..WWwwwwwwwwWrwr
+..Wwwwwrrwwwwrrr
+..Wwwwrwwrwwwrrr
+..WwwwwrrwwwwRrr
+..WWwwwwwwwwWW..
+..BBBBBBBBBBBB..
+...WWWWWWWWWW...
+.....NNNNNN.....
+.....nnnnnnnn...
+....llllllll....
+.....nnnnnnnn...
+....llllllll....
+.....nnnnnnnn...
+....llllllll....
+...nnnnnnnnnn...
+..NNlNNNNNNlNN..
+.KKKKKKKKKKKKKK.
+end
+
+# glove punched out right, spring compressed (same centre as bonker.idle)
+sprite bonker.bonk
+outline k
+stitch
+rim
+frame 6
+................................
+................................
+................................
+.............wwwwww.............
+............wrrrrrrw............
+...........wrrrrrrrrw...........
+...........wwwwwwwwww...........
+...........wwkwwwwkww...........
+...........wwwwwwwwww...........
+...........wwwkkkkwww...........
+............wwwwwwww............
+..............BBBB..............
+...........WWWWWWWWWW.......rrrR
+..........WWwwwwwwwwWW.N.N.wrwwr
+..........WwwwwrrwwwwWNnNnNwrrrr
+..........WwwwrwwrwwwW.n.n.wRrrr
+..........WwwwwrrwwwwW......RrrR
+..........WWwwwwwwwwWW..........
+..........BBBBBBBBBBBB..........
+...........WWWWWWWWWW...........
+.............NNNNNN.............
+.............nnnnnnnn...........
+............llllllll............
+.............nnnnnnnn...........
+............llllllll............
+...........nnnnnnnnnn...........
+..........NNlNNNNNNlNN..........
+.........KKKKKKKKKKKKKK.........
+end
+frame 10
+................................
+................................
+.............wwwwww.............
+............wrrrrrrw............
+...........wrrrrrrrrw...........
+...........wwwwwwwwww...........
+...........wwkwwwwkww...........
+...........wwwwwwwwww...........
+...........wwwkkkkwww...........
+............wwwwwwww............
+..............BBBB..............
+...........WWWWWWWWWW.......rrrR
+..........WWwwwwwwwwWW.N.N.wrwwr
+..........WwwwwrrwwwwWNnNnNwrrrr
+..........WwwwrwwrwwwW.n.n.wRrrr
+..........WwwwwrrwwwwW......RrrR
+..........WWwwwwwwwwWW..........
+..........BBBBBBBBBBBB..........
+...........WWWWWWWWWW...........
+.............NNNNNN.............
+............llllllll............
+.............nnnnnnnn...........
+............llllllll............
+.............nnnnnnnn...........
+............llllllll............
+...........nnnnnnnnnn...........
+..........NNlNNNNNNlNN..........
+.........KKKKKKKKKKKKKK.........
+end
+
+# the training dummy in a cheap gym-rat costume (ears, snout mask, purple tank)
+sprite dummy.rat
+outline k
+stitch
+rim
+frame 8
+...bbb....bbb.....
+...bmb....bmb.....
+...bbwwwwwwbb.....
+....wwwwwwwww.....
+...wwwwwwwwwww....
+...wwkwwwwkwwb....
+...wwkwwwwkwbbbb..
+...wwwkwwkwbbbbbbm
+...wwwwkkwwbbbbbb.
+....wwwwwwwwbkkb..
+......BBBB........
+.wwwwpwwwwpwwwww..
+wwwwwppppppwwwwww.
+ww..wppppppw..ww..
+w...pppppppp...w..
+....pppppppp......
+....pppppppp......
+....PppppppP......
+....PPPPPPPP......
+.....wwwwww.......
+......BBBB........
+.......BB.........
+.......BB.........
+.....BBBBBB.......
+end
+
+# pink hug mat with a heart
+sprite hug_pad
+outline k
+stitch
+rim
+frame 8
+.mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.
+mmwmmmmmmmmmmrrmrrmmmmmmmmmmwmmm
+mmmmmmmmmmmmrwrrrrrmmmmmmmmmmmmm
+mmmmmmmmmmmmmrrrrrmmmmmmmmmmmmmm
+mmmmmmmmmmmmmmrrrmmmmmmmmmmmmmmm
+MMMMMMMMMMMMMMMrMMMMMMMMMMMMMMMM
+end
+
+# 1st-place rosette on a pole (stands beside a scale)
+sprite podium.gold
+outline k
+stitch
+rim
+frame 8
+....yYyYy....
+..yYyYyYyYy..
+.yYyYwwwYyYy.
+.YyYwwYwwYyY.
+yYywwYYwwwyYy
+YyYwwwYwwwYyY
+yYywwwYwwwyYy
+.YyYwYYYwYyY.
+.yYyYwwwYyYy.
+..yYyYyYyYy..
+...uu.n.uu...
+..uu..n..uu..
+..uu..n..uu..
+.uu...n...uu.
+.u....n....u.
+......n......
+....NNNNN....
+...NNNNNNN...
+end
+
+# 2nd-place rosette
+sprite podium.silver
+outline k
+stitch
+rim
+frame 8
+....lnlnl....
+..lnlnlnlnl..
+.lnlnwwwnlnl.
+.nlnwNNwwnln.
+lnlwwwwNwwlnl
+nlnwwwNwwwnln
+lnlwwNwwwwlnl
+.nlnwNNNwnln.
+.lnlnwwwnlnl.
+..lnlnlnlnl..
+...rr.n.rr...
+..rr..n..rr..
+..rr..n..rr..
+.rr...n...rr.
+.r....n....r.
+......n......
+....NNNNN....
+...NNNNNNN...
+end
+
+# 3rd-place rosette
+sprite podium.bronze
+outline k
+stitch
+rim
+frame 8
+....oOoOo....
+..oOoOoOoOo..
+.oOoOwwwOoOo.
+.OoOwOOwwOoO.
+oOowwwwOwwoOo
+OoOwwwOwwwOoO
+oOowwwwOwwoOo
+.OoOwOOwwOoO.
+.oOoOwwwOoOo.
+..oOoOoOoOo..
+...ww.n.ww...
+..ww..n..ww..
+..ww..n..ww..
+.ww...n...ww.
+.w....n....w.
+......n......
+....NNNNN....
+...NNNNNNN...
+end
+
+# brass boxing bell on a wall plaque
+sprite bell.idle
+outline k
+stitch
+rim
+frame 8
+....BBBbbBBB....
+...BbbbYYbbbB...
+..BbbwyyyyYbbB..
+.BbbwyyyyyyYbbB.
+.BbwyyYyyYyyYbB.
+.BbyyYyyyyYyybB.
+BbYyyyylNyyyyYbB
+BbYyyyyNnyyyyYbB
+.BbyyYyyyyYyybB.
+.BbYyyYyyYyyYNN.
+.BbbYyyyyyyYbNN.
+..BbbYyyyyYbnB..
+...BbbbYYbbbBn..
+....BBBbbBBB....
+......nnnn......
+.....NNNNNN.....
+end
+
+# bell ringing: wobble + motion lines (22 wide, same centre as bell.idle)
+sprite bell.ring
+outline k
+stitch
+rim
+frame 4
+......BBBbbBBB........
+.....BbbbYYbbbB.......
+.w..BbbwyyyyYbbB......
+w..BbbwyyyyyyYbbB.....
+w..BbwyyYyyYyyYbB.....
+...BbyyYyyyyYyybB.....
+..BbYyyyylNyyyyYbB..w.
+..BbYyyyyNnyyyyYbB..w.
+...BbyyYyyyyYyybB...w.
+...BbYyyYyyYyyYNN.....
+...BbbYyyyyyyYbNN.....
+....BbbYyyyyYbnB......
+.....BbbbYYbbbBn......
+......BBBbbBBB........
+........nnnn..........
+.......NNNNNN.........
+end
+frame 4
+........BBBbbBBB......
+.......BbbbYYbbbB.....
+......BbbwyyyyYbbB..w.
+.....BbbwyyyyyyYbbB..w
+.....BbwyyYyyYyyYbB..w
+.....BbyyYyyyyYyybB...
+.w..BbYyyyylNyyyyYbB..
+.w..BbYyyyyNnyyyyYbB..
+.w...BbyyYyyyyYyybB...
+.....BbYyyYyyYyyYNN...
+.....BbbYyyyyyyYbNN...
+......BbbYyyyyYbnB....
+.......BbbbYYbbbBn....
+........BBBbbBBB......
+..........nnnn........
+.........NNNNNN.......
+end
+
+# tall chrome-framed gym mirror on a wheeled cart
+sprite mirror_cart
+outline k
+frame 8
+lllllllllllllllllN
+lKnnnnnnnnnnnnnnNN
+lnkkkkkkkkkkkkkknN
+lnkllllllllllllknN
+lnktttttttwltttknN
+lnktttttttwltttknN
+lnkttttttwlttttknN
+lnkttttttwlttttknN
+lnktttttwltttttknN
+lnktttttwltttttknN
+lnkttttwlttttttknN
+lnkttttwlttttttknN
+lnktttwltttttttknN
+lnktttwltttttttknN
+lnkttwlttttttttknN
+lnkTTwlTTTTTTTTknN
+lnkTwlTTTTTTTTTknN
+lnkTwlTTTTTTTTTknN
+lnkTTTTTTTTTTTTknN
+lKkTTTTTTTTTTTTkNN
+lnkTTTTTTTTTTTlknN
+lnkTTTTTTTTTTTlknN
+lnkTTTTTTTTTTlTknN
+lnkTTTTTTTTTTlTknN
+lnkTTTTTTTTTlTTknN
+lnkTTTTTTTTTlTTknN
+lnkTTTTTTTTlTTTknN
+lnkTTTTTTTTlTTTknN
+lnkTTTTTTTlTTTTknN
+lnkTTTTTTTlTTTTknN
+lnkTTTTTTlTTTTTknN
+lnkTTTTTTlTTTTTknN
+lnkTTTTTlTTTTTTknN
+lnkTTTTTlTTTTTTknN
+lnkTyYyYyYyyYyTknN
+lnkTTYYYYYYYYTTknN
+lnkTTTTTTTTTTTTknN
+lnkkkkkkkkkkkkkknN
+lKnnnnnnnnnnnnnnNN
+NNNNNNNNNNNNNNNNNN
+.......nNNN.......
+.......nNNN.......
+.......nNNN.......
+.nnnnnnnnnnnnnnnn.
+.NNNNNNNNNNNNNNNN.
+..KKK........KKK..
+..KnK........KnK..
+..KKK........KKK..
+end
+
+# steel counterweight platform, cable loop at each end
+sprite lift
+outline k
+frame 8
+..nnn......................nnn..
+.n...n....................n...n.
+.n...n....................n...n.
+..NnN......................NnN..
+llllllllllllllllllllllllllllllll
+nnnNnnnnnNnnnnnnNnnnnnNnnnnnNnnn
+yykkyykkyykkyykkyykkyykkyykkyykk
+NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN
+end
+
+# chunky gold cage key
+sprite cage_key
+outline k
+stitch
+rim
+frame 8
+.yyyy........
+ywwyyy.......
+yy..yyyyyyyyy
+yy..yyYYYYYYy
+yyyyyY...yyYy
+.YYYY....yY.y
+.........Y..Y
+end
+
+# big cage padlock (with a turkey-leg doodle)
+sprite padlock
+outline k
+rim
+frame 8
+...llnnnn...
+..ll....nN..
+..ll....nN..
+..ll....nN..
+..ll....nN..
+yyyyyyyyyyyy
+ywyyyyyyyyyY
+yyyyyyyyyyyY
+yyykkyyyOOyY
+yyykkyyyOOyY
+yyyykyyyywyY
+yyyykyyyyywY
+yyyyyyyyyyyY
+YYYYYYYYYYYY
+end
+
+# gym vending machine: glowing window of snacks and potions, coin slot
+sprite vending_machine
+outline k
+frame 8
+UuuuuuuuuuuuuuuuuuuuuuuuuUUU
+UuyyyyyyyyyyyyyyyyyyyyyyyyUU
+UuyyyYyyYYyYyYYyYyYyyYyyyyUU
+UuyyyYYyYyYYyYyYYyYyYYyyyyUU
+UuyyyyyyyyyyyyyyyyyyyyyyyyUU
+UuYYYYYYYYYYYYYYYYYYYYYYYYUU
+UuuuuuuuuuuuuuuuuuuuuuuuuUUU
+UukkkkkkkkkkkkkkkkkkuuuuuUUU
+UukwwwwwwwwwwwwwwwwkuUUUUUUU
+UukwwwwwwwwwwwwwwwwkunnnnUUU
+UuklllllllllllllllwkunkknUUU
+UuklyollyollyollyowkunnnnUUU
+UukloolloolloolloowkuUUUUUUU
+UukloolloolloolloolkuUUUUUUU
+UukNNNNNNNNNNNNNNNNkuywyUUUU
+UukllllllllllllwwllkuUUUUUUU
+UukllllllllllllwwllkuywyUUUU
+UuklnnllnnllnnwwnnlkuUUUUUUU
+UuklrrllttllrrwwgglkuywyUUUU
+UuklrrllttllrrllgglkuUUUUUUU
+UuklrrllttllrrllgglkuywyUUUU
+UukNNNNNNNNNNNNNNNNkuUUUUUUU
+UukllllllllllllllllkuUUUUUUU
+UukllwlllwlllwlllwlkukkkkUUU
+UuklwvvlwmmlwpplwvvkuUUUUUUU
+UuklvvvlmmmlppplvvvkuUUUUUUU
+UuklvvvlmmmlppplvvvkuttttUUU
+UuklvvvlmmmlppplvvvkutTTtUUU
+UukNNNNNNNNNNNNNNNNkuttttUUU
+UuklyyylllyyyllyyylkuUUUUUUU
+UuklyrylllyryllyrylkuUUUUUUU
+UuklyyylllyyyllyyylkuUUUUUUU
+UukllllllllllllllllkuUUUUUUU
+UukkkkkkkkkkkkkkkkkkuuuuuUUU
+UuuuuuuuuuuuuuuuuuuuuuuuuUUU
+UukkkkkkkkkkkkkkkkkkuNNNNUUU
+UukKKKKnnnnnnnnKKKKkuNkNNUUU
+UukKKKKKKKKKKKKKKKKkuNNNNUUU
+UukKKKKKKKKKKKKKKKKkuuuuuUUU
+UukkkkkkkkkkkkkkkkkkuuuuuUUU
+UuuuuuuuuuuuuuuuuuuuuuuuuUUU
+UUUUUUUUUUUUUUUUUUUUUUUUUUUU
+.KKK....................KKK.
+.KKK....................KKK.
+end
+
+# thin tasseled curtain tie-back rope (dart target)
+sprite curtain_rope
+outline k
+frame 8
+..nn..
+...n..
+..yy..
+..Yy..
+..yY..
+..Yy..
+..yY..
+..Yy..
+..yY..
+.yYYy.
+.YyyY.
+..yy..
+.yyyy.
+yYyyYy
+yYyYyY
+Y.Y.Y.
+end
+
+# big locking pin with a pull ring
+sprite pin
+outline k
+frame 8
+.rrrr.....
+rR..rN....
+r....Nllll
+r....Nnnnn
+rR..rN....
+.rrrr.....
+end
+
+# rope ladder, rolled up and tied (before it drops)
+sprite rope_ladder.rolled
+outline k
+stitch
+frame 8
+..nn........nn..
+...n........n...
+..WWbbwbbwbbWW..
+.WwWBBwBBwBBWwW.
+.WWWbbwbbwbbWWW.
+.WwWBBwBBwBBWwW.
+.WWWbbwbbwbbWWW.
+.WwWBBwBBwBBWwW.
+..WWbbwbbwbbWW..
+......W..W......
+end
+
+# Flo's front desk: service bell, PLEASE WAIT card, waivers, potted plant
+sprite desk
+outline k
+rim
+frame 8
+......................................g...g.....
+.............wwwwwwwwwwwwwwww........gGg.gGg....
+.............wwwwwwwwwwwwwwww.......gG.gGg.Gg...
+.............wwkkwkkkwkkwkkww..wwww....gGg......
+.......n.....wwwwwwwwwwwwwwww.WWWWW..ooooooo....
+......wyy....wwwwrrrwrrrrwwww..wwwww..OOOOO.....
+.....yyyyy...wwwwwwwwwwwwwwww.WWWWW...OOOOO.....
+....NNNNNNN..WWWWWWWWWWWWWWWW.wwwwww..OOOOO.....
+oooooooooooooooooooooooooooooooooooooooooooooooo
+bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+.bbbbbbbbbbbBbbbbbbbbbbbbbbbbbbbbbbBbbbbbbbbbbb.
+.bbbbbbbbbbbBbbbbbbbbbbbbbbbbbbbbbbBbbbbbbbbbbb.
+.bbBBBBBBBBbBbbbbbYYYYYYYYYYYYbbbbbBbBBBBBBBBbb.
+.bbBbbbbbbbbBbbbbbYyyyyyyyyyyYbbbbbBbBbbbbbbbbb.
+.bbBbbbbbbbbBbbbbbYyYYyYyYYyyYbbbbbBbBbbbbbbbbb.
+.bbBbbbbbbbbBbbbbbYyYyYYyYyYyYbbbbbBbBbbbbbbbbb.
+.bbBbbbbbbbbBbbbbbYyyyyyyyyyyYbbbbbBbBbbbbbbbbb.
+.bbBbbbbbbbbBbbbbbYYYYYYYYYYYYbbbbbBbBbbbbbbbbb.
+.bbBbbbbbbbbBbbbbbbbbbbbbbbbbbbbbbbBbBbbbbbbbbb.
+.bbbbbbbbbbbBbbbbbbbbbbbbbbbbbbbbbbBbbbbbbbbbbb.
+.bbbbbbbbbbbBbbbbbbbbbbbbbbbbbbbbbbBbbbbbbbbbbb.
+.KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK.
+.KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK.
+end
+
+# red desk buzzer
+sprite buzzer
+outline k
+frame 8
+...rrrr...
+..rwrrrr..
+.rrrrrrrr.
+.RRRRRRRR.
+.nnnnnnnn.
+nNNNNNNNNn
+KKKKKKKKKK
+end

@@ -40,6 +40,28 @@ pub enum GateMode {
     Door,
     /// A one-way bridge that appears when the condition holds.
     Bridge,
+    /// A ladder (or rope ladder) that unrolls when the condition holds.
+    Ladder,
+    /// A gym mirror that rolls into place when the condition holds. Shattered, it rolls back
+    /// in whole the next time the condition turns on.
+    Mirror,
+}
+
+/// What can press a target button.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Hit {
+    /// A thrown body.
+    Body,
+    /// Otto's Apply Slicer darts (a blade: cuts ropes).
+    Dart,
+    /// Uruk's Chalk Bullet.
+    Chalk,
+    /// A globold arrow.
+    Arrow,
+    /// A belch: the gust spins revolving doors.
+    Gust,
+    /// Clippy's remote hand pressing it on purpose.
+    Hand,
 }
 
 /// Mechanism condition. Weights are in pounds in files, tenths of a pound in the sim.
@@ -51,6 +73,10 @@ pub enum Cond {
     All(Vec<Cond>),
     Any(Vec<Cond>),
     Not(Box<Cond>),
+    /// The costumed exam dummy with this id has been flattened.
+    Down(String),
+    /// Salmonela and Leena have fused on the Hug Pad.
+    Fused,
 }
 
 fn default_one() -> f32 {
@@ -68,6 +94,9 @@ pub enum EntityDef {
         /// Rusted stiff: only Uruk or Andead have the muscle to pull it.
         #[serde(default)]
         stiff: bool,
+        /// Sprite override (view only), e.g. `"pin"`.
+        #[serde(default)]
+        look: Option<String>,
     },
     /// Floor pressure plate (pressed by at least `lb` of load) or, with `target: true`,
     /// a wall target pressed by thrown bodies and projectiles.
@@ -80,6 +109,16 @@ pub enum EntityDef {
         latch: bool,
         #[serde(default)]
         target: bool,
+        /// Target buttons: only this kind of hit presses it (default: anything).
+        #[serde(default)]
+        only: Option<Hit>,
+        /// A latched button that resets when Andead climbs back out of a pit (the exam
+        /// curtain falls back down).
+        #[serde(default)]
+        rehang: bool,
+        /// Sprite override (view only), e.g. `"buzzer"`, `"bell"`, `"curtain_rope"`.
+        #[serde(default)]
+        look: Option<String>,
     },
     /// Weighing pan `width` tiles wide; its tiles become solid.
     Scale {
@@ -95,6 +134,19 @@ pub enum EntityDef {
         cond: Cond,
         #[serde(default)]
         latch: bool,
+        /// Sprite override (view only): `"shutter"`, `"curtain"`, `"revdoor"` or `"pallet"`.
+        #[serde(default)]
+        look: Option<String>,
+    },
+    /// Set dressing (view only): `sprite`, or `alt` while `when` holds. Anchor is the tile the
+    /// sprite stands on top of... i.e. its feet are at the bottom of `at`.
+    Prop {
+        at: char,
+        sprite: String,
+        #[serde(default)]
+        alt: Option<String>,
+        #[serde(default)]
+        when: Option<Cond>,
     },
     /// Anchor is the bottom-left tile of the exit doorway.
     Exit {
@@ -118,6 +170,9 @@ pub enum EntityDef {
         asleep: bool,
         #[serde(default)]
         facing: Facing,
+        /// A Bro Rat with a front plate: only Andead's charge or SMASH knocks it out.
+        #[serde(default)]
+        plated: bool,
     },
     Archer {
         at: char,
@@ -129,7 +184,34 @@ pub enum EntityDef {
         #[serde(default)]
         armored: bool,
     },
+    /// A training dummy. Exam dummies have an `id` (a number they wear), weigh `lb`, and can't be
+    /// lifted; `hung` hangs one from the rope tile above it; `costume` puts it in a rat suit.
     Dummy {
+        at: char,
+        #[serde(default)]
+        id: Option<String>,
+        #[serde(default)]
+        lb: f32,
+        #[serde(default)]
+        hung: bool,
+        #[serde(default)]
+        costume: bool,
+    },
+    /// DOD's spring-loaded sparring dummy: bonks (downs) whoever stands on `button` the moment
+    /// that plate goes down.
+    Bonker {
+        at: char,
+        button: String,
+    },
+    /// A friendly NPC.
+    Npc {
+        at: char,
+        who: crate::body::Npc,
+        #[serde(default)]
+        facing: Facing,
+    },
+    /// Salmonela and Leena fuse when both stand here.
+    HugPad {
         at: char,
     },
     /// A fixed refill: charges every hero it names who touches it, and never runs out.
@@ -244,7 +326,11 @@ impl EntityDef {
             | EntityDef::Plate { at, .. }
             | EntityDef::Rat { at, .. }
             | EntityDef::Archer { at, .. }
-            | EntityDef::Dummy { at }
+            | EntityDef::Dummy { at, .. }
+            | EntityDef::Bonker { at, .. }
+            | EntityDef::Npc { at, .. }
+            | EntityDef::HugPad { at }
+            | EntityDef::Prop { at, .. }
             | EntityDef::Refill { at, .. }
             | EntityDef::Shake { at }
             | EntityDef::Fountain { at } => *at,

@@ -1,7 +1,7 @@
 //! Drawing the room: background, tiles, mechanisms, bodies, projectiles and overlays.
 
 use whey_art::{Art, Blit, Canvas, Rgba};
-use whey_sim::body::{Body, CLIPPY, FIRST_ENTITY, Form, JIMOTHY, Kind, RatState};
+use whey_sim::body::{Body, CLIPPY, FIRST_ENTITY, Form, JIMOTHY, Kind, Npc, RatState};
 use whey_sim::fixed::{TILE, to_px};
 use whey_sim::heroes::{ANDEAD, FELYNA, OTTO, URUK};
 use whey_sim::room::{Cond, GateMode, RoomDef};
@@ -112,15 +112,35 @@ pub fn tiles(c: &mut Canvas, art: &Art, w: &World) {
                     c.fill_rect(x, y + 3, TILE, 1, art.color("grey"));
                     c.fill_rect(x, y + TILE - 2, TILE, 2, art.color("ink"));
                 }
-                Tile::DoorClosed(_) => {
-                    draw_sprite(c, art, "gate.door", 0, x, y, &o);
+                Tile::DoorClosed(g) | Tile::DoorOpen(g) => {
+                    let open = matches!(t, Tile::DoorOpen(_));
+                    let gate = w.gates.get(g as usize);
+                    match gate.and_then(|g| g.look.as_deref()) {
+                        Some("revdoor") => {
+                            // One 3-tile sprite from the gate's top-left tile.
+                            if let Some(g) = gate.filter(|g| (g.tx, g.ty) == (tx, ty)) {
+                                let name = if g.open { "revdoor.open" } else { "revdoor.closed" };
+                                draw_sprite(c, art, name, 0, x, y, &o);
+                            }
+                        }
+                        look => {
+                            let name = look.map_or("gate.door".to_string(), |l| format!("tile.{l}"));
+                            let o = Blit { alpha: if open { 40 } else { 255 }, ..Default::default() };
+                            draw_sprite(c, art, &name, 0, x, y, &o);
+                        }
+                    }
                 }
-                Tile::DoorOpen(_) => {
-                    let o = Blit { alpha: 40, ..Default::default() };
-                    draw_sprite(c, art, "gate.door", 0, x, y, &o);
+                Tile::BridgeOn(g) => {
+                    let look = w.gates.get(g as usize).and_then(|g| g.look.as_deref());
+                    let name = look.map_or("gate.bridge".to_string(), |l| format!("tile.{l}"));
+                    draw_sprite(c, art, &name, 0, x, y, &o);
                 }
-                Tile::BridgeOn(_) => {
-                    draw_sprite(c, art, "gate.bridge", 0, x, y, &o);
+                Tile::CatFlap => {
+                    let top = ty == 0 || g.get(tx, ty - 1) != Tile::CatFlap;
+                    draw_sprite(c, art, if top { "tile.catflap.top" } else { "tile.catflap" }, 0, x, y, &o);
+                }
+                Tile::Rope => {
+                    draw_sprite(c, art, "tile.rope", 0, x, y, &o);
                 }
                 Tile::BridgeOff(_) => {
                     let col = art.color("gold_dark");
@@ -147,6 +167,8 @@ fn cond_text(w: &World, cond: &Cond) -> String {
         }
         Cond::All(v) | Cond::Any(v) => v.first().map(|c| cond_text(w, c)).unwrap_or_default(),
         Cond::Not(c) => format!("NOT {}", cond_text(w, c)),
+        Cond::Down(_) => "KNOCK IT DOWN".into(),
+        Cond::Fused => "HUG IT OUT".into(),
     }
 }
 
@@ -173,13 +195,49 @@ pub fn mechanisms(c: &mut Canvas, art: &Art, w: &World, formulas: bool) {
         } else {
             ""
         };
-        let name = format!("lever.{kind}{}", if l.on { "on" } else { "off" });
-        draw_sprite(c, art, &name, 0, l.tx * TILE + 8, (l.ty + 1) * TILE + OY - 1, &Blit::default());
+        let name = match &l.look {
+            Some(look) => look.clone(),
+            None => format!("lever.{kind}{}", if l.on { "on" } else { "off" }),
+        };
+        // A pulled pin slides out to the right.
+        let dx = if l.look.is_some() && l.on { 6 } else { 0 };
+        draw_sprite(c, art, &name, 0, l.tx * TILE + 8 + dx, (l.ty + 1) * TILE + OY - 1, &Blit::default());
+    }
+    for p in &w.props {
+        let alt = p.alt.as_ref().filter(|_| p.when.as_ref().is_some_and(|c| whey_sim::mechs::eval(w, c)));
+        let name = alt.unwrap_or(&p.sprite);
+        draw_sprite(c, art, name, w.tick, p.tx * TILE + 8, (p.ty + 1) * TILE + OY - 1, &Blit::default());
+    }
+    for &(tx, ty) in &w.hug_pads {
+        draw_sprite(c, art, "hug_pad", w.tick, tx * TILE + 8, (ty + 1) * TILE + OY - 1, &Blit::default());
+    }
+    for k in &w.bonkers {
+        let name = if k.swing > 0 { "bonker.bonk" } else { "bonker.idle" };
+        draw_sprite(c, art, name, w.tick, k.tx * TILE + 8, (k.ty + 1) * TILE + OY - 1, &Blit::default());
     }
     for b in &w.buttons {
         if b.target {
-            let name = if b.pressed { "button.target.on" } else { "button.target.off" };
-            draw_sprite(c, art, name, w.tick, b.tx * TILE + 8, b.ty * TILE + 8 + OY, &Blit::default());
+            let name = match (b.look.as_deref(), b.pressed) {
+                (Some("bell"), true) => "bell.ring".to_string(),
+                (Some("bell"), false) => "bell.idle".to_string(),
+                (Some(l), _) => l.to_string(),
+                (None, true) => "button.target.on".to_string(),
+                (None, false) => "button.target.off".to_string(),
+            };
+            if b.look.is_some() {
+                let squash = if b.pressed && b.look.as_deref() != Some("bell") { 2 } else { 0 };
+                draw_sprite(
+                    c,
+                    art,
+                    &name,
+                    w.tick,
+                    b.tx * TILE + 8,
+                    (b.ty + 1) * TILE + OY - 1 + squash,
+                    &Blit::default(),
+                );
+            } else {
+                draw_sprite(c, art, &name, w.tick, b.tx * TILE + 8, b.ty * TILE + 8 + OY, &Blit::default());
+            }
             if b.pressed && !b.latch && b.timer > 0 {
                 // Countdown pips.
                 let n = (b.timer + 59) / 60;
@@ -370,7 +428,20 @@ fn body_sprite(w: &World, i: usize, fx: &Fx) -> (String, u32, i32) {
             let st = if ai.draw > 0 { "draw" } else { "idle" };
             (format!("{base}.{st}"), anim, 0)
         }
-        Kind::Dummy => (s("dummy"), 0, 0),
+        Kind::Dummy(d) if d.costume => (s("dummy.rat"), 0, if d.down { 90 } else { 0 }),
+        Kind::Dummy(_) => (s("dummy"), 0, 0),
+        Kind::Npc(n) => {
+            let base = match n {
+                Npc::Flo => "flo",
+                Npc::Dod => "dod",
+                Npc::Trent => "trent",
+                Npc::Salmonela => "salmonela",
+                Npc::Leena => "leena",
+                Npc::Salmonleena => "salmonleena",
+            };
+            let walk = moving && matches!(n, Npc::Salmonela | Npc::Leena);
+            (format!("{base}.{}", if walk { "walk" } else { "idle" }), anim, 0)
+        }
     }
 }
 
@@ -401,6 +472,9 @@ fn draw_body(c: &mut Canvas, art: &Art, w: &World, i: usize, fx: &Fx, hud: &Hud)
             _ => art.color("pink"),
         };
         c.fill_rect(to_px(b.x), to_px(b.y) + OY, b.w, b.h, col);
+    }
+    if b.is_plated() && b.alive {
+        draw_sprite(c, art, "rat.plate", 0, cx, y + OY, &o);
     }
     if b.frozen {
         draw_sprite(c, art, "fx.ice", 0, cx, bottom + OY, &Blit { alpha: 200, ..Default::default() });
@@ -448,7 +522,7 @@ pub fn bodies(c: &mut Canvas, art: &Art, w: &World, fx: &Fx, hud: &Hud) {
     for i in order {
         let b = &w.bodies[i];
         if !b.alive {
-            if b.is_enemy() || matches!(b.kind, Kind::Dummy) {
+            if b.is_enemy() || matches!(b.kind, Kind::Dummy(_) | Kind::Npc(_)) {
                 continue;
             }
             if i >= 4 {

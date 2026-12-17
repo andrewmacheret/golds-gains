@@ -6,9 +6,9 @@ use crate::body::*;
 use crate::fixed::*;
 use crate::input::{Buttons, TickInput};
 pub use crate::room::Refill;
-use crate::room::{Cond, EntityDef, Facing, GateMode, RoomDef, lb10};
+use crate::room::{Cond, EntityDef, Facing, GateMode, Hit, RoomDef, lb10};
 use crate::tiles::{Tile, TileGrid};
-use crate::{enemies, heroes, mechs, physics};
+use crate::{enemies, heroes, mechs, npcs, physics};
 
 /// Something that happened this tick, for audio and visual effects. Positions in pixels.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -76,6 +76,12 @@ pub enum Ev {
     Shift(u8),
     ShiftFail,
     Noise(i32),
+    /// DOD's sparring dummy swings.
+    Bonk,
+    /// A rope burns through.
+    RopeBurn,
+    /// Salmonela and Leena fuse.
+    Fuse,
     Clear,
 }
 
@@ -123,6 +129,8 @@ pub const TAP_OUT_TICKS: i32 = 60;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct HeroState {
     pub claimed: bool,
+    /// Left out of the room entirely (tests: "can it be solved without this hero?").
+    pub benched: bool,
     pub downed: bool,
     /// Ticks Jump has been held while downed (see [`TAP_OUT_TICKS`]).
     pub tap_out: i32,
@@ -170,6 +178,7 @@ impl HeroState {
     fn new() -> Self {
         HeroState {
             claimed: false,
+            benched: false,
             downed: false,
             tap_out: 0,
             cooldown: 0,
@@ -211,6 +220,8 @@ pub struct Lever {
     /// Familiars can't pull it.
     pub stiff: bool,
     pub on: bool,
+    #[serde(skip)]
+    pub look: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -221,10 +232,33 @@ pub struct Button {
     pub threshold: i32,
     pub latch: bool,
     pub target: bool,
+    /// Only this kind of hit presses it.
+    pub only: Option<Hit>,
+    /// Unlatches when Andead climbs out of a pit.
+    pub rehang: bool,
     pub pressed: bool,
     /// Target buttons stay pressed for this many ticks.
     pub timer: i32,
     pub load: i32,
+    #[serde(skip)]
+    pub look: Option<String>,
+}
+
+impl Button {
+    pub fn accepts(&self, hit: Hit) -> bool {
+        self.target && self.only.is_none_or(|o| o == hit)
+    }
+}
+
+/// DOD's sparring dummy: bonks whoever is on its plate when the plate goes down.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Bonker {
+    pub tx: i32,
+    pub ty: i32,
+    pub button: String,
+    pub was: bool,
+    /// Ticks left on the swing animation.
+    pub swing: i32,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -247,6 +281,18 @@ pub struct Gate {
     pub cond: Cond,
     pub latch: bool,
     pub open: bool,
+    #[serde(skip)]
+    pub look: Option<String>,
+}
+
+/// Set dressing; see [`EntityDef::Prop`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct Prop {
+    pub tx: i32,
+    pub ty: i32,
+    pub sprite: String,
+    pub alt: Option<String>,
+    pub when: Option<Cond>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -334,6 +380,12 @@ pub struct World {
     pub gates: Vec<Gate>,
     pub statics: Vec<Static>,
     pub signs: Vec<Sign>,
+    pub bonkers: Vec<Bonker>,
+    /// Hug Pad tiles (x, y): Salmonela and Leena fuse when both stand on one.
+    pub hug_pads: Vec<(i32, i32)>,
+    #[serde(skip)]
+    pub props: Vec<Prop>,
+    pub fused: bool,
     /// Exit rectangle in sub-pixels.
     pub exit: (i32, i32, i32, i32),
     pub projectiles: Vec<Projectile>,
@@ -371,6 +423,10 @@ impl World {
             gates: Vec::new(),
             statics: Vec::new(),
             signs: Vec::new(),
+            bonkers: Vec::new(),
+            hug_pads: Vec::new(),
+            props: Vec::new(),
+            fused: false,
             exit: (0, 0, 0, 0),
             projectiles: Vec::new(),
             clouds: Vec::new(),
@@ -401,24 +457,36 @@ impl World {
         for e in &room.entities {
             let (tx, ty) = room.anchor(e.at()).expect("validated anchor");
             match e {
-                EntityDef::Lever { id, heavy, stiff, .. } => {
-                    w.levers.push(Lever { id: id.clone(), tx, ty, heavy: *heavy, stiff: *stiff, on: false })
+                EntityDef::Lever { id, heavy, stiff, look, .. } => w.levers.push(Lever {
+                    id: id.clone(),
+                    tx,
+                    ty,
+                    heavy: *heavy,
+                    stiff: *stiff,
+                    on: false,
+                    look: look.clone(),
+                }),
+                EntityDef::Prop { sprite, alt, when, .. } => {
+                    w.props.push(Prop { tx, ty, sprite: sprite.clone(), alt: alt.clone(), when: when.clone() })
                 }
-                EntityDef::Button { id, lb, latch, target, .. } => w.buttons.push(Button {
+                EntityDef::Button { id, lb, latch, target, only, rehang, look, .. } => w.buttons.push(Button {
                     id: id.clone(),
                     tx,
                     ty,
                     threshold: lb10(*lb),
                     latch: *latch,
                     target: *target,
+                    only: *only,
+                    rehang: *rehang,
                     pressed: false,
                     timer: 0,
                     load: 0,
+                    look: look.clone(),
                 }),
                 EntityDef::Scale { id, width, .. } => {
                     w.scales.push(Scale { id: id.clone(), tx, ty, width: *width, reading: 0 })
                 }
-                EntityDef::Gate { id, size, mode, cond, latch, .. } => {
+                EntityDef::Gate { id, size, mode, cond, latch, look, .. } => {
                     let idx = w.gates.len() as u8;
                     w.gates.push(Gate {
                         id: id.clone(),
@@ -430,11 +498,9 @@ impl World {
                         cond: cond.clone(),
                         latch: *latch,
                         open: false,
+                        look: look.clone(),
                     });
-                    let tile = match mode {
-                        GateMode::Door => Tile::DoorClosed(idx),
-                        GateMode::Bridge => Tile::BridgeOff(idx),
-                    };
+                    let tile = mechs::gate_tile(*mode, false, idx);
                     for dy in 0..size.1 {
                         for dx in 0..size.0 {
                             w.grid.set(tx + dx, ty + dy, tile);
@@ -453,14 +519,14 @@ impl World {
                     b.place_on_tile(tx, ty);
                     w.bodies.push(b);
                 }
-                EntityDef::Rat { name, asleep, facing, .. } => {
+                EntityDef::Rat { name, asleep, facing, plated, .. } => {
                     let names = ["Jake", "Blake", "Chad", "Todd", "Kyle", "Spike"];
                     let name = name.clone().unwrap_or_else(|| {
                         let n = w.bodies.iter().filter(|b| matches!(b.kind, Kind::Rat(_))).count();
                         names[n % names.len()].to_string()
                     });
                     let mut b = Body::new(
-                        Kind::Rat(RatAi { state: RatState::Patrol, cooldown: 0, name, target: None }),
+                        Kind::Rat(RatAi { state: RatState::Patrol, cooldown: 0, name, target: None, plated: *plated }),
                         14,
                         18,
                         2,
@@ -491,17 +557,34 @@ impl World {
                     b.facing = f;
                     w.bodies.push(b);
                 }
-                EntityDef::Dummy { .. } => {
-                    let mut b = Body::new(Kind::Dummy, 12, 24, 99, 0);
+                EntityDef::Dummy { id, lb, hung, costume, .. } => {
+                    // A hung dummy dangles from the rope tile just above its head.
+                    let hang = hung.then_some((tx, ty - 2));
+                    let ai = DummyAi { id: id.clone().unwrap_or_default(), costume: *costume, down: false, hang };
+                    let mut b = Body::new(Kind::Dummy(ai), 12, 24, 99, lb10(*lb));
                     b.place_on_tile(tx, ty);
+                    b.fly = *hung;
                     w.bodies.push(b);
                 }
+                EntityDef::Bonker { button, .. } => {
+                    w.bonkers.push(Bonker { tx, ty, button: button.clone(), was: false, swing: 0 })
+                }
+                EntityDef::Npc { who, facing, .. } => {
+                    let (nw, nh) = who.size();
+                    let mut b = Body::new(Kind::Npc(*who), nw, nh, 1, 0);
+                    b.place_on_tile(tx, ty);
+                    b.facing = facing.dir();
+                    w.bodies.push(b);
+                }
+                EntityDef::HugPad { .. } => w.hug_pads.push((tx, ty)),
                 EntityDef::Refill { item, .. } => w.statics.push(Static { kind: StaticKind::Refill(*item), tx, ty }),
                 EntityDef::Shake { .. } => w.statics.push(Static { kind: StaticKind::Shake, tx, ty }),
                 EntityDef::Fountain { .. } => w.statics.push(Static { kind: StaticKind::Fountain, tx, ty }),
             }
         }
-        // Settle everything onto the floor so the first tick is stable.
+        // Gates first (a `Not(..)` bridge starts out), then settle everything onto the floor so
+        // the first tick is stable.
+        mechs::update(&mut w);
         for i in 0..w.bodies.len() {
             if w.bodies[i].alive && !w.bodies[i].fly {
                 physics::settle(&mut w, i);
@@ -523,6 +606,7 @@ impl World {
         }
         heroes::update(self);
         enemies::update(self);
+        npcs::update(self);
         physics::update(self);
         heroes::post_physics(self);
         enemies::projectiles(self);
@@ -544,7 +628,7 @@ impl World {
         }
         let all_in = (0..4).all(|i| {
             let b = &self.bodies[i];
-            !self.heroes[i].downed && point_in(self.exit, b.cx(), b.cy())
+            self.heroes[i].benched || (!self.heroes[i].downed && point_in(self.exit, b.cx(), b.cy()))
         });
         if all_in {
             self.cleared = true;
@@ -553,13 +637,25 @@ impl World {
         }
     }
 
-    /// Uruk and Andead are both down. Uruk is the only one who revives anyone else, and only
-    /// Andead can haul Uruk to a refill, so nobody is left to get anyone up: time to restart.
+    /// Take hero `h` out of the room (for leave-one-out tests): parked off the map, frozen in
+    /// place, and not needed at the exit.
+    pub fn bench(&mut self, h: usize) {
+        self.heroes[h].benched = true;
+        let b = &mut self.bodies[h];
+        (b.x, b.y) = (-tiles(50), -tiles(50));
+        b.spawn = (b.x, b.y);
+        b.fly = true;
+        b.frozen = true;
+        b.alive = false;
+    }
+
     /// Whether a learned ability is usable in this room.
     pub fn knows(&self, a: crate::ability::Ability) -> bool {
         self.known.has(a)
     }
 
+    /// Uruk and Andead are both down. Uruk is the only one who revives anyone else, and only
+    /// Andead can haul Uruk to a refill, so nobody is left to get anyone up: time to restart.
     pub fn rest_day(&self) -> bool {
         self.heroes[heroes::URUK].downed && self.heroes[heroes::ANDEAD].downed
     }
@@ -775,13 +871,22 @@ impl World {
                 heroes::dismiss_familiar(self, i);
                 true
             }
-            Kind::Dummy => {
+            Kind::Dummy(d) => {
+                let flatten = d.costume && !d.down && dmg >= heroes::ANDEAD_HIT;
                 self.emit_at(Ev::Hit(i as u16), i);
                 self.bodies[i].stun = 20;
+                if flatten {
+                    if let Kind::Dummy(d) = &mut self.bodies[i].kind {
+                        d.down = true;
+                    }
+                    self.emit_at(Ev::Defeat(i as u16), i);
+                    self.say(i, "*squeak* (it was a costume)", 70);
+                }
                 true
             }
+            Kind::Npc(_) => false,
             Kind::Rat(_) | Kind::Archer(_) => {
-                if self.bodies[i].is_armored() {
+                if self.bodies[i].is_armored() || (self.bodies[i].is_plated() && dmg < heroes::ANDEAD_HIT) {
                     self.emit_at(Ev::Tink, i);
                     return false;
                 }
@@ -817,12 +922,13 @@ impl World {
     }
 
     /// True if the rect (sub-pixels) overlaps any blocking tile.
-    pub fn rect_blocked(&self, r: (i32, i32, i32, i32), passes_grate: bool) -> bool {
+    pub fn rect_blocked(&self, r: (i32, i32, i32, i32), pass: impl Into<crate::tiles::Pass>) -> bool {
+        let pass = pass.into();
         let (tx0, ty0) = (to_tile(r.0), to_tile(r.1));
         let (tx1, ty1) = (to_tile(r.2 - 1), to_tile(r.3 - 1));
         for ty in ty0..=ty1 {
             for tx in tx0..=tx1 {
-                if self.grid.get(tx, ty).blocks(passes_grate) {
+                if self.grid.get(tx, ty).blocks_for(pass) {
                     return true;
                 }
             }

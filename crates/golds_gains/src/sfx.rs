@@ -75,6 +75,9 @@ pub fn sfx_for(ev: &Event, w: &World) -> Option<Sfx> {
         Ev::Dart => Sfx::Dart,
         Ev::Chalk => Sfx::Chalk,
         Ev::Flee => Sfx::Panic,
+        Ev::Bonk => Sfx::Smash,
+        Ev::RopeBurn => Sfx::Flame,
+        Ev::Fuse => Sfx::Heal,
         Ev::Clear => Sfx::Clear,
     })
 }

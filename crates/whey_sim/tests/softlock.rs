@@ -14,8 +14,8 @@ use whey_sim::Buttons;
 use whey_sim::fixed::{px, tiles};
 use whey_sim::heroes::{self, ANDEAD, URUK, jump_velocity};
 use whey_sim::physics::GRAVITY;
-use whey_sim::room::{EntityDef, RoomDef, assets_dir, load_room, room_files};
-use whey_sim::tiles::{Tile, TileGrid};
+use whey_sim::room::{EntityDef, GateMode, RoomDef, assets_dir, load_room, room_files};
+use whey_sim::tiles::{Pass, Tile, TileGrid};
 use whey_sim::world::World;
 
 /// How far sideways a jump may carry a hero, in tiles.
@@ -26,6 +26,8 @@ struct Hero {
     /// Rows a standing jump clears.
     rise: i32,
     holds: bool,
+    /// Fits cat flaps (Felyna, as the panther).
+    flap: bool,
 }
 
 fn heroes() -> [Hero; 4] {
@@ -35,10 +37,10 @@ fn heroes() -> [Hero; 4] {
         (px / 16) as i32
     };
     [
-        Hero { name: "uruk", rise: rise(heroes::URUK), holds: true },
-        Hero { name: "andead", rise: rise(heroes::ANDEAD), holds: false },
-        Hero { name: "felyna", rise: rise(heroes::FELYNA), holds: false },
-        Hero { name: "otto", rise: rise(heroes::OTTO), holds: false },
+        Hero { name: "uruk", rise: rise(heroes::URUK), holds: true, flap: false },
+        Hero { name: "andead", rise: rise(heroes::ANDEAD), holds: false, flap: false },
+        Hero { name: "felyna", rise: rise(heroes::FELYNA), holds: false, flap: true },
+        Hero { name: "otto", rise: rise(heroes::OTTO), holds: false, flap: false },
     ]
 }
 
@@ -55,7 +57,7 @@ enum Land {
 
 impl Map<'_> {
     fn pass(&self, x: i32, y: i32) -> bool {
-        !self.g.get(x, y).blocks(false)
+        !self.g.get(x, y).blocks_for(Pass { grate: false, flap: self.hero.flap })
     }
 
     /// A two-tile hero fits with feet in (x, y).
@@ -152,7 +154,7 @@ fn air(g: &TileGrid, from: (i32, i32)) -> Vec<bool> {
     let mut seen = vec![false; (g.w * g.h) as usize];
     let mut q = VecDeque::from([from]);
     while let Some((x, y)) = q.pop_front() {
-        if x < 0 || y < 0 || x >= g.w || y >= g.h || g.get(x, y).blocks(false) {
+        if x < 0 || y < 0 || x >= g.w || y >= g.h || g.get(x, y).blocks_for(Pass { grate: false, flap: true }) {
             continue;
         }
         let k = (y * g.w + x) as usize;
@@ -207,8 +209,9 @@ fn stranded(g: &TileGrid, hero: &Hero, home: (i32, i32)) -> Vec<(i32, i32)> {
 }
 
 /// What can change in a room as it's played: each run of breakable tiles (a whole mirror, a
-/// cracked wall, a cobweb) breaks as one, and each gate opens as one.
-fn parts(g: &TileGrid) -> Vec<Vec<usize>> {
+/// cracked wall, a cobweb) breaks as one, and each gate opens as one. A rope ladder that drops
+/// from a gate is a part too, though its tiles start out as plain air.
+fn parts(g: &TileGrid, def: &RoomDef) -> Vec<(Vec<usize>, Option<Tile>)> {
     let key = |t: Tile| match t {
         Tile::Cracked => Some(0),
         Tile::Web => Some(1),
@@ -243,7 +246,14 @@ fn parts(g: &TileGrid) -> Vec<Vec<usize>> {
                 q.extend((0..g.cells.len()).filter(|&j| key(g.cells[j]) == Some(k)));
             }
         }
-        out.push(part);
+        out.push((part, None));
+    }
+    for e in &def.entities {
+        if let EntityDef::Gate { at, size, mode: GateMode::Ladder, .. } = e {
+            let (tx, ty) = def.anchor(*at).unwrap();
+            let cells = (0..size.1).flat_map(|dy| (0..size.0).map(move |dx| ((ty + dy) * g.w + tx + dx) as usize));
+            out.push((cells.collect(), Some(Tile::Ladder)));
+        }
     }
     out
 }
@@ -259,8 +269,8 @@ fn opened(t: Tile) -> Tile {
 
 /// The room at every stage of being solved: each combination of broken walls and open gates
 /// (or, in a room with many parts, each part on its own), from untouched to fully solved.
-fn stages(g: &TileGrid) -> Vec<(String, TileGrid)> {
-    let parts = parts(g);
+fn stages(g: &TileGrid, def: &RoomDef) -> Vec<(String, TileGrid)> {
+    let parts = parts(g, def);
     let n = parts.len();
     let masks: Vec<u32> = if n <= 8 {
         (0..1u32 << n).collect()
@@ -271,10 +281,10 @@ fn stages(g: &TileGrid) -> Vec<(String, TileGrid)> {
         .into_iter()
         .map(|m| {
             let mut g = g.clone();
-            for (i, part) in parts.iter().enumerate() {
+            for (i, (part, to)) in parts.iter().enumerate() {
                 if m & (1 << i) != 0 {
                     for &c in part {
-                        g.cells[c] = opened(g.cells[c]);
+                        g.cells[c] = to.unwrap_or_else(|| opened(g.cells[c]));
                     }
                 }
             }
@@ -286,7 +296,7 @@ fn stages(g: &TileGrid) -> Vec<(String, TileGrid)> {
 fn check(def: &RoomDef) -> Vec<String> {
     let w = World::new(def);
     let mut out = Vec::new();
-    for (state, g) in stages(&w.grid) {
+    for (state, g) in stages(&w.grid, def) {
         for (i, hero) in heroes().iter().enumerate() {
             let s = stranded(&g, hero, def.heroes[i]);
             if !s.is_empty() {
@@ -297,25 +307,34 @@ fn check(def: &RoomDef) -> Vec<String> {
     out
 }
 
-#[test]
-fn every_spot_has_a_way_home() {
+/// Every room key, or just the ones in `GG_ROOMS` (comma-separated) while building a room.
+fn keys() -> Vec<String> {
     let keys: Vec<String> =
         room_files(&assets_dir()).iter().map(|p| p.file_stem().unwrap().to_string_lossy().into_owned()).collect();
     assert!(keys.len() >= 4);
+    match std::env::var("GG_ROOMS") {
+        Ok(only) => keys.into_iter().filter(|k| only.split(',').any(|o| o.trim() == k)).collect(),
+        Err(_) => keys,
+    }
+}
+
+#[test]
+fn every_spot_has_a_way_home() {
+    let keys = keys();
     let traps: Vec<String> = keys.iter().flat_map(|k| check(&load_room(&assets_dir(), k).unwrap())).collect();
     assert!(traps.is_empty(), "one-way traps:\n{}", traps.join("\n"));
 }
 
 #[test]
 fn a_room_that_can_down_a_hero_can_revive_them() {
-    // Only a rat's bite downs a hero (arrows and blasts knock them off ledges instead). Uruk's
+    // Only a rat's bite or a sparring dummy's bonk downs a hero (arrows and blasts knock them
+    // off ledges instead). Uruk's
     // Swoll Aura gets the others up; Uruk can't spot himself, so Andead hauls him along the
     // floor (no jumps, no ladders) onto one of his refills. Check that drag from Uruk's start.
     let mut checked = 0;
-    for p in room_files(&assets_dir()) {
-        let key = p.file_stem().unwrap().to_string_lossy().into_owned();
+    for key in keys() {
         let def = load_room(&assets_dir(), &key).unwrap();
-        if !def.entities.iter().any(|e| matches!(e, EntityDef::Rat { .. })) {
+        if !def.entities.iter().any(|e| matches!(e, EntityDef::Rat { .. } | EntityDef::Bonker { .. })) {
             continue;
         }
         let refills: Vec<i32> = def
@@ -327,7 +346,7 @@ fn a_room_that_can_down_a_hero_can_revive_them() {
             })
             .map(|(x, _)| tiles(x) + tiles(1) / 2)
             .collect();
-        assert!(!refills.is_empty(), "{key}: a rat can down a hero, but nothing refills Uruk's Swoll");
+        assert!(!refills.is_empty(), "{key}: a hero can be downed, but nothing refills Uruk's Swoll");
         // A quiet room: nobody awake for Andead to charge at.
         let mut quiet = def.clone();
         quiet.entities.retain(|e| !matches!(e, EntityDef::Rat { .. } | EntityDef::Archer { .. }));
@@ -368,7 +387,10 @@ fn a_room_that_can_down_a_hero_can_revive_them() {
         assert!(up, "{key}: Andead can't haul Uruk along the floor from his start to a refill");
         checked += 1;
     }
-    assert!(checked > 0, "no room downs a hero? then this test is checking nothing");
+    assert!(
+        checked > 0 || std::env::var_os("GG_ROOMS").is_some(),
+        "no room downs a hero? then this test is checking nothing"
+    );
 }
 
 #[test]

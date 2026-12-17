@@ -14,6 +14,7 @@ pub mod fixed;
 pub mod heroes;
 pub mod input;
 pub mod mechs;
+pub mod npcs;
 pub mod physics;
 pub mod preview;
 pub mod replay;

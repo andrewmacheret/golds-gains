@@ -3,7 +3,7 @@
 use crate::body::*;
 use crate::fixed::*;
 use crate::heroes::{ANDEAD, FELYNA, OTTO, URUK};
-use crate::room::{Cond, GateMode, lb10};
+use crate::room::{Cond, GateMode, Hit, lb10};
 use crate::tiles::Tile;
 use crate::world::*;
 
@@ -17,8 +17,12 @@ pub fn static_rect(s: &Static) -> (i32, i32, i32, i32) {
     (tiles(s.tx), tiles(s.ty - 1), tiles(s.tx + 1), tiles(s.ty + 1))
 }
 
-/// Press a target button (hit by a projectile, thrown body, belch or Clippy).
-pub fn press_target(w: &mut World, b: usize) {
+/// Press a target button (hit by a projectile, thrown body, belch or Clippy), if it takes that
+/// kind of hit.
+pub fn press_target(w: &mut World, b: usize, hit: Hit) {
+    if !w.buttons[b].accepts(hit) {
+        return;
+    }
     let was = w.buttons[b].pressed;
     w.buttons[b].pressed = true;
     w.buttons[b].timer = TARGET_TIME;
@@ -29,12 +33,12 @@ pub fn press_target(w: &mut World, b: usize) {
 }
 
 /// Press every target button overlapping `r` (sub-pixels). Returns true if any.
-pub fn press_targets_in(w: &mut World, r: (i32, i32, i32, i32)) -> bool {
+pub fn press_targets_in(w: &mut World, r: (i32, i32, i32, i32), hit: Hit) -> bool {
     let hits: Vec<usize> = (0..w.buttons.len())
-        .filter(|&b| w.buttons[b].target && rects_overlap(tile_rect(w.buttons[b].tx, w.buttons[b].ty), r))
+        .filter(|&b| w.buttons[b].accepts(hit) && rects_overlap(tile_rect(w.buttons[b].tx, w.buttons[b].ty), r))
         .collect();
     for &b in &hits {
-        press_target(w, b);
+        press_target(w, b, hit);
     }
     !hits.is_empty()
 }
@@ -67,6 +71,22 @@ pub fn eval(w: &World, c: &Cond) -> bool {
         Cond::All(v) => v.iter().all(|c| eval(w, c)),
         Cond::Any(v) => v.iter().any(|c| eval(w, c)),
         Cond::Not(c) => !eval(w, c),
+        Cond::Down(id) => w.bodies.iter().any(|b| matches!(&b.kind, Kind::Dummy(d) if &d.id == id && d.down)),
+        Cond::Fused => w.fused,
+    }
+}
+
+/// The tile a gate's cells show.
+pub fn gate_tile(mode: GateMode, open: bool, idx: u8) -> Tile {
+    match (mode, open) {
+        (GateMode::Door, true) => Tile::DoorOpen(idx),
+        (GateMode::Door, false) => Tile::DoorClosed(idx),
+        (GateMode::Bridge, true) => Tile::BridgeOn(idx),
+        (GateMode::Bridge, false) => Tile::BridgeOff(idx),
+        (GateMode::Ladder, true) => Tile::Ladder,
+        (GateMode::Ladder, false) => Tile::Empty,
+        (GateMode::Mirror, true) => Tile::Mirror,
+        (GateMode::Mirror, false) => Tile::Empty,
     }
 }
 
@@ -90,6 +110,8 @@ pub fn update(w: &mut World) {
             w.emit(Ev::Button(now), tx * 16 + 8, ty * 16 + 8);
         }
     }
+    bonkers(w);
+    hung(w);
     // Scales.
     for s in 0..w.scales.len() {
         let (tx, ty, wd) = (w.scales[s].tx, w.scales[s].ty, w.scales[s].width);
@@ -102,24 +124,21 @@ pub fn update(w: &mut World) {
         let was = gate.open;
         let mut now = eval(w, &gate.cond) || (gate.latch && was);
         let r = (tiles(gate.tx), tiles(gate.ty), tiles(gate.tx + gate.w), tiles(gate.ty + gate.h));
-        if was && !now && gate.mode == GateMode::Door {
+        let someone = || w.bodies.iter().any(|b| b.alive && b.overlaps_rect(r));
+        if was && !now && gate.mode == GateMode::Door && someone() {
             // Doors never close on someone.
-            if w.bodies.iter().any(|b| b.alive && b.overlaps_rect(r)) {
-                now = true;
-            }
+            now = true;
+        }
+        if !was && now && gate.mode == GateMode::Mirror && someone() {
+            // Nor do mirrors roll in on them.
+            now = false;
         }
         if now == was {
             continue;
         }
         let gate = &mut w.gates[g];
         gate.open = now;
-        let idx = g as u8;
-        let tile = match (gate.mode, now) {
-            (GateMode::Door, true) => Tile::DoorOpen(idx),
-            (GateMode::Door, false) => Tile::DoorClosed(idx),
-            (GateMode::Bridge, true) => Tile::BridgeOn(idx),
-            (GateMode::Bridge, false) => Tile::BridgeOff(idx),
-        };
+        let tile = gate_tile(gate.mode, now, g as u8);
         let (tx, ty, gw, gh) = (gate.tx, gate.ty, gate.w, gate.h);
         for dy in 0..gh {
             for dx in 0..gw {
@@ -127,6 +146,46 @@ pub fn update(w: &mut World) {
             }
         }
         w.emit(Ev::Gate(now), (tx * 16) + gw * 8, (ty * 16) + gh * 8);
+    }
+}
+
+/// DOD's sparring dummy bonks whoever is on its plate the moment the plate goes down. It doesn't
+/// swing again until the plate comes back up, so a downed hero lying there stays safe.
+fn bonkers(w: &mut World) {
+    for k in 0..w.bonkers.len() {
+        w.bonkers[k].swing = (w.bonkers[k].swing - 1).max(0);
+        let Some(bi) = w.buttons.iter().position(|b| b.id == w.bonkers[k].button) else { continue };
+        let pressed = w.buttons[bi].pressed;
+        let was = std::mem::replace(&mut w.bonkers[k].was, pressed);
+        if !pressed || was {
+            continue;
+        }
+        let (tx, ty) = (w.buttons[bi].tx, w.buttons[bi].ty);
+        w.bonkers[k].swing = 30;
+        w.emit(Ev::Bonk, tx * 16 + 8, ty * 16);
+        let r = (tiles(tx), tiles(ty - 1), tiles(tx + 1), tiles(ty + 1));
+        for h in (0..4).chain([JIMOTHY]) {
+            let b = &w.bodies[h];
+            // No knockback: whoever it downs stays on the plate, still weighing it down.
+            if b.alive && b.carried_by.is_none() && b.overlaps_rect(r) {
+                w.hurt(h, 1, None);
+            }
+        }
+    }
+}
+
+/// A hung dummy drops once its rope has burned away.
+fn hung(w: &mut World) {
+    for i in FIRST_ENTITY..w.bodies.len() {
+        let Kind::Dummy(d) = &w.bodies[i].kind else { continue };
+        let Some((tx, ty)) = d.hang else { continue };
+        if w.grid.get(tx, ty) == Tile::Rope {
+            continue;
+        }
+        if let Kind::Dummy(d) = &mut w.bodies[i].kind {
+            d.hang = None;
+        }
+        w.bodies[i].fly = false;
     }
 }
 
@@ -231,7 +290,7 @@ pub fn contacts(w: &mut World) {
             continue;
         }
         let r = b.rect();
-        press_targets_in(w, r);
+        press_targets_in(w, r, Hit::Body);
         let thrower = f.thrower.map(|t| t as usize);
         let victim = (FIRST_ENTITY..w.bodies.len()).find(|&j| {
             j != i && Some(j) != thrower && w.bodies[j].is_awake_enemy() && rects_overlap(w.bodies[j].rect(), r)
