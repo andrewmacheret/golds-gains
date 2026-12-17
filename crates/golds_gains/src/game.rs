@@ -9,7 +9,7 @@ use whey_sim::heroes::ANDEAD;
 use whey_sim::world::Charge;
 use whey_sim::{Buttons, Recorder, RoomDef, TickInput, World};
 use whey_view::glyph::DeviceKind;
-use whey_view::{Hud, View, help, ui};
+use whey_view::{CARD_OUT_TICKS, Card, Hud, View, help, ui};
 
 use crate::hotreload::Watcher;
 use crate::players::{Device, DeviceState, Players};
@@ -23,6 +23,8 @@ pub const RESET_HOLD_TICKS: u32 = 36;
 const TOAST_TICKS: u32 = 180;
 const ERROR_TOAST_TICKS: u32 = 480;
 const POLL_TICKS: u32 = 30;
+/// The room's title card stays up at least this long, then until a player presses something.
+pub const CARD_MIN_TICKS: u32 = 180;
 
 /// What the pause screen is showing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -60,6 +62,10 @@ pub enum Screen {
     /// The join lobby, or the help pages opened from it.
     Title {
         help: bool,
+    },
+    /// The room's title card, up for `t` ticks. The room waits behind it.
+    Card {
+        t: u32,
     },
     Play,
     /// `sel` indexes [`PAUSE_ITEMS`]; `hints` is how many of the room's hints are revealed.
@@ -146,7 +152,8 @@ pub struct Game {
     toast: Option<(String, u32)>,
     reset_hold: u32,
     reset_armed: bool,
-    since_start: u32,
+    /// Ticks since the title card was dismissed, for its slide-out.
+    card_out: u32,
     charging: bool,
     watcher: Watcher,
     poll_t: u32,
@@ -218,7 +225,7 @@ impl Game {
             toast: None,
             reset_hold: 0,
             reset_armed: true,
-            since_start: 0,
+            card_out: CARD_OUT_TICKS,
             charging: false,
             poll_t: 0,
             prev_held: Vec::new(),
@@ -263,13 +270,20 @@ impl Game {
         self.toast = Some((clip(&s, 100), ERROR_TOAST_TICKS));
     }
 
-    /// Skip the title: join `d` (if nobody has) and start playing.
+    /// Skip the title: join `d` (if nobody has) and start the room behind its title card.
     pub fn start_playing(&mut self, d: Device) {
         if self.players.list.is_empty() {
             self.players.join(d, &DeviceState::default());
         }
-        self.screen = Screen::Play;
         self.reset_room();
+        self.show_card();
+    }
+
+    /// Hold the room behind its title card until it's been read.
+    fn show_card(&mut self) {
+        self.screen = Screen::Card { t: 0 };
+        self.card_out = CARD_OUT_TICKS;
+        self.reset_hold = 0;
     }
 
     /// Fresh world for the current room; players keep their heroes.
@@ -277,7 +291,7 @@ impl Game {
         self.save_recording();
         self.world = World::new(&self.def);
         self.view.reset();
-        self.since_start = 0;
+        self.card_out = CARD_OUT_TICKS;
         self.charging = false;
         self.rest_day_dismissed = false;
         if self.recording {
@@ -308,19 +322,21 @@ impl Game {
         }
     }
 
-    fn change_room(&mut self, delta: i32) {
+    fn change_room(&mut self, delta: i32) -> bool {
         let n = self.rooms.len().max(1) as i32;
         let idx = (self.room_idx as i32 + delta).rem_euclid(n) as usize;
-        if self.load_room(idx) {
-            self.toast(format!("ROOM {}: {}", idx + 1, self.def.name));
-            self.sounds.push(Sfx::Blip);
+        if !self.load_room(idx) {
+            return false;
         }
+        self.toast(format!("ROOM {}: {}", idx + 1, self.def.name));
+        self.sounds.push(Sfx::Blip);
+        true
     }
 
     fn next_room(&mut self) {
         self.rooms = whey_sim::room_files(&self.assets);
         if self.room_idx + 1 < self.rooms.len() && self.load_room(self.room_idx + 1) {
-            self.screen = Screen::Play;
+            self.show_card();
         } else {
             self.save_recording();
             self.screen = Screen::End;
@@ -432,7 +448,11 @@ impl Game {
             status,
             room_no: self.room_idx,
             room_count: self.rooms.len(),
-            since_start: self.since_start,
+            card: match self.screen {
+                Screen::Card { t } => Card::Up { t, ready: t >= CARD_MIN_TICKS },
+                Screen::Play if self.card_out < CARD_OUT_TICKS => Card::Leaving { t: self.card_out },
+                _ => Card::Hidden,
+            },
             toast: self.toast.as_ref().map(|t| t.0.clone()),
             devices: if self.watching() { [None; 4] } else { self.players.kinds() },
             device: self.players.list.first().map(|p| p.device.kind()),
@@ -456,6 +476,7 @@ impl Game {
         self.read_nav(inp);
         match self.screen {
             Screen::Title { help } => self.title_frame(inp, help),
+            Screen::Card { t } => self.card_frame(inp, t.saturating_add(steps)),
             Screen::Play => self.play_frame(inp, steps),
             Screen::Pause { sel, view, hints } => self.pause_frame(inp, sel, view, hints),
             Screen::Cleared { t } => self.cleared_frame(inp, t + steps),
@@ -588,7 +609,8 @@ impl Game {
         }
     }
 
-    /// F9 / F10 / PgUp / PgDn. Returns true if one of them took this frame.
+    /// F9 / F10 / PgUp / PgDn. Returns true if one of them took this frame. A title card stays
+    /// up (or comes up for a new room) unless a solution starts playing.
     fn globals(&mut self, inp: &FrameInput) -> bool {
         if inp.watch {
             if self.watch.is_some() {
@@ -599,13 +621,53 @@ impl Game {
         } else if inp.record {
             self.toggle_record();
         } else if inp.room_delta != 0 {
-            self.change_room(inp.room_delta);
+            if self.change_room(inp.room_delta) {
+                self.show_card();
+            }
         } else {
             return false;
         }
-        self.screen = Screen::Play;
+        if self.watching() || !matches!(self.screen, Screen::Card { .. }) {
+            self.screen = Screen::Play;
+        }
         self.players.mask_all();
         true
+    }
+
+    /// The room's title card. Nothing moves behind it; once it's been up
+    /// [`CARD_MIN_TICKS`], any joined player's key or button (or Enter) starts the room.
+    fn card_frame(&mut self, inp: &FrameInput, t: u32) {
+        if self.globals(inp) {
+            return;
+        }
+        if self.players.list.is_empty() {
+            self.screen = Screen::pause(PauseView::Players);
+            self.toast("NOBODY'S PLAYING - PRESS JUMP TO JOIN");
+            return;
+        }
+        if inp.pause || inp.devices.iter().any(|(_, s)| s.start) {
+            self.screen = Screen::pause(PauseView::Menu);
+            self.sounds.push(Sfx::Blip);
+            return;
+        }
+        if t >= CARD_MIN_TICKS && self.card_key(inp) {
+            self.screen = Screen::Play;
+            self.card_out = 0;
+            self.sounds.push(Sfx::Blip);
+            self.players.mask_everything();
+        } else {
+            self.screen = Screen::Card { t };
+        }
+    }
+
+    /// A joined player pressed something. Keyboard keys outside the game's bindings count
+    /// too (as long as someone plays on the keyboard), but a pad nobody joined with doesn't.
+    fn card_key(&self, inp: &FrameInput) -> bool {
+        let joined_press =
+            inp.devices.iter().any(|(d, s)| self.players.find(*d).is_some() && (s.any_pressed || s.swap != 0));
+        let on_keyboard = self.players.list.iter().any(|p| !matches!(p.device, Device::Pad(_)));
+        let pad_press = inp.devices.iter().any(|(d, s)| matches!(d, Device::Pad(_)) && s.any_pressed);
+        inp.enter || joined_press || (on_keyboard && inp.any_key && !pad_press)
     }
 
     fn play_frame(&mut self, inp: &FrameInput, steps: u32) {
@@ -641,7 +703,7 @@ impl Game {
             }
             self.step_once();
         }
-        self.since_start = self.since_start.saturating_add(steps);
+        self.card_out = self.card_out.saturating_add(steps);
     }
 
     fn reset_hold_frame(&mut self, inp: &FrameInput, steps: u32) {
@@ -964,7 +1026,7 @@ impl Game {
                 draw_toast(c, art, &hud, 330);
             }
             Screen::Title { help: true } => ui::title_help(c, art, self.frame, self.settings.help_page, md),
-            Screen::Play => self.view.draw_room(c, &self.def, &self.world, &hud),
+            Screen::Card { .. } | Screen::Play => self.view.draw_room(c, &self.def, &self.world, &hud),
             Screen::Pause { sel, view, hints } => {
                 let quiet = Hud { toast: None, device: None, ..hud.clone() };
                 self.view.draw_room(c, &self.def, &self.world, &quiet);
@@ -1069,6 +1131,16 @@ mod tests {
         click(g, press(Device::KeysA, Buttons::JUMP));
     }
 
+    /// Sit through the room's title card, then press Enter to start the room.
+    fn skip_card(g: &mut Game) {
+        assert!(matches!(g.screen, Screen::Card { .. }), "no title card: {:?}", g.screen);
+        for _ in 0..CARD_MIN_TICKS {
+            g.frame(&idle(), 1);
+        }
+        click(g, FrameInput { enter: true, ..idle() });
+        assert_eq!(g.screen, Screen::Play);
+    }
+
     #[test]
     fn title_join_then_jump_starts() {
         let mut g = game(None);
@@ -1082,7 +1154,7 @@ mod tests {
         let mut inp = press(Device::Pad(0), Buttons::JUMP);
         inp.devices.push((Device::KeysA, DeviceState::default()));
         g.frame(&inp, 1);
-        assert_eq!(g.screen, Screen::Play);
+        assert_eq!(g.screen, Screen::Card { t: 0 }, "the room opens on its title card");
         assert_eq!(g.players.list.len(), 1, "keyboard A didn't sneak in");
     }
 
@@ -1094,8 +1166,9 @@ mod tests {
         }
         assert!(g.players.list.is_empty());
         click(&mut g, FrameInput { enter: true, ..idle() });
-        assert_eq!(g.screen, Screen::Play, "Enter with nobody joined starts solo on keyboard A");
+        assert!(matches!(g.screen, Screen::Card { .. }), "Enter with nobody joined starts solo on keyboard A");
         assert_eq!(g.players.list.len(), 1);
+        skip_card(&mut g);
         for b in [Buttons::JUMP, Buttons::RIGHT, Buttons::A1] {
             click(&mut g, both_keyboards(DeviceState::default(), tap(b)));
         }
@@ -1115,7 +1188,7 @@ mod tests {
         click(&mut g, press(Device::KeysA, Buttons::DOWN));
         assert_eq!(g.room_idx, 1, "next room");
         click(&mut g, press(Device::KeysA, Buttons::JUMP));
-        assert_eq!(g.screen, Screen::Play);
+        assert!(matches!(g.screen, Screen::Card { .. }));
         assert_eq!(g.players.hud(), [None, Some(0), None, None]);
     }
 
@@ -1123,6 +1196,7 @@ mod tests {
     fn solo_player_swaps_through_all_four() {
         let mut g = game(Some("1"));
         g.start_playing(Device::KeysA);
+        skip_card(&mut g);
         let mut seen = vec![g.players.list[0].hero];
         for _ in 0..4 {
             let swap = DeviceState { swap: 1, any_pressed: true, ..Default::default() };
@@ -1136,6 +1210,7 @@ mod tests {
     fn reset_keeps_claims() {
         let mut g = game(Some("1"));
         g.start_playing(Device::KeysA);
+        skip_card(&mut g);
         g.players.join(Device::KeysB, &DeviceState::default());
         let swap = DeviceState { swap: 1, any_pressed: true, ..Default::default() };
         g.frame(
@@ -1176,10 +1251,98 @@ mod tests {
         assert_eq!(g.screen, Screen::TITLE);
         assert_eq!(g.players.list.len(), 1, "players stay joined");
         click(&mut g, press(Device::KeysA, Buttons::JUMP));
-        assert_eq!(g.screen, Screen::Play);
+        assert!(matches!(g.screen, Screen::Card { .. }));
         click(&mut g, FrameInput { pause: true, ..idle() });
         choose(&mut g, PauseItem::Quit);
         assert!(g.quit);
+    }
+
+    #[test]
+    fn title_card_waits_a_minimum_then_for_a_joined_player() {
+        use whey_sim::heroes::URUK;
+        let mut g = game(Some("1"));
+        g.start_playing(Device::KeysA);
+        assert_eq!(g.screen, Screen::Card { t: 0 });
+        for _ in 0..CARD_MIN_TICKS / 2 - 1 {
+            click(&mut g, press(Device::KeysA, Buttons::JUMP));
+        }
+        assert_eq!(g.screen, Screen::Card { t: CARD_MIN_TICKS - 2 }, "too early: presses are ignored");
+        g.frame(&idle(), 1);
+        g.frame(&idle(), 1);
+        assert_eq!(g.screen, Screen::Card { t: CARD_MIN_TICKS }, "then it waits for a press");
+        g.frame(&press(Device::Pad(0), Buttons::JUMP), 1);
+        assert!(matches!(g.screen, Screen::Card { .. }), "a pad nobody joined with doesn't count");
+        assert_eq!(g.world.tick, 0, "nothing moves behind the card");
+        assert_eq!(g.hud().card, Card::Up { t: CARD_MIN_TICKS + 1, ready: true });
+
+        let (x, y) = (g.world.bodies[URUK].x, g.world.bodies[URUK].y);
+        let jump_right = Buttons::JUMP | Buttons::RIGHT;
+        g.frame(&press(Device::KeysA, jump_right), 1);
+        assert_eq!(g.screen, Screen::Play);
+        assert_eq!(g.hud().card, Card::Leaving { t: 0 });
+        let hold = DeviceState { held: jump_right, ..Default::default() };
+        for _ in 0..CARD_OUT_TICKS {
+            g.frame(&FrameInput { devices: vec![(Device::KeysA, hold)], ..Default::default() }, 1);
+        }
+        assert_eq!(g.world.tick, CARD_OUT_TICKS);
+        assert_eq!((g.world.bodies[URUK].x, g.world.bodies[URUK].y), (x, y), "the dismissing press is eaten");
+        assert_eq!(g.hud().card, Card::Hidden, "and the card has slid away");
+        g.frame(&idle(), 1);
+        for _ in 0..10 {
+            g.frame(&press(Device::KeysA, Buttons::RIGHT), 1);
+        }
+        assert!(g.world.bodies[URUK].x > x, "a fresh press walks");
+
+        let mut g = game(Some("1"));
+        g.start_playing(Device::KeysA);
+        for _ in 0..CARD_MIN_TICKS {
+            g.frame(&idle(), 1);
+        }
+        g.frame(&FrameInput { any_key: true, ..idle() }, 1);
+        assert_eq!(g.screen, Screen::Play, "any key on a keyboard someone plays on");
+    }
+
+    #[test]
+    fn new_rooms_open_on_their_card_but_restarts_and_watching_dont() {
+        let mut g = game(Some("1"));
+        g.start_playing(Device::KeysA);
+        skip_card(&mut g);
+        g.frame(&FrameInput { room_delta: 1, ..idle() }, 1);
+        assert_eq!((g.room_idx, g.screen), (1, Screen::Card { t: 0 }), "PgDn");
+        click(&mut g, FrameInput { pause: true, ..idle() });
+        choose(&mut g, PauseItem::Skip);
+        assert_eq!(g.room_idx, 2);
+        skip_card(&mut g);
+        click(&mut g, FrameInput { pause: true, ..idle() });
+        choose(&mut g, PauseItem::Restart);
+        assert_eq!(g.screen, Screen::Play);
+        g.frame(&FrameInput { watch: true, ..idle() }, 1);
+        assert!(g.watching());
+        assert_eq!(g.screen, Screen::Play);
+    }
+
+    #[test]
+    fn pause_menu_shows_the_rooms_title_and_subtitle() {
+        let mut g = game(Some("1"));
+        g.start_playing(Device::KeysA);
+        click(&mut g, FrameInput { pause: true, ..idle() });
+        assert_eq!(in_menu(&g).1, PauseView::Menu, "Esc opens the menu over the title card");
+        let mut c = Canvas::new(whey_view::W, whey_view::H);
+        let mut rows = |g: &Game, ys: std::ops::Range<usize>| {
+            g.draw(&mut c);
+            c.px[ys.start * c.w..ys.end * c.w].to_vec()
+        };
+        let (title_rows, subtitle_rows) = (36..48, 48..60);
+        let full = (rows(&g, title_rows.clone()), rows(&g, subtitle_rows.clone()));
+        let name = std::mem::take(&mut g.def.name);
+        assert_ne!(rows(&g, title_rows.clone()), full.0, "title");
+        assert_eq!(rows(&g, subtitle_rows.clone()), full.1);
+        g.def.name = name;
+        g.def.subtitle.clear();
+        assert_eq!(rows(&g, title_rows), full.0);
+        assert_ne!(rows(&g, subtitle_rows), full.1, "subtitle");
+        click(&mut g, FrameInput { pause: true, ..idle() });
+        assert_eq!(g.screen, Screen::Play, "resuming starts the room");
     }
 
     #[test]
@@ -1187,6 +1350,7 @@ mod tests {
         use whey_sim::heroes::{ANDEAD, URUK, down};
         let mut g = game(Some("1"));
         g.start_playing(Device::KeysA);
+        skip_card(&mut g);
         for _ in 0..10 {
             g.frame(&idle(), 1);
         }
@@ -1335,6 +1499,7 @@ mod tests {
         let mut g = game(Some("1"));
         let _ = std::fs::remove_dir_all(&g.record_dir);
         g.start_playing(Device::KeysA);
+        skip_card(&mut g);
         g.frame(&FrameInput { record: true, ..idle() }, 1);
         for _ in 0..30 {
             g.frame(&press(Device::KeysA, Buttons::RIGHT), 1);
@@ -1387,6 +1552,13 @@ mod tests {
         }
         g.menu_device = DeviceKind::KeysA;
         g.start_playing(Device::KeysA);
+        shoot(&g, "card-in");
+        for _ in 0..CARD_MIN_TICKS + 20 {
+            g.frame(&idle(), 1);
+        }
+        shoot(&g, "card");
+        click(&mut g, FrameInput { enter: true, ..idle() });
+        shoot(&g, "card-out");
         for _ in 0..240 {
             g.frame(&idle(), 1);
         }

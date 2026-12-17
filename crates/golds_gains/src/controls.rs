@@ -227,7 +227,7 @@ mod tests {
     use whey_view::glyph::{Act, DeviceKind, label};
 
     use super::*;
-    use crate::game::{Game, PAUSE_ITEMS, PauseItem, PauseView, RESET_HOLD_TICKS, Screen};
+    use crate::game::{CARD_MIN_TICKS, Game, PAUSE_ITEMS, PauseItem, PauseView, RESET_HOLD_TICKS, Screen};
 
     const EVERY_BUTTON: [Buttons; 10] = [
         Buttons::LEFT,
@@ -363,6 +363,17 @@ mod tests {
             self.frame_with_pads(&[], &[]);
         }
 
+        /// Wait out the room's title card, then press Enter to start the room.
+        fn skip_card(&mut self) {
+            assert!(matches!(self.g.screen, Screen::Card { .. }), "no title card: {:?}", self.g.screen);
+            for _ in 0..CARD_MIN_TICKS {
+                self.frame(&[]);
+            }
+            self.frame(&[KeyCode::Enter]);
+            self.frame(&[]);
+            assert_eq!(self.g.screen, Screen::Play);
+        }
+
         fn devices(&self) -> Vec<Device> {
             self.g.players.list.iter().map(|p| p.device).collect()
         }
@@ -396,7 +407,7 @@ mod tests {
         assert_eq!(k.g.players.list.len(), 4);
         k.frame(&[KeyCode::Enter]);
         k.frame(&[]);
-        assert_eq!(k.g.screen, Screen::Play);
+        k.skip_card();
 
         // A and C walk right, B and D walk left, all on the same frames.
         let right = |m: &KeyMap| [Device::KeysA, Device::KeysC].contains(&m.device);
@@ -423,7 +434,7 @@ mod tests {
             k.frame(&[KeyCode::Space]);
             k.frame(&[KeyCode::Enter]);
             k.frame(&[]);
-            assert_eq!(k.g.screen, Screen::Play);
+            k.skip_card();
             k.g.sounds.clear();
             for _ in 0..RESET_HOLD_TICKS + 5 {
                 k.frame(&[reset]);
@@ -453,7 +464,7 @@ mod tests {
         k.frame(&[]);
         assert_eq!(k.devices(), (0..4).map(Device::Pad).collect::<Vec<_>>());
         k.pad_tap(0, GamepadButton::South);
-        assert_eq!(k.g.screen, Screen::Play);
+        k.skip_card();
 
         let dirs =
             [GamepadButton::DPadRight, GamepadButton::DPadLeft, GamepadButton::DPadRight, GamepadButton::DPadLeft];

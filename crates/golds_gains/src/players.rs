@@ -164,6 +164,15 @@ impl Players {
         }
     }
 
+    /// Like [`Players::mask_all`] but movement too: a press that dismissed a card stays out
+    /// of the sim until it's released.
+    pub fn mask_everything(&mut self) {
+        for p in &mut self.list {
+            p.mask = Buttons(p.held.0 | p.pressed.0);
+            p.latched = Buttons::NONE;
+        }
+    }
+
     /// Input for the next sim tick. Consumes latched taps.
     pub fn input(&mut self) -> TickInput {
         let mut out: TickInput = [None; 4];

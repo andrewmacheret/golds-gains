@@ -315,3 +315,52 @@ frame 10
 ................
 ................
 end
+
+# CLIMB OR DIE in blood above Check-In's start, with drips and a dark smear
+sprite bg.climb_or_die
+origin 0 0
+frame 8
+...............................R.............................................................................................R
+......................................................................................RR
+....rR................................................................................R
+....R.....................................................R.............................................R
+......................................................................................................................................................RR
+.............................................Rr......RR...............................................................................................R
+............rRrrrrRr................RrRrrR...RRR....rRR...RRrRrrRR
+............RRRRRRRR...RR...........RRRRRR...RRRr..rRRR...RRRRRRRR...........................RRrrrrRr...........................rRRrRR
+..........rrRR....RR...RR.............RR.....RR.RrRR.RR...RR......rR..............RRrrRr.....RRRRRRRRr.............RrrrRr.......RRRRRR...RRRrRRrrRr
+..........RRRR....RR...RR.............RR.....RR.RRR..RR...RR......RR..........xxxxRRRRRR.....RR....xxRRxxxxxxxxx...RRRRRRR........RR.....RRRRRRRRRR
+..........RR...........RR....x........RR.....RR.RRR..RR.xxRRxxxxxxRRx...........RR......rR...RR......RR............RR....RRxxxxxxxRRxxxxxRRxxxxx
+..........RR....xx.....RR......xxxxxxxRRxxxx.RR.R....RR..xRRxxxxxxRRxx........xxRRx.....RR...RR.xxxxxRRxxxxxxxxxxxxRRxxxxRRxxxxxxxRRxxxxxRRxxxxxxxxxxxx
+..........RR....xxxxxxxRRxxxxxxxxxxxxxRRxxxxxRRxRxxxxRRxxxRRxxxxxxRRxxxxxxxxxxxxRRxxxxxxRRxxxRRxxxxxxRRxxxxxxxxxxxxRRxxxxxxRRxxxxxRRRxxxxRRxxxxxxxxxxxx.x
+..........RR....xxxxxxxRRxxxxxxxxxxxxxRRxxxxxRRxRxxxxRRxxxRRxxxxxxRRxxxxxxxxxxxxRRxxxxxxRRxxxRRxxxxxxRRxxxxxxxxxxxxRRxxxxxxRRxxxxxRRxxxxxRRxxxxxxxxxxxx.x
+........xxRRx...xxxxxxxRRxxxxxxxxxxxxxRRxxxxxRRxRxxxxRRxxxRRrrrRrrxxxxxxxxxxxxxxRRxxxxxxRRxxxRRxxxxxxRRx...........RR......RR.....RRxxxxxRRxxxxxxxxxx
+.....x..xxRRxxxxxxxxxxxRRxxxxxxxxxxxxxRRxxxxxRRxRxxxxRRxxxRRRRRRRR............xxRRxxxxxxRRxxxRRRRRRrRxxxxxxxxxxxxxxRRxxxxxxRRxxxxxRRxxxxxRRxxxxxxxxx...x
+.......xxxRRxxxxxxxxxxxRRxxxxxxxxxxxxxRRxxxxxRRxRxxxxRRxxxRRxxxxxxrrxxxxxxx.....RR......RR...RRRRRRRRxxxxxxxxxxxxxxRRxxxxxxRRxxxxxRRxxxxxRRrrrrRrxxxxx.xx
+....x....xRRxxxxxxxxxxxRRxxxxxxxxxxxxxRRxxxxxRRxRxxxxRRxxxRRxxxxxxRRRxxxxxxxxxxxRRxxxxxxRRxxxRRxxRRxxxxxxxxxxxxxxxxRRx.....RR.....RRxxxxxRRRRRRRRxxxxxxx
+..........RRxxxxxxxxxxxRRxxxxxxxxxxxxxRRxxxxxRRxRxxxxRRxxxRRxxxxxxRRxxxxxxxxxxxxRRxxxxxxRR...RR..RR....xxxxxxxxxxxxRRxxxxxxRRxxxxxRRxxxxxRRxxxxxxxxxxx.xx
+.....xx.xxRRxxxxxxxxxxxRRxxxxxxxxxxxxxRRRxxxxRRxRrxxxRRxxxRRxxxxxxRRxxxxxxxxxxxxRRxxxxxxRRRxxRRxxxxRRxxxxxxxxxxxxxxRRRxxxxxRRxxxxxRRxxxxxRRxxxxxxxxxx.x
+.....x.xxxRRRRxxxxRrxxxRRxxxxxxxxx....RR.....RRxRRxxxRRxxxRRxxxxxxRRxxxxxxxxxxxxRRxxxxxxRRxxxRRxxxxRRR..........xxxRRxxxxxxRRxxxxxRRRxxxxRRxxxxxxxxxxx
+....xxx.xxRRRRxxxxRRxxxRRxxxxxxxxxxxxxRRxxxxxRRxxxxxxRR...RR......RRxxxxxxxxxxxxRRxxxxxxRRxxxRRxxxxxxRRxxxxxxxxxxxxRRxxxxxxRRxxxxxRR.....RR
+......xx.xxRRRrrrRRRxxxRRxxxxxxxxxxxRrRRRrxxxRRxxxxxxRRxxxRRRRrrrrxxxxxxxxxxxxxxRRxxxxxxRRxxxRRxx....RR.......xxxxxRRxxxxRrR......RRR...xRRxxxxx
+...........RRRRRRRRRxxxRRRrRrrrRr...RRRRRR................RRRRRRRRxxxxxxxxxxxxxxRRxxxxxxRRxx.RR......RR..xxxxxxxxxxRRR...RRR....RRRRRr...RR
+...........R....R......RRRRRRRRRRxxxxRx.............xxxxxxxxxRRxx.................rRrRRR.....RR......RRR...........RRRRrr..R....RRRRRR...RRrRRrrRrr.......R
+...........R....RxxxxxxxxxxxxRR......R.......................R....................RRRRRR.....R........R............RRRRRRR.Rr.......RR...RRRRRRRRRR
+...........R....R............R.......R.......................R......................RR.......R........R.................RR.RR.......R.......R
+...........R....RR...........R.......R.......................R......................R........R........RR................R...........R.......R
+..R........R....RR...........R.......Rr......................R......................R........R........RR................R...........R.......Rr
+...........R.................R.......RR......................R......................R........RR.........................R...........R.......RR
+...........Rr................R...............................RR.....................R........RR.........................R...........R
+...........RR................R...............................RR.....................R...................................Rr..........R
+.............................R......................................................R...................................RR..........R
+.............................R......................................................R...............................................R
+.............................R......................................................R...............................................RR
+.............................R......................................................R...............................................RR
+.............................R......................................................R
+.............................R......................................................R
+.............................Rr.....................................................R
+.............................RR.....................................................R
+....................................................................................R
+....................................................................................RR
+....................................................................................RR
+end

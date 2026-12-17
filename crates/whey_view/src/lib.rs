@@ -26,6 +26,20 @@ pub const OY: i32 = 8;
 pub const PLAYER_COLORS: [Rgba; 4] =
     [[229, 82, 79, 255], [101, 148, 232, 255], [255, 210, 90, 255], [244, 163, 203, 255]];
 
+/// Ticks the room's title card takes to slide away once dismissed.
+pub const CARD_OUT_TICKS: u32 = 15;
+
+/// The room's title card (name and subtitle).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Card {
+    #[default]
+    Hidden,
+    /// Up for `t` ticks; `ready` once a key press will dismiss it.
+    Up { t: u32, ready: bool },
+    /// Dismissed `t` ticks ago.
+    Leaving { t: u32 },
+}
+
 /// Everything the renderer needs that isn't in the sim.
 #[derive(Clone, Debug, Default)]
 pub struct Hud {
@@ -37,8 +51,8 @@ pub struct Hud {
     pub status: String,
     pub room_no: usize,
     pub room_count: usize,
-    /// Real-time frames since the room (re)started, for the banner.
-    pub since_start: u32,
+    /// The room's title card.
+    pub card: Card,
     /// Transient message (e.g. "room reloaded").
     pub toast: Option<String>,
     /// The device kind of whoever controls each hero, for button glyphs.
@@ -96,9 +110,7 @@ impl View {
         ui::hero_cards(c, art, w, hud);
         ui::top_strip(c, art, def, w, hud);
         ui::play_hints(c, art, w, hud);
-        if hud.since_start < 200 {
-            ui::banner(c, art, def, hud);
-        }
+        ui::banner(c, art, def, hud);
     }
 }
 

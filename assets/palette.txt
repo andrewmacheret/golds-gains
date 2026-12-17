@@ -16,6 +16,7 @@ b  9a6440   brown        shade=B
 B  65402c   brown_dark
 r  e5524f   red          shade=R
 R  a33441   red_dark
+x  5e1a2a   blood_dark
 o  f39143   orange       shade=O
 O  b8602c   orange_dark
 y  ffd25a   gold         shade=Y

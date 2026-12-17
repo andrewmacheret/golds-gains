@@ -9,7 +9,7 @@ use whey_sim::{Ability, World};
 
 use crate::glyph::{self, Act, DeviceKind};
 use crate::scene::{draw_sprite_centred, hero_base};
-use crate::{H, Hud, PLAYER_COLORS, W, draw_sprite, help};
+use crate::{CARD_OUT_TICKS, Card, H, Hud, PLAYER_COLORS, W, draw_sprite, help};
 
 pub const HERO_NAMES: [&str; 4] = ["URUK", "ANDEAD", "FELYNA", "OTTO"];
 
@@ -301,26 +301,29 @@ pub fn top_strip(c: &mut Canvas, art: &Art, def: &RoomDef, w: &World, hud: &Hud)
     let _ = (def, w);
 }
 
-/// Room name card shown as a room starts.
+/// The room's title card: number, name and subtitle, and once a key will start the room, a
+/// prompt saying so.
 pub fn banner(c: &mut Canvas, art: &Art, def: &RoomDef, hud: &Hud) {
-    let t = hud.since_start as i32;
-    let slide = if t < 20 {
-        (20 - t) * 8
-    } else if t > 170 {
-        (t - 170) * 10
-    } else {
-        0
+    let (slide, prompt) = match hud.card {
+        Card::Hidden => return,
+        Card::Up { t, ready } => ((20 - t.min(20) as i32) * 8, ready && (t / 30).is_multiple_of(2)),
+        Card::Leaving { t } if t < CARD_OUT_TICKS => ((t as i32 + 1) * 13, false),
+        Card::Leaving { .. } => return,
     };
     let ink = art.color("ink");
     let y = 120 - slide;
-    c.fill_rect_a(0, y, W as i32, 60, ink, 210);
+    c.fill_rect_a(0, y, W as i32, 72, ink, 210);
     c.fill_rect(0, y, W as i32, 2, art.color("gold"));
-    c.fill_rect(0, y + 58, W as i32, 2, art.color("gold"));
+    c.fill_rect(0, y + 70, W as i32, 2, art.color("gold"));
     let label = format!("ROOM {} OF {}", hud.room_no + 1, hud.room_count.max(1));
     centred(c, y + 6, &label, art.color("grey_light"), ink);
     let name = def.name.to_uppercase();
     big_text(c, 320 - big_width(&name, 2) / 2, y + 18, &name, 2, art.color("gold"), ink);
     centred(c, y + 40, &def.subtitle, art.color("cream"), ink);
+    if prompt {
+        let s = if hud.device == Some(DeviceKind::Pad) { "PRESS ANY BUTTON" } else { "PRESS ANY KEY" };
+        centred(c, y + 56, s, art.color("teal"), ink);
+    }
 }
 
 /// Who's on which device, for the lobby and the players menu.
@@ -491,8 +494,9 @@ pub fn pause(c: &mut Canvas, art: &Art, def: &RoomDef, m: &PauseMenu) {
     let ink = art.color("ink");
     let (gold, cream) = (art.color("gold"), art.color("cream"));
     dim(c, art, 200);
-    big_text(c, 320 - big_width("PAUSED", 3) / 2, 22, "PAUSED", 3, gold, ink);
-    centred(c, 50, &def.name.to_uppercase(), cream, ink);
+    big_text(c, 320 - big_width("PAUSED", 3) / 2, 12, "PAUSED", 3, gold, ink);
+    centred(c, 39, &def.name.to_uppercase(), gold, ink);
+    centred(c, 50, &def.subtitle, cream, ink);
     let (mx, mw, row) = (230, 180, 16);
     let my = 66;
     c.fill_rect_a(mx, my, mw, m.items.len() as i32 * row + 8, ink, 220);

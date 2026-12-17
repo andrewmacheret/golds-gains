@@ -42,6 +42,7 @@ pub fn background(c: &mut Canvas, art: &Art, def: &RoomDef, tick: u32) {
                 'c' => "bg.chain",
                 'h' => "bg.hook",
                 'v' => "tile.vent",
+                '!' => "bg.climb_or_die",
                 _ => continue,
             };
             draw_sprite(c, art, name, tick, tx as i32 * TILE, ty as i32 * TILE + OY, &Blit::default());

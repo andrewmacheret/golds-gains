@@ -165,6 +165,7 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
 - **Shortcut blockers:** bars stop Jimothy, only SMASH moves a heavy lever, nobody else can jump 4 tiles, and the door only turns in a gust.
 - **If it goes wrong:** there are no hazards in this room.
 - **Sign:** "WELCOME TO GOLDS GAINS. MEMBERSHIP IS FOREVER. (SEE CLAUSE 9.)"
+- **Wall:** "CLIMB OR DIE" is scrawled in dripping blood above the start. It's painted background art (`bg.climb_or_die`), not a sign.
 
 ### P2 · DOD's Workshop ★1 (BUILT)
 *Teaches that Fartflame comes out the back, SMASH, stiff levers, the super-jump, and shared refills.*

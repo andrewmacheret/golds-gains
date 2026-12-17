@@ -56,7 +56,7 @@ fn main() {
             view.after_step(&w);
             k += 1;
         }
-        let mut hud = Hud { room_no: 0, room_count: 4, since_start: 999, ..Default::default() };
+        let mut hud = Hud { room_no: 0, room_count: 4, ..Default::default() };
         let mut p = 0u8;
         for h in 0..4 {
             if w.heroes[h].claimed || inputs.is_empty() {

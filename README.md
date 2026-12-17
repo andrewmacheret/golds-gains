@@ -70,9 +70,13 @@ right; D is the other way round, so each also works alone on a laptop keyboard w
 Backspace resets the room for any keyboard player; C's 0 and D's B only count once that layout
 has joined.
 
-**Menu.** Esc or Start pauses: **Resume**, **Help & Controls**, **Show hint**, **Restart
-room**, **Skip room**, **Players** (join, drop out or change hero mid-game), **Return to
-title** and **Quit game**.
+**Title card.** Each new room opens on its title card (name and subtitle). The room waits
+behind it for 3 seconds, then until a player presses any key or button. Restarts and F10 watch
+skip the card.
+
+**Menu.** Esc or Start pauses. The menu shows the room's name and subtitle above **Resume**,
+**Help & Controls**, **Show hint**, **Restart room**, **Skip room**, **Players** (join, drop
+out or change hero mid-game), **Return to title** and **Quit game**.
 
 **Help.** The help screen has a controls page plus one page per hero listing every ability with
 its button (for the reader's own device), its pip cost and what it does. Page with Left /
