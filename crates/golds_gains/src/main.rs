@@ -5,11 +5,13 @@
 // Release builds on Windows open no console window behind the game.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod bindings;
 mod cli;
 mod controls;
 mod game;
 mod hotreload;
 mod players;
+mod saves;
 mod settings;
 mod sfx;
 
@@ -22,7 +24,7 @@ use bevy::image::ImageSampler;
 use bevy::input::gamepad::Gamepad;
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
-use bevy::window::{PresentMode, PrimaryWindow};
+use bevy::window::{MonitorSelection, PresentMode, PrimaryWindow, WindowMode};
 use bevy::winit::{UpdateMode, WinitSettings};
 use whey_art::{Art, Canvas};
 use whey_sfx::Sfx;
@@ -93,12 +95,15 @@ fn main() -> AppExit {
     }
 
     let shot = opts.shot.is_some();
+    let scale = game.settings.window_scale.max(1) as u32;
     let window = Window {
         title: "Golds Gains: No Whey Out".into(),
-        resolution: (1280, 720).into(),
+        resolution: (W as u32 * scale, H as u32 * scale).into(),
+        mode: window_mode(game.settings.fullscreen && !shot),
         present_mode: if shot { PresentMode::AutoNoVsync } else { PresentMode::AutoVsync },
         ..default()
     };
+    let maps = controls::KeyMaps::new(&game.settings.controls, game.controls_gen);
     let mut app = App::new();
     app.add_plugins(
         DefaultPlugins
@@ -107,6 +112,7 @@ fn main() -> AppExit {
     )
     .insert_resource(ClearColor(Color::BLACK))
     .init_resource::<PadSlots>()
+    .insert_resource(maps)
     .insert_resource(Shell {
         game,
         canvas: Canvas::new(W, H),
@@ -117,7 +123,7 @@ fn main() -> AppExit {
         sounds: HashMap::new(),
     })
     .add_systems(Startup, setup)
-    .add_systems(Update, (run_frame, present, play_sounds).chain());
+    .add_systems(Update, (run_frame, present, play_sounds, apply_window).chain());
     if shot {
         app.insert_resource(WinitSettings {
             focused_mode: UpdateMode::Continuous,
@@ -181,6 +187,7 @@ fn run_frame(
     keys: Res<ButtonInput<KeyCode>>,
     pads: Query<(Entity, &Gamepad)>,
     mut slots: ResMut<PadSlots>,
+    mut maps: ResMut<controls::KeyMaps>,
     mut exit: MessageWriter<AppExit>,
 ) {
     if controls::quit_pressed(&keys) {
@@ -202,7 +209,8 @@ fn run_frame(
         }
     };
     let pads: Vec<(Entity, &Gamepad)> = pads.iter().collect();
-    let inp = controls::frame_input(&keys, &pads, &mut slots);
+    maps.refresh(&shell.game.settings.controls, shell.game.controls_gen);
+    let inp = controls::frame_input(&keys, &pads, &mut slots, &maps);
     shell.game.frame(&inp, steps as u32);
     if shell.game.quit {
         exit.write(AppExit::Success);
@@ -228,7 +236,7 @@ fn present(
     let sf = window.scale_factor();
     let fit = (pw as f32 / W as f32).min(ph as f32 / H as f32);
     let k = if fit >= 1.0 { fit.floor() } else { fit };
-    let (dx, dy) = shell.game.view.shake(shell.game.frame);
+    let (dx, dy) = if shell.game.settings.screen_shake { shell.game.view.shake(shell.game.frame) } else { (0, 0) };
     // Odd window sizes would put texel edges on half pixels.
     let half = |n: u32| if n % 2 == 1 { 0.5 } else { 0.0 };
     sprite.scale = Vec3::new(k / sf, k / sf, 1.0);
@@ -258,10 +266,33 @@ fn play_sounds(mut commands: Commands, mut shell: ResMut<Shell>) {
     sounds.dedup();
     for s in sounds {
         if let Some(h) = shell.sounds.get(&s) {
-            commands
-                .spawn((AudioPlayer::new(h.clone()), PlaybackSettings::DESPAWN.with_volume(Volume::Linear(s.gain()))));
+            let gain = s.gain() * shell.game.settings.sfx_volume as f32 / settings::VOLUME_MAX as f32;
+            commands.spawn((AudioPlayer::new(h.clone()), PlaybackSettings::DESPAWN.with_volume(Volume::Linear(gain))));
         }
     }
     // Barks are text-only for now: hero voices (Andead's grunts, babble) will play from here.
     shell.game.voices.clear();
+}
+
+fn window_mode(fullscreen: bool) -> WindowMode {
+    if fullscreen { WindowMode::BorderlessFullscreen(MonitorSelection::Current) } else { WindowMode::Windowed }
+}
+
+/// Follow the window size and fullscreen options.
+fn apply_window(
+    shell: Res<Shell>,
+    mut window: Single<&mut Window, With<PrimaryWindow>>,
+    mut was: Local<Option<(u8, bool)>>,
+) {
+    let s = &shell.game.settings;
+    let now = (s.window_scale.max(1), s.fullscreen && shell.opts.shot.is_none());
+    let before = was.replace(now).unwrap_or(now);
+    if before == now {
+        return;
+    }
+    window.mode = window_mode(now.1);
+    if !now.1 {
+        let k = now.0 as f32;
+        window.resolution.set(W as f32 * k, H as f32 * k);
+    }
 }

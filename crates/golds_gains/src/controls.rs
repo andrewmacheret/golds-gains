@@ -4,99 +4,126 @@ use bevy::input::gamepad::{Gamepad, GamepadButton};
 use bevy::prelude::*;
 use whey_sim::Buttons;
 
+use whey_view::glyph::DeviceKind;
+
+use crate::bindings::{Bind, Bindings};
 use crate::game::FrameInput;
 use crate::players::{Device, DeviceState, stick_dirs};
 
 const STICK_DEADZONE: f32 = 0.5;
 
-struct KeyMap {
-    device: Device,
-    buttons: &'static [(KeyCode, Buttons)],
-    swap: KeyCode,
-    /// Its own hold-to-reset key. Layouts A and B share Backspace instead.
-    reset: Option<KeyCode>,
-}
+/// Every bindable key, to turn the names in the settings file back into key codes.
+const KEY_CODES: [KeyCode; 88] = [
+    KeyCode::KeyA,
+    KeyCode::KeyB,
+    KeyCode::KeyC,
+    KeyCode::KeyD,
+    KeyCode::KeyE,
+    KeyCode::KeyF,
+    KeyCode::KeyG,
+    KeyCode::KeyH,
+    KeyCode::KeyI,
+    KeyCode::KeyJ,
+    KeyCode::KeyK,
+    KeyCode::KeyL,
+    KeyCode::KeyM,
+    KeyCode::KeyN,
+    KeyCode::KeyO,
+    KeyCode::KeyP,
+    KeyCode::KeyQ,
+    KeyCode::KeyR,
+    KeyCode::KeyS,
+    KeyCode::KeyT,
+    KeyCode::KeyU,
+    KeyCode::KeyV,
+    KeyCode::KeyW,
+    KeyCode::KeyX,
+    KeyCode::KeyY,
+    KeyCode::KeyZ,
+    KeyCode::Digit0,
+    KeyCode::Digit1,
+    KeyCode::Digit2,
+    KeyCode::Digit3,
+    KeyCode::Digit4,
+    KeyCode::Digit5,
+    KeyCode::Digit6,
+    KeyCode::Digit7,
+    KeyCode::Digit8,
+    KeyCode::Digit9,
+    KeyCode::Comma,
+    KeyCode::Period,
+    KeyCode::Semicolon,
+    KeyCode::Quote,
+    KeyCode::BracketLeft,
+    KeyCode::BracketRight,
+    KeyCode::Slash,
+    KeyCode::Backslash,
+    KeyCode::Minus,
+    KeyCode::Equal,
+    KeyCode::Backquote,
+    KeyCode::Space,
+    KeyCode::Tab,
+    KeyCode::CapsLock,
+    KeyCode::ShiftLeft,
+    KeyCode::ShiftRight,
+    KeyCode::ControlLeft,
+    KeyCode::ControlRight,
+    KeyCode::AltLeft,
+    KeyCode::AltRight,
+    KeyCode::ArrowLeft,
+    KeyCode::ArrowRight,
+    KeyCode::ArrowUp,
+    KeyCode::ArrowDown,
+    KeyCode::Home,
+    KeyCode::End,
+    KeyCode::Insert,
+    KeyCode::Delete,
+    KeyCode::Numpad0,
+    KeyCode::Numpad1,
+    KeyCode::Numpad2,
+    KeyCode::Numpad3,
+    KeyCode::Numpad4,
+    KeyCode::Numpad5,
+    KeyCode::Numpad6,
+    KeyCode::Numpad7,
+    KeyCode::Numpad8,
+    KeyCode::Numpad9,
+    KeyCode::NumpadAdd,
+    KeyCode::NumpadSubtract,
+    KeyCode::NumpadMultiply,
+    KeyCode::NumpadDivide,
+    KeyCode::NumpadDecimal,
+    KeyCode::F2,
+    KeyCode::F3,
+    KeyCode::F4,
+    KeyCode::F5,
+    KeyCode::F6,
+    KeyCode::F7,
+    KeyCode::F8,
+    KeyCode::F11,
+    KeyCode::F12,
+];
 
-/// Four layouts on one keyboard, so up to four players share a keyboard, or a Parsec host on
-/// a Mac, where every guest's keys arrive on the host's one keyboard. A and B are the couch
-/// halves; C and D each pair a movement cluster with buttons for the other hand, and fit a
-/// laptop keyboard without a numpad. Enter, Esc and Backspace are shared.
-const KEYMAPS: [KeyMap; 4] = [
-    KeyMap {
-        device: Device::KeysA,
-        buttons: &[
-            (KeyCode::KeyA, Buttons::LEFT),
-            (KeyCode::KeyD, Buttons::RIGHT),
-            (KeyCode::KeyW, Buttons::UP),
-            (KeyCode::KeyS, Buttons::DOWN),
-            (KeyCode::Space, Buttons::JUMP),
-            (KeyCode::KeyE, Buttons::INTERACT),
-            (KeyCode::KeyQ, Buttons::ATTACK),
-            (KeyCode::Digit1, Buttons::A1),
-            (KeyCode::Digit2, Buttons::A2),
-            (KeyCode::Digit3, Buttons::A3),
-        ],
-        swap: KeyCode::Tab,
-        reset: None,
-    },
-    KeyMap {
-        device: Device::KeysB,
-        buttons: &[
-            (KeyCode::ArrowLeft, Buttons::LEFT),
-            (KeyCode::ArrowRight, Buttons::RIGHT),
-            (KeyCode::ArrowUp, Buttons::UP),
-            (KeyCode::ArrowDown, Buttons::DOWN),
-            (KeyCode::KeyK, Buttons::JUMP),
-            (KeyCode::KeyL, Buttons::INTERACT),
-            (KeyCode::KeyJ, Buttons::ATTACK),
-            (KeyCode::KeyU, Buttons::A1),
-            (KeyCode::KeyI, Buttons::A2),
-            (KeyCode::KeyO, Buttons::A3),
-        ],
-        swap: KeyCode::KeyP,
-        reset: None,
-    },
-    // Left hand on TFGH, right hand on N M , . with the abilities on 7 8 9 above them.
-    KeyMap {
-        device: Device::KeysC,
-        buttons: &[
-            (KeyCode::KeyF, Buttons::LEFT),
-            (KeyCode::KeyH, Buttons::RIGHT),
-            (KeyCode::KeyT, Buttons::UP),
-            (KeyCode::KeyG, Buttons::DOWN),
-            (KeyCode::KeyM, Buttons::JUMP),
-            (KeyCode::Comma, Buttons::INTERACT),
-            (KeyCode::KeyN, Buttons::ATTACK),
-            (KeyCode::Digit7, Buttons::A1),
-            (KeyCode::Digit8, Buttons::A2),
-            (KeyCode::Digit9, Buttons::A3),
-        ],
-        swap: KeyCode::Period,
-        reset: Some(KeyCode::Digit0),
-    },
-    // Right hand on the [ ; ' / diamond (or the numpad), left hand on Z X C V and 4 5 6.
-    KeyMap {
-        device: Device::KeysD,
-        buttons: &[
-            (KeyCode::Semicolon, Buttons::LEFT),
-            (KeyCode::Quote, Buttons::RIGHT),
-            (KeyCode::BracketLeft, Buttons::UP),
-            (KeyCode::Slash, Buttons::DOWN),
-            (KeyCode::Numpad4, Buttons::LEFT),
-            (KeyCode::Numpad6, Buttons::RIGHT),
-            (KeyCode::Numpad8, Buttons::UP),
-            (KeyCode::Numpad5, Buttons::DOWN),
-            (KeyCode::Numpad2, Buttons::DOWN),
-            (KeyCode::KeyX, Buttons::JUMP),
-            (KeyCode::KeyC, Buttons::INTERACT),
-            (KeyCode::KeyZ, Buttons::ATTACK),
-            (KeyCode::Digit4, Buttons::A1),
-            (KeyCode::Digit5, Buttons::A2),
-            (KeyCode::Digit6, Buttons::A3),
-        ],
-        swap: KeyCode::KeyV,
-        reset: Some(KeyCode::KeyB),
-    },
+const PAD_BUTTONS: [GamepadButton; 11] = [
+    GamepadButton::South,
+    GamepadButton::East,
+    GamepadButton::West,
+    GamepadButton::North,
+    GamepadButton::LeftTrigger,
+    GamepadButton::RightTrigger,
+    GamepadButton::LeftTrigger2,
+    GamepadButton::RightTrigger2,
+    GamepadButton::Select,
+    GamepadButton::LeftThumb,
+    GamepadButton::RightThumb,
+];
+
+/// The D-pad always moves, so a pad can always find its way round the menus.
+const DPAD: [(GamepadButton, Buttons); 4] = [
+    (GamepadButton::DPadLeft, Buttons::LEFT),
+    (GamepadButton::DPadRight, Buttons::RIGHT),
+    (GamepadButton::DPadUp, Buttons::UP),
+    (GamepadButton::DPadDown, Buttons::DOWN),
 ];
 
 /// Keys every keyboard player shares (`frame_input` reads them directly).
@@ -113,22 +140,102 @@ const SHARED_KEYS: [KeyCode; 9] = [
     KeyCode::PageDown,
 ];
 
-const PAD: [(GamepadButton, Buttons); 10] = [
-    (GamepadButton::DPadLeft, Buttons::LEFT),
-    (GamepadButton::DPadRight, Buttons::RIGHT),
-    (GamepadButton::DPadUp, Buttons::UP),
-    (GamepadButton::DPadDown, Buttons::DOWN),
-    (GamepadButton::South, Buttons::JUMP),
-    (GamepadButton::East, Buttons::INTERACT),
-    (GamepadButton::West, Buttons::ATTACK),
-    (GamepadButton::North, Buttons::A1),
-    (GamepadButton::LeftTrigger2, Buttons::A2),
-    (GamepadButton::RightTrigger2, Buttons::A3),
-];
+fn key_code(name: &str) -> Option<KeyCode> {
+    KEY_CODES.into_iter().find(|k| format!("{k:?}") == name)
+}
+
+fn pad_button(name: &str) -> Option<GamepadButton> {
+    PAD_BUTTONS.into_iter().find(|b| format!("{b:?}") == name)
+}
+
+/// The sim button each bindable action presses.
+fn sim_button(b: Bind) -> Option<Buttons> {
+    Some(match b {
+        Bind::Left => Buttons::LEFT,
+        Bind::Right => Buttons::RIGHT,
+        Bind::Up => Buttons::UP,
+        Bind::Down => Buttons::DOWN,
+        Bind::Jump => Buttons::JUMP,
+        Bind::Interact => Buttons::INTERACT,
+        Bind::Attack => Buttons::ATTACK,
+        Bind::A1 => Buttons::A1,
+        Bind::A2 => Buttons::A2,
+        Bind::A3 => Buttons::A3,
+        Bind::SwapBack | Bind::Swap | Bind::Reset => return None,
+    })
+}
+
+/// One keyboard layout, from the player's bindings.
+struct KeyMap {
+    device: Device,
+    buttons: Vec<(KeyCode, Buttons)>,
+    swap: Vec<KeyCode>,
+    /// Its own hold-to-reset keys. Backspace is shared on top.
+    reset: Vec<KeyCode>,
+}
+
+#[derive(Default)]
+struct PadMap {
+    buttons: Vec<(GamepadButton, Buttons)>,
+    back: Vec<GamepadButton>,
+    next: Vec<GamepadButton>,
+    reset: Vec<GamepadButton>,
+}
+
+/// The four keyboard layouts and the gamepad layout in Bevy terms, rebuilt whenever the
+/// bindings change.
+#[derive(Resource)]
+pub struct KeyMaps {
+    keys: Vec<KeyMap>,
+    pad: PadMap,
+    /// The `Game::controls_gen` these were built from.
+    generation: u32,
+}
+
+impl Default for KeyMaps {
+    fn default() -> KeyMaps {
+        KeyMaps::new(&Bindings::default(), 0)
+    }
+}
+
+impl KeyMaps {
+    pub fn new(b: &Bindings, generation: u32) -> KeyMaps {
+        let devices = [Device::KeysA, Device::KeysB, Device::KeysC, Device::KeysD];
+        let keys = devices
+            .into_iter()
+            .map(|device| {
+                let d = device.kind();
+                let codes = |bind| b.get(d, bind).iter().filter_map(|k| key_code(k)).collect::<Vec<_>>();
+                let buttons = Bind::KEYS
+                    .iter()
+                    .filter_map(|&bind| sim_button(bind).map(|sb| (bind, sb)))
+                    .flat_map(|(bind, sb)| codes(bind).into_iter().map(move |k| (k, sb)))
+                    .collect();
+                KeyMap { device, buttons, swap: codes(Bind::Swap), reset: codes(Bind::Reset) }
+            })
+            .collect();
+        let pb = |bind| b.get(DeviceKind::Pad, bind).iter().filter_map(|k| pad_button(k)).collect::<Vec<_>>();
+        let mut pad = PadMap { back: pb(Bind::SwapBack), next: pb(Bind::Swap), reset: pb(Bind::Reset), ..default() };
+        pad.buttons.extend(DPAD);
+        for &bind in &Bind::PAD {
+            if let Some(sb) = sim_button(bind) {
+                pad.buttons.extend(pb(bind).into_iter().map(|g| (g, sb)));
+            }
+        }
+        KeyMaps { keys, pad, generation }
+    }
+
+    /// Rebuild from `b` if the bindings have changed since `generation`.
+    pub fn refresh(&mut self, b: &Bindings, generation: u32) {
+        if generation != self.generation {
+            *self = KeyMaps::new(b, generation);
+        }
+    }
+}
 
 fn keyboard(keys: &ButtonInput<KeyCode>, map: &KeyMap) -> DeviceState {
     let mut st = DeviceState::default();
-    for &(k, b) in map.buttons {
+    for &(k, b) in &map.buttons {
         if keys.pressed(k) {
             st.held = st.held.with(b);
         }
@@ -136,17 +243,17 @@ fn keyboard(keys: &ButtonInput<KeyCode>, map: &KeyMap) -> DeviceState {
             st.pressed = st.pressed.with(b);
         }
     }
-    if keys.just_pressed(map.swap) {
+    if keys.any_just_pressed(map.swap.iter().copied()) {
         st.swap = 1;
     }
-    st.reset_held = map.reset.is_some_and(|k| keys.pressed(k));
+    st.reset_held = keys.any_pressed(map.reset.iter().copied());
     st.any_pressed = !st.pressed.is_empty() || st.swap != 0;
     st
 }
 
-fn gamepad(pad: &Gamepad) -> DeviceState {
+fn gamepad(pad: &Gamepad, map: &PadMap) -> DeviceState {
     let mut st = DeviceState::default();
-    for &(g, b) in &PAD {
+    for &(g, b) in &map.buttons {
         if pad.pressed(g) {
             st.held = st.held.with(b);
         }
@@ -156,13 +263,13 @@ fn gamepad(pad: &Gamepad) -> DeviceState {
     }
     let stick = pad.left_stick();
     st.held = st.held | stick_dirs(stick.x, stick.y, STICK_DEADZONE);
-    if pad.just_pressed(GamepadButton::LeftTrigger) {
+    if map.back.iter().any(|&g| pad.just_pressed(g)) {
         st.swap = -1;
-    } else if pad.just_pressed(GamepadButton::RightTrigger) {
+    } else if map.next.iter().any(|&g| pad.just_pressed(g)) {
         st.swap = 1;
     }
     st.start = pad.just_pressed(GamepadButton::Start);
-    st.reset_held = pad.pressed(GamepadButton::Select);
+    st.reset_held = map.reset.iter().any(|&g| pad.pressed(g));
     st.any_pressed = pad.get_just_pressed().next().is_some();
     st
 }
@@ -193,11 +300,21 @@ impl PadSlots {
     }
 }
 
-pub fn frame_input(keys: &ButtonInput<KeyCode>, pads: &[(Entity, &Gamepad)], slots: &mut PadSlots) -> FrameInput {
+pub fn frame_input(
+    keys: &ButtonInput<KeyCode>,
+    pads: &[(Entity, &Gamepad)],
+    slots: &mut PadSlots,
+    maps: &KeyMaps,
+) -> FrameInput {
     slots.retain(&pads.iter().map(|p| p.0).collect::<Vec<_>>());
-    let mut devices: Vec<_> = KEYMAPS.iter().map(|m| (m.device, keyboard(keys, m))).collect();
+    let mut devices: Vec<_> = maps.keys.iter().map(|m| (m.device, keyboard(keys, m))).collect();
+    let mut raw_pads = Vec::new();
+    let mut held = keys.get_pressed().next().is_some();
     for &(e, pad) in pads {
-        devices.push((Device::Pad(slots.slot(e)), gamepad(pad)));
+        let d = Device::Pad(slots.slot(e));
+        devices.push((d, gamepad(pad, &maps.pad)));
+        raw_pads.extend(pad.get_just_pressed().map(|b| (d, format!("{b:?}"))));
+        held |= pad.get_pressed().next().is_some();
     }
     devices.sort_by_key(|d| d.0);
     let any_device = devices.iter().any(|(_, s)| s.any_pressed);
@@ -211,6 +328,9 @@ pub fn frame_input(keys: &ButtonInput<KeyCode>, pads: &[(Entity, &Gamepad)], slo
         room_delta: keys.just_pressed(KeyCode::PageDown) as i32 - keys.just_pressed(KeyCode::PageUp) as i32,
         hint: keys.just_pressed(KeyCode::F1),
         any_key: any_device || keys.get_just_pressed().next().is_some(),
+        raw_keys: keys.get_just_pressed().map(|k| format!("{k:?}")).collect(),
+        raw_pads,
+        any_held: held,
     }
 }
 
@@ -227,7 +347,11 @@ mod tests {
     use whey_view::glyph::{Act, DeviceKind, label};
 
     use super::*;
-    use crate::game::{CARD_MIN_TICKS, Game, PAUSE_ITEMS, PauseItem, PauseView, RESET_HOLD_TICKS, Screen};
+    use crate::bindings::{KEY_CAPS, PAD_CAPS, RESERVED_KEYS, RESERVED_PAD};
+    use crate::game::{
+        CARD_MIN_TICKS, Game, MENU_ITEMS, MenuItem, OPTION_ITEMS, OptionItem, PAUSE_ITEMS, PauseItem, PauseView,
+        RESET_HOLD_TICKS, Screen,
+    };
 
     const EVERY_BUTTON: [Buttons; 10] = [
         Buttons::LEFT,
@@ -242,30 +366,58 @@ mod tests {
         Buttons::A3,
     ];
 
-    fn map(d: Device) -> &'static KeyMap {
-        KEYMAPS.iter().find(|m| m.device == d).unwrap()
+    fn stock() -> KeyMaps {
+        KeyMaps::default()
     }
 
-    /// The first (non-numpad) key bound to `b`.
+    /// The first key bound to `b`.
     fn key(m: &KeyMap, b: Buttons) -> KeyCode {
         m.buttons.iter().find(|(_, x)| *x == b).unwrap().0
     }
 
+    fn layout(d: Device) -> KeyMap {
+        let mut maps = stock();
+        let i = maps.keys.iter().position(|m| m.device == d).unwrap();
+        maps.keys.swap_remove(i)
+    }
+
     #[test]
     fn no_key_is_bound_twice_and_every_layout_has_every_action() {
+        assert_eq!(Bindings::default().conflict(), None);
         let mut seen = HashSet::new();
         for k in SHARED_KEYS {
             assert!(seen.insert(k), "{k:?} shared twice");
         }
-        for m in &KEYMAPS {
-            for k in m.buttons.iter().map(|b| b.0).chain([m.swap]).chain(m.reset) {
+        let maps = stock();
+        for m in &maps.keys {
+            for &k in m.buttons.iter().map(|b| &b.0).chain(&m.swap).chain(&m.reset) {
                 assert!(seen.insert(k), "{k:?} ({:?}) is already bound", m.device);
             }
             for b in EVERY_BUTTON {
                 assert!(m.buttons.iter().any(|(_, x)| *x == b), "{:?} has no {b:?}", m.device);
             }
         }
-        assert!(map(Device::KeysC).reset.is_some() && map(Device::KeysD).reset.is_some());
+        assert!(!layout(Device::KeysC).reset.is_empty() && !layout(Device::KeysD).reset.is_empty());
+    }
+
+    /// The settings file names keys the way Bevy does, and every bindable name maps back.
+    #[test]
+    fn bindable_names_match_bevys_key_codes() {
+        let keys: Vec<&str> = KEY_CAPS.iter().map(|k| k.0).collect();
+        let codes: Vec<String> = KEY_CODES.iter().map(|k| format!("{k:?}")).collect();
+        assert_eq!(keys, codes, "KEY_CAPS and KEY_CODES list the same keys in the same order");
+        let pads: Vec<&str> = PAD_CAPS.iter().map(|k| k.0).collect();
+        let buttons: Vec<String> = PAD_BUTTONS.iter().map(|b| format!("{b:?}")).collect();
+        assert_eq!(pads, buttons);
+        for (name, _) in RESERVED_KEYS {
+            assert!(key_code(name).is_none(), "{name} is reserved");
+        }
+        for (name, _) in RESERVED_PAD {
+            assert!(pad_button(name).is_none(), "{name} is reserved");
+        }
+        for k in SHARED_KEYS {
+            assert!(RESERVED_KEYS.iter().any(|r| r.0 == format!("{k:?}")), "{k:?} can't be rebound");
+        }
     }
 
     /// What a key's cap says, as `glyph::label` should print it.
@@ -300,13 +452,17 @@ mod tests {
             (Act::Up, Buttons::UP),
             (Act::Down, Buttons::DOWN),
         ];
-        for m in &KEYMAPS {
+        for m in &stock().keys {
             let d = m.device.kind();
             for (act, b) in acts {
                 assert_eq!(label(d, act), cap(key(m, b)), "{d:?} {act:?}");
             }
-            assert_eq!(label(d, Act::Swap), cap(m.swap), "{d:?} swap");
-            assert_eq!(label(d, Act::Reset), cap(m.reset.unwrap_or(KeyCode::Backspace)), "{d:?} reset");
+            assert_eq!(label(d, Act::Swap), cap(m.swap[0]), "{d:?} swap");
+            assert_eq!(
+                label(d, Act::Reset),
+                cap(m.reset.first().copied().unwrap_or(KeyCode::Backspace)),
+                "{d:?} reset"
+            );
         }
     }
 
@@ -314,16 +470,18 @@ mod tests {
         g: Game,
         keys: ButtonInput<KeyCode>,
         slots: PadSlots,
+        maps: KeyMaps,
         /// Connected gamepads, as Bevy's gilrs plugin would spawn them.
         pads: Vec<(Entity, Gamepad)>,
     }
 
     impl Keys {
+        /// A fresh game on the title menu, with no save folder (so New game takes slot 1).
         fn new() -> Keys {
             let assets = whey_sim::assets_dir();
             let art = Art::load(&assets).expect("art");
             let g = Game::new(&assets, art, None).expect("game");
-            Keys { g, keys: ButtonInput::default(), slots: PadSlots::default(), pads: Vec::new() }
+            Keys { g, keys: ButtonInput::default(), slots: PadSlots::default(), maps: stock(), pads: Vec::new() }
         }
 
         /// One frame with exactly `down` held.
@@ -350,8 +508,14 @@ mod tests {
                 hold(pad.digital_mut(), &mine);
             }
             let pads: Vec<(Entity, &Gamepad)> = self.pads.iter().map(|(e, p)| (*e, p)).collect();
-            let inp = frame_input(&self.keys, &pads, &mut self.slots);
+            self.maps.refresh(&self.g.settings.controls, self.g.controls_gen);
+            let inp = frame_input(&self.keys, &pads, &mut self.slots, &self.maps);
             self.g.frame(&inp, 1);
+        }
+
+        fn tap(&mut self, k: KeyCode) {
+            self.frame(&[k]);
+            self.frame(&[]);
         }
 
         fn plug_in(&mut self, id: u32) {
@@ -361,6 +525,16 @@ mod tests {
         fn pad_tap(&mut self, pad: usize, b: GamepadButton) {
             self.frame_with_pads(&[], &[(pad, b)]);
             self.frame_with_pads(&[], &[]);
+        }
+
+        /// Title menu, New game, the empty first slot: into the join lobby with nobody joined.
+        fn enter_lobby(&mut self) {
+            assert_eq!(self.g.screen, Screen::Menu { sel: 1 }, "starts on New game");
+            self.tap(KeyCode::Enter);
+            assert!(matches!(self.g.screen, Screen::Slots { sel: 0, load: false, .. }));
+            self.tap(KeyCode::Enter);
+            assert_eq!(self.g.screen, Screen::TITLE);
+            assert!(self.g.players.list.is_empty());
         }
 
         /// Wait out the room's title card, then press Enter to start the room.
@@ -381,42 +555,43 @@ mod tests {
 
     #[test]
     fn each_layout_joins_with_its_own_jump_and_nothing_else() {
-        for m in &KEYMAPS {
+        for m in &stock().keys {
             let mut k = Keys::new();
-            k.frame(&[]);
-            for (key, _) in m.buttons.iter().filter(|(_, b)| *b != Buttons::JUMP) {
-                k.frame(&[*key]);
-                k.frame(&[]);
+            k.enter_lobby();
+            // Interact with nobody joined goes back to the title menu, so leave it out here.
+            let others = [Buttons::JUMP, Buttons::INTERACT];
+            for (key, _) in m.buttons.iter().filter(|(_, b)| !others.contains(b)) {
+                k.tap(*key);
             }
-            k.frame(&[m.swap]);
+            k.frame(&m.swap);
             k.frame(&[]);
             assert!(k.g.players.list.is_empty(), "{:?}: only Jump joins", m.device);
+            assert_eq!(k.g.screen, Screen::TITLE);
             k.frame(&[key(m, Buttons::JUMP)]);
-            let devices: Vec<Device> = k.g.players.list.iter().map(|p| p.device).collect();
-            assert_eq!(devices, [m.device]);
+            assert_eq!(k.devices(), [m.device]);
         }
     }
 
     #[test]
     fn four_keyboard_players_play_at_once() {
         let mut k = Keys::new();
-        k.frame(&[]);
-        let jumps: Vec<KeyCode> = KEYMAPS.iter().map(|m| key(m, Buttons::JUMP)).collect();
+        k.enter_lobby();
+        let maps = stock();
+        let jumps: Vec<KeyCode> = maps.keys.iter().map(|m| key(m, Buttons::JUMP)).collect();
         k.frame(&jumps);
         k.frame(&[]);
         assert_eq!(k.g.players.list.len(), 4);
-        k.frame(&[KeyCode::Enter]);
-        k.frame(&[]);
+        k.tap(KeyCode::Enter);
         k.skip_card();
 
         // A and C walk right, B and D walk left, all on the same frames.
         let right = |m: &KeyMap| [Device::KeysA, Device::KeysC].contains(&m.device);
         let held: Vec<KeyCode> =
-            KEYMAPS.iter().map(|m| key(m, if right(m) { Buttons::RIGHT } else { Buttons::LEFT })).collect();
+            maps.keys.iter().map(|m| key(m, if right(m) { Buttons::RIGHT } else { Buttons::LEFT })).collect();
         k.frame(&held);
         let heroes = k.g.players.kinds();
         let input = k.g.players.input();
-        for m in &KEYMAPS {
+        for m in &maps.keys {
             let p = k.g.players.list.iter().find(|p| p.device == m.device).unwrap();
             assert_eq!(heroes[p.hero], Some(m.device.kind()));
             let want = if right(m) { Buttons::RIGHT } else { Buttons::LEFT };
@@ -427,10 +602,10 @@ mod tests {
 
     #[test]
     fn c_and_d_hold_their_own_reset_once_joined() {
-        for m in KEYMAPS.iter().filter(|m| m.reset.is_some()) {
-            let reset = m.reset.unwrap();
+        for m in stock().keys.iter().filter(|m| !m.reset.is_empty()) {
+            let reset = m.reset[0];
             let mut k = Keys::new();
-            k.frame(&[]);
+            k.enter_lobby();
             k.frame(&[KeyCode::Space]);
             k.frame(&[KeyCode::Enter]);
             k.frame(&[]);
@@ -449,6 +624,126 @@ mod tests {
         }
     }
 
+    /// Every keyboard layout and a gamepad can find their way round the title menu: down to
+    /// New game's slots and back out again.
+    #[test]
+    fn every_device_works_the_menus() {
+        let at = |item| MENU_ITEMS.iter().position(|i| *i == item).unwrap();
+        for m in &stock().keys {
+            let mut k = Keys::new();
+            let start = at(MenuItem::NewGame);
+            k.tap(key(m, Buttons::DOWN));
+            assert_eq!(
+                k.g.screen,
+                Screen::Menu { sel: at(MenuItem::Options) },
+                "{:?} skips Load and Room select",
+                m.device
+            );
+            k.tap(key(m, Buttons::UP));
+            k.tap(key(m, Buttons::JUMP));
+            assert!(matches!(k.g.screen, Screen::Slots { load: false, .. }), "{:?} picks", m.device);
+            k.tap(key(m, Buttons::INTERACT));
+            assert_eq!(k.g.screen, Screen::Menu { sel: start }, "{:?} backs out", m.device);
+            k.tap(key(m, Buttons::JUMP));
+            k.tap(key(m, Buttons::JUMP));
+            assert_eq!(k.g.screen, Screen::TITLE);
+            assert_eq!(k.devices(), [m.device], "picking a slot with Jump joins that player");
+        }
+
+        let mut k = Keys::new();
+        k.plug_in(7);
+        k.pad_tap(0, GamepadButton::DPadDown);
+        assert_eq!(k.g.screen, Screen::Menu { sel: at(MenuItem::Options) });
+        k.pad_tap(0, GamepadButton::South);
+        assert!(matches!(k.g.screen, Screen::Options { sel: 0, .. }));
+        k.pad_tap(0, GamepadButton::DPadRight);
+        assert_eq!(k.g.settings.music_volume, 9);
+        k.pad_tap(0, GamepadButton::Start);
+        assert!(matches!(k.g.screen, Screen::Menu { .. }), "Start backs out");
+        k.pad_tap(0, GamepadButton::DPadUp);
+        k.pad_tap(0, GamepadButton::South);
+        k.pad_tap(0, GamepadButton::South);
+        assert_eq!(k.g.screen, Screen::TITLE);
+        assert_eq!(k.devices(), [Device::Pad(0)]);
+
+        // Esc leaves the lobby, keeping whoever joined, and the menu now starts on Continue.
+        k.tap(KeyCode::Escape);
+        assert_eq!(k.g.screen, Screen::Menu { sel: at(MenuItem::Continue) });
+        k.tap(KeyCode::Enter);
+        assert_eq!(k.g.screen, Screen::TITLE);
+        assert_eq!(k.devices(), [Device::Pad(0)]);
+    }
+
+    fn open_remap(k: &mut Keys, d: DeviceKind) {
+        let options = MENU_ITEMS.iter().position(|i| *i == MenuItem::Options).unwrap();
+        k.g.screen = Screen::Menu { sel: options };
+        k.tap(KeyCode::Enter);
+        let row = OPTION_ITEMS.iter().position(|i| *i == OptionItem::Controls(d)).unwrap();
+        for _ in 0..row {
+            k.tap(KeyCode::ArrowDown);
+        }
+        k.tap(KeyCode::Enter);
+        assert!(matches!(k.g.screen, Screen::Remap { device, sel: 0, capture: false, .. } if device == d));
+    }
+
+    /// Remapping in the options screen: the next key pressed is bound, keys already taken are
+    /// refused, and the new key works at once.
+    #[test]
+    fn remapped_keys_take_effect_at_once() {
+        let mut k = Keys::new();
+        open_remap(&mut k, DeviceKind::KeysA);
+        // Down to Jump, then wait for a key.
+        let jump = Bind::KEYS.iter().position(|b| *b == Bind::Jump).unwrap();
+        for _ in 0..jump {
+            k.tap(KeyCode::KeyS);
+        }
+        k.tap(KeyCode::Space);
+        assert!(matches!(k.g.screen, Screen::Remap { capture: true, .. }));
+        k.tap(KeyCode::KeyK);
+        assert!(k.g.toast.as_ref().is_some_and(|t| t.0.contains("KEYBOARD B")), "K is B's Jump: {:?}", k.g.toast);
+        assert_eq!(k.g.settings.controls.get(DeviceKind::KeysA, Bind::Jump), ["Space"]);
+        k.tap(KeyCode::Space);
+        k.frame(&[KeyCode::KeyR]);
+        assert!(matches!(k.g.screen, Screen::Remap { capture: false, .. }));
+        assert_eq!(k.g.settings.controls.get(DeviceKind::KeysA, Bind::Jump), ["KeyR"]);
+        assert_eq!(label(DeviceKind::KeysA, Act::Jump), "SPACE", "keycaps follow only while drawing");
+        // R is still down: it mustn't also press the row under the cursor.
+        k.frame(&[KeyCode::KeyR]);
+        k.frame(&[]);
+        assert!(matches!(k.g.screen, Screen::Remap { capture: false, .. }));
+
+        k.tap(KeyCode::Escape);
+        k.tap(KeyCode::Escape);
+        assert!(matches!(k.g.screen, Screen::Menu { .. }));
+        k.g.screen = Screen::Menu { sel: 1 };
+        k.enter_lobby();
+        k.tap(KeyCode::Space);
+        assert!(k.g.players.list.is_empty(), "Space no longer jumps for A");
+        k.tap(KeyCode::KeyR);
+        assert_eq!(k.devices(), [Device::KeysA]);
+    }
+
+    #[test]
+    fn pads_remap_with_the_pad_and_start_cancels() {
+        let mut k = Keys::new();
+        k.plug_in(9);
+        open_remap(&mut k, DeviceKind::Pad);
+        k.pad_tap(0, GamepadButton::South);
+        assert!(matches!(k.g.screen, Screen::Remap { capture: true, .. }));
+        k.tap(KeyCode::KeyR);
+        assert!(matches!(k.g.screen, Screen::Remap { capture: true, .. }), "the keyboard can't bind a pad button");
+        k.pad_tap(0, GamepadButton::DPadUp);
+        assert!(k.g.toast.as_ref().is_some_and(|t| t.0.contains("RESERVED")));
+        k.pad_tap(0, GamepadButton::South);
+        k.pad_tap(0, GamepadButton::LeftThumb);
+        assert_eq!(k.g.settings.controls.get(DeviceKind::Pad, Bind::Jump), ["LeftThumb"]);
+        k.pad_tap(0, GamepadButton::LeftThumb);
+        assert!(matches!(k.g.screen, Screen::Remap { capture: true, .. }), "L3 is Jump now");
+        k.pad_tap(0, GamepadButton::Start);
+        assert!(matches!(k.g.screen, Screen::Remap { capture: false, .. }), "Start cancels");
+        assert_eq!(k.g.settings.controls.get(DeviceKind::Pad, Bind::Jump), ["LeftThumb"]);
+    }
+
     /// Parsec on a Windows host hands each guest a virtual XInput pad that can appear or vanish
     /// at any moment. Four pads play at once; a guest who drops and reconnects gets the same
     /// slot back and rejoins mid-game from the pause menu's Players screen.
@@ -458,7 +753,7 @@ mod tests {
         for id in 100..104 {
             k.plug_in(id);
         }
-        k.frame(&[]);
+        k.enter_lobby();
         let all_jump: Vec<(usize, GamepadButton)> = (0..4).map(|i| (i, GamepadButton::South)).collect();
         k.frame_with_pads(&[], &all_jump);
         k.frame(&[]);

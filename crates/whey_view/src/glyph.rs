@@ -1,6 +1,9 @@
 //! Button glyphs ("keycaps") for each kind of device, and rich text where `{TOKEN}`
 //! placeholders such as `{SWAP}` or `{A1}` become the reader's own button.
 
+use std::borrow::Cow;
+use std::cell::RefCell;
+
 use whey_art::canvas::text_width;
 use whey_art::{Art, Canvas, Rgba};
 
@@ -54,7 +57,37 @@ pub enum Act {
     Start,
 }
 
-pub fn label(d: DeviceKind, a: Act) -> &'static str {
+/// Keycap labels that replace the built-in ones, e.g. for remapped controls.
+pub type Keycaps = [(DeviceKind, Act, String)];
+
+thread_local! {
+    static KEYCAPS: RefCell<Vec<(DeviceKind, Act, String)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Run `f` with `caps` replacing the built-in labels (the shell sets this around drawing).
+pub fn with_keycaps<R>(caps: &Keycaps, f: impl FnOnce() -> R) -> R {
+    struct Restore(Vec<(DeviceKind, Act, String)>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            let old = std::mem::take(&mut self.0);
+            KEYCAPS.with(|k| *k.borrow_mut() = old);
+        }
+    }
+    let _restore = Restore(KEYCAPS.with(|k| std::mem::replace(&mut *k.borrow_mut(), caps.to_vec())));
+    f()
+}
+
+/// What `a`'s keycap says on `d`: the remapped key if there is one, else the default.
+pub fn label(d: DeviceKind, a: Act) -> Cow<'static, str> {
+    let custom = KEYCAPS.with(|k| k.borrow().iter().find(|(kd, ka, _)| *kd == d && *ka == a).map(|c| c.2.clone()));
+    match custom {
+        Some(s) => Cow::Owned(s),
+        None => Cow::Borrowed(stock_label(d, a)),
+    }
+}
+
+/// The keycaps for the default bindings.
+pub fn stock_label(d: DeviceKind, a: Act) -> &'static str {
     use Act::*;
     use DeviceKind::*;
     match (d, a) {
@@ -146,40 +179,49 @@ pub fn token(name: &str) -> Option<Act> {
     })
 }
 
-/// Pad face buttons in their usual colours.
-fn face_colour(art: &Art, d: DeviceKind, a: Act) -> Option<Rgba> {
+/// Pad face buttons in their usual colours, whichever action they're bound to.
+fn face_colour(art: &Art, d: DeviceKind, s: &str) -> Option<Rgba> {
     if d != DeviceKind::Pad {
         return None;
     }
-    Some(match a {
-        Act::Jump => art.color("orc"),
-        Act::Interact => art.color("red"),
-        Act::Attack => art.color("blue"),
-        Act::A1 => art.color("gold"),
+    Some(match s {
+        "A" => art.color("orc"),
+        "B" => art.color("red"),
+        "X" => art.color("blue"),
+        "Y" => art.color("gold"),
         _ => return None,
     })
 }
 
+fn is_face(d: DeviceKind, s: &str) -> bool {
+    d == DeviceKind::Pad && matches!(s, "A" | "B" | "X" | "Y")
+}
+
 /// Advance width of a keycap (without the gap after it).
 pub fn keycap_width(d: DeviceKind, a: Act) -> i32 {
-    if matches!((d, a), (DeviceKind::Pad, Act::Jump | Act::Interact | Act::Attack | Act::A1)) {
-        11
-    } else {
-        text_width(label(d, a)) + 6
-    }
+    keycap_text_width(d, &label(d, a))
+}
+
+pub fn keycap_text_width(d: DeviceKind, s: &str) -> i32 {
+    if is_face(d, s) { 11 } else { text_width(s) + 6 }
 }
 
 /// Draw a keycap whose label sits on text row `y` (the cap spans y-2..=y+8). Returns its width.
 pub fn keycap(c: &mut Canvas, art: &Art, x: i32, y: i32, d: DeviceKind, a: Act) -> i32 {
-    let ink = art.color("ink");
     let s = label(d, a);
-    if let Some(col) = face_colour(art, d, a) {
+    keycap_text(c, art, x, y, d, &s)
+}
+
+/// A keycap with any label, e.g. a key on the remap screen. Returns its width.
+pub fn keycap_text(c: &mut Canvas, art: &Art, x: i32, y: i32, d: DeviceKind, s: &str) -> i32 {
+    let ink = art.color("ink");
+    if let Some(col) = face_colour(art, d, s) {
         c.disc(x + 5, y + 3, 5, ink, 255);
         c.disc(x + 5, y + 3, 4, col, 255);
         c.text(x + 3, y, s, ink);
         return 11;
     }
-    let w = keycap_width(d, a);
+    let w = keycap_text_width(d, s);
     let (fill, shade) = if d == DeviceKind::Pad {
         (art.color("grey_light"), art.color("grey"))
     } else {

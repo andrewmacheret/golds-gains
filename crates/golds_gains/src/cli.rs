@@ -8,6 +8,7 @@ USAGE: golds-gains [OPTIONS]
 OPTIONS:
   --room <KEY|N>     Start in a room (file key like 05_rerack, its number, or part of
                      its name), skipping the title. Keyboard A joins as Uruk.
+                     Nothing is saved to a slot.
   --watch            Play the room's solution script (assets/solutions/<key>.script).
   --shot <FILE.png>  Render --frames frames, save the 640x360 canvas at 2x, then exit.
   --frames <N>       Frames to render before --shot is saved (default 120).
@@ -25,8 +26,9 @@ KEYS:
               4 5 6 abilities, V swap, hold B reset
   Gamepad     stick/D-pad, A jump, B grab/use, X attack, Y LT RT abilities, LB/RB swap,
               Start menu, hold Select reset
-  On the title screen, press Jump on your device to join (Attack leaves), then Jump
-  again or Enter to start. One player can control all four heroes with Swap.
+  These are the defaults; Options > Controls remaps them. Pick New game, Continue or
+  a slot from the title menu, then press Jump on your device to join (Attack leaves),
+  and Jump again or Enter to start. One player can control all four heroes with Swap.
   Esc menu and help, F1 hint (in the menu), Backspace (hold) reset room, F9 record
   replay, F10 watch solution, PageUp/PageDown change room
 ";

@@ -41,12 +41,12 @@ pub fn big_width(s: &str, k: i32) -> i32 {
     s.chars().count() as i32 * font::ADVANCE * k - k
 }
 
-fn centred(c: &mut Canvas, y: i32, s: &str, col: Rgba, outline: Rgba) {
+pub(crate) fn centred(c: &mut Canvas, y: i32, s: &str, col: Rgba, outline: Rgba) {
     let tw = whey_art::canvas::text_width(s);
     c.text_outline(W as i32 / 2 - tw / 2, y, s, col, outline);
 }
 
-fn dim(c: &mut Canvas, art: &Art, alpha: u8) {
+pub(crate) fn dim(c: &mut Canvas, art: &Art, alpha: u8) {
     c.fill_rect_a(0, 0, W as i32, H as i32, art.color("bg_deep"), alpha);
 }
 
@@ -342,7 +342,7 @@ pub struct Lobby<'a> {
     pub room_name: &'a str,
 }
 
-fn title_backdrop(c: &mut Canvas, art: &Art, frame: u32) {
+pub(crate) fn title_backdrop(c: &mut Canvas, art: &Art, frame: u32) {
     c.clear(art.color("bg_deep"));
     for ty in 0..23 {
         for tx in 0..40 {
@@ -362,12 +362,12 @@ fn title_backdrop(c: &mut Canvas, art: &Art, frame: u32) {
 }
 
 /// A centred line of rich text with an ink outline.
-fn rich_centred(c: &mut Canvas, art: &Art, y: i32, s: &str, d: DeviceKind, col: Rgba) {
+pub(crate) fn rich_centred(c: &mut Canvas, art: &Art, y: i32, s: &str, d: DeviceKind, col: Rgba) {
     let tw = glyph::rich_width(s, d);
     glyph::rich_outline(c, art, (W as i32 / 2 - tw / 2, y), s, d, col);
 }
 
-fn hint_centred(c: &mut Canvas, art: &Art, y: i32, items: &[(Act, &str)], d: DeviceKind, col: Rgba) {
+pub(crate) fn hint_centred(c: &mut Canvas, art: &Art, y: i32, items: &[(Act, &str)], d: DeviceKind, col: Rgba) {
     let tw = glyph::hint_row_width(items, d);
     glyph::hint_row(c, art, (W as i32 / 2 - tw / 2, y), items, d, col);
 }

@@ -12,10 +12,16 @@ use whey_sim::{Buttons, Recorder, RoomDef, TickInput, World};
 use whey_view::glyph::DeviceKind;
 use whey_view::{CARD_OUT_TICKS, Card, Hud, View, help, ui};
 
+pub use self::menus::Origin;
+#[cfg(test)]
+pub use self::menus::{MENU_ITEMS, MenuItem, OPTION_ITEMS, OptionItem};
 use crate::hotreload::Watcher;
 use crate::players::{Device, DeviceState, Players};
+use crate::saves::{SLOTS, Save, Slot};
 use crate::settings::Settings;
 use crate::sfx::sfx_for;
+
+mod menus;
 
 /// All timers count 60 Hz ticks.
 const CLEARED_TICKS: u32 = 180;
@@ -43,23 +49,55 @@ pub enum PauseItem {
     Restart,
     Skip,
     Players,
+    Options,
     Title,
     Quit,
 }
 
-pub const PAUSE_ITEMS: [PauseItem; 8] = [
+pub const PAUSE_ITEMS: [PauseItem; 9] = [
     PauseItem::Resume,
     PauseItem::Help,
     PauseItem::Hint,
     PauseItem::Restart,
     PauseItem::Skip,
     PauseItem::Players,
+    PauseItem::Options,
     PauseItem::Title,
     PauseItem::Quit,
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Screen {
+    /// The title menu; `sel` indexes [`MENU_ITEMS`].
+    Menu {
+        sel: usize,
+    },
+    /// The help pages, opened from the title menu.
+    MenuHelp,
+    /// Pick a save slot to load (`load`) or start a new game in. `confirm` is the cursor of
+    /// the "overwrite this slot?" prompt while it's up.
+    Slots {
+        sel: usize,
+        load: bool,
+        confirm: Option<usize>,
+    },
+    /// Pick one of the rooms the slot has reached.
+    RoomSelect {
+        sel: usize,
+    },
+    /// `sel` indexes [`OPTION_ITEMS`].
+    Options {
+        sel: usize,
+        from: Origin,
+    },
+    /// Rebind one device's controls. `sel` indexes its binds, then RESET and BACK;
+    /// `capture` is waiting for the new key.
+    Remap {
+        device: DeviceKind,
+        sel: usize,
+        capture: bool,
+        from: Origin,
+    },
     /// The join lobby, or the help pages opened from it.
     Title {
         help: bool,
@@ -124,6 +162,12 @@ pub struct FrameInput {
     pub hint: bool,
     /// Any key or pad button went down.
     pub any_key: bool,
+    /// Keys that went down this frame, by name (`KeyA`), for rebinding.
+    pub raw_keys: Vec<String>,
+    /// Pad buttons that went down this frame, by name (`South`), for rebinding.
+    pub raw_pads: Vec<(Device, String)>,
+    /// Some key or button is still held.
+    pub any_held: bool,
 }
 
 struct Watch {
@@ -155,7 +199,7 @@ pub struct Game {
     watch: Option<Watch>,
     recording: bool,
     recorder: Option<Recorder>,
-    toast: Option<(String, u32)>,
+    pub toast: Option<(String, u32)>,
     reset_hold: u32,
     reset_armed: bool,
     /// Ticks since the title card was dismissed, for its slide-out.
@@ -175,6 +219,22 @@ pub struct Game {
     pub quit: bool,
     /// The rest-day prompt was cancelled; it stays away until someone gets up again.
     rest_day_dismissed: bool,
+    /// Where save slots live (next to the settings file); `None` keeps them in memory.
+    save_dir: Option<PathBuf>,
+    /// Every slot, as last read or written.
+    pub slots: [Slot; SLOTS],
+    /// The slot being played. `--room` and the tests can play without one.
+    pub slot: Option<usize>,
+    /// The progress being played (written to `slot` after every clear).
+    pub progress: Save,
+    /// Each room's display name, for the slot and room-select screens.
+    room_names: Vec<String>,
+    /// Bumped whenever the bindings change, so the shell rebuilds its key maps.
+    pub controls_gen: u32,
+    /// Keycap labels for remapped controls.
+    keycaps: Vec<(DeviceKind, whey_view::glyph::Act, String)>,
+    /// Menus ignore input until every key is let go (after rebinding a key that's still down).
+    input_lock: bool,
 }
 
 /// Find a room by number (`2` matches `02_rerack`, else the 2nd file), file key, or part of the key.
@@ -222,7 +282,7 @@ impl Game {
             def,
             view: View::new(art),
             players: Players::default(),
-            screen: Screen::TITLE,
+            screen: Screen::Menu { sel: 0 },
             sounds: Vec::new(),
             voices: Vec::new(),
             barks,
@@ -245,25 +305,49 @@ impl Game {
             settings_path: None,
             quit: false,
             rest_day_dismissed: false,
+            save_dir: None,
+            slots: std::array::from_fn(|_| Slot::Empty),
+            slot: None,
+            progress: Save::default(),
+            room_names: Vec::new(),
+            controls_gen: 0,
+            keycaps: Vec::new(),
+            input_lock: false,
+        })
+        .map(|mut g| {
+            g.refresh_slots();
+            g.screen = Screen::Menu { sel: g.menu_start() };
+            g
         })
     }
 
-    /// Load settings from `path` and save changes back there.
+    /// Load settings from `path` and save changes back there. Save slots live beside it.
     pub fn use_settings(&mut self, path: Option<PathBuf>) {
         self.settings = path.as_deref().map(Settings::load).unwrap_or_default();
         self.settings.help_page = self.settings.help_page.min(help::PAGES - 1);
+        self.save_dir = path.as_deref().and_then(Path::parent).map(Path::to_path_buf);
         self.settings_path = path;
+        self.settings_changed();
+        self.controls_changed();
+        self.refresh_slots();
+        if let Screen::Menu { .. } = self.screen {
+            self.screen = Screen::Menu { sel: self.menu_start() };
+        }
+    }
+
+    fn save_settings(&mut self) {
+        if let Some(path) = &self.settings_path
+            && let Err(e) = self.settings.save(path)
+        {
+            eprintln!("golds-gains: can't save settings: {e}");
+        }
     }
 
     fn turn_help_page(&mut self, dir: i32) {
         let n = help::PAGES as i32;
         self.settings.help_page = (self.settings.help_page as i32 + dir).rem_euclid(n) as usize;
         self.sounds.push(Sfx::Blip);
-        if let Some(path) = &self.settings_path
-            && let Err(e) = self.settings.save(path)
-        {
-            eprintln!("golds-gains: can't save settings: {e}");
-        }
+        self.save_settings();
     }
 
     pub fn watching(&self) -> bool {
@@ -489,6 +573,12 @@ impl Game {
         }
         self.read_nav(inp);
         match self.screen {
+            Screen::Menu { sel } => self.menu_frame(inp, sel),
+            Screen::MenuHelp => self.menu_help_frame(inp),
+            Screen::Slots { sel, load, confirm } => self.slots_frame(inp, sel, load, confirm),
+            Screen::RoomSelect { sel } => self.room_select_frame(inp, sel),
+            Screen::Options { sel, from } => self.options_frame(inp, sel, from),
+            Screen::Remap { device, sel, capture, from } => self.remap_frame(inp, device, sel, capture, from),
             Screen::Title { help } => self.title_frame(inp, help),
             Screen::Card { t } => self.card_frame(inp, t.saturating_add(steps)),
             Screen::Play => self.play_frame(inp, steps),
@@ -576,7 +666,11 @@ impl Game {
         if inp.watch {
             return self.start_watch();
         }
-        let mut room_delta = inp.room_delta;
+        let nobody = self.players.list.is_empty();
+        if inp.pause || (nobody && self.nav.iter().any(|p| p.1.has(Buttons::INTERACT))) {
+            return self.back_to_menu();
+        }
+        let mut room_delta = 0;
         let mut start = false;
         for (d, st) in &inp.devices {
             let nav = self.nav_of(*d);
@@ -607,8 +701,10 @@ impl Game {
                 room_delta = 1;
             }
         }
-        if room_delta != 0 {
-            self.change_room(room_delta);
+        if inp.room_delta != 0 {
+            self.change_room(inp.room_delta);
+        } else if room_delta != 0 {
+            self.pick_reached_room(room_delta);
         }
         if inp.enter {
             if self.players.list.is_empty() {
@@ -780,7 +876,8 @@ impl Game {
         self.charging = charging;
         if self.world.cleared {
             self.save_recording();
-            self.watch = None;
+            let watched = self.watch.take().is_some();
+            self.record_clear(watched);
             self.screen = Screen::Cleared { t: 0 };
             return;
         }
@@ -837,6 +934,7 @@ impl Game {
             PauseItem::Restart => "RESTART ROOM".into(),
             PauseItem::Skip => "SKIP ROOM".into(),
             PauseItem::Players => "PLAYERS".into(),
+            PauseItem::Options => "OPTIONS".into(),
             PauseItem::Title => "RETURN TO TITLE".into(),
             PauseItem::Quit => "QUIT GAME".into(),
         }
@@ -914,10 +1012,15 @@ impl Game {
             }
             PauseItem::Skip => {
                 self.sounds.push(Sfx::Blip);
+                self.record_skip();
                 self.next_room();
             }
             PauseItem::Players => {
                 self.screen = at(PauseView::Players);
+                self.sounds.push(Sfx::Blip);
+            }
+            PauseItem::Options => {
+                self.screen = Screen::Options { sel: 0, from: Origin::Pause { sel, hints } };
                 self.sounds.push(Sfx::Blip);
             }
             PauseItem::Title => self.return_to_title(),
@@ -961,14 +1064,12 @@ impl Game {
         }
     }
 
-    /// Back to the lobby with the same players and room, freshly reset.
+    /// Back to the title menu with the same players and room, freshly reset.
     pub fn return_to_title(&mut self) {
         self.stop_recording();
         self.watch = None;
         self.reset_room();
-        self.screen = Screen::TITLE;
-        self.sounds.push(Sfx::Blip);
-        self.players.mask_all();
+        self.back_to_menu();
     }
 
     fn cleared_frame(&mut self, inp: &FrameInput, t: u32) {
@@ -1024,7 +1125,16 @@ impl Game {
         }
     }
 
+    /// Draw the current screen, with keycaps showing the remapped controls.
     pub fn draw(&self, c: &mut Canvas) {
+        whey_view::glyph::with_keycaps(&self.keycaps, || {
+            if !self.draw_menus(c) {
+                self.draw_screen(c);
+            }
+        });
+    }
+
+    fn draw_screen(&self, c: &mut Canvas) {
         let art = &self.view.art;
         let hud = self.hud();
         let md = self.menu_device;
@@ -1069,6 +1179,12 @@ impl Game {
                 ui::the_end(c, art, self.frame, hud.device.unwrap_or(md));
                 draw_toast(c, art, &hud, 330);
             }
+            Screen::Menu { .. }
+            | Screen::MenuHelp
+            | Screen::Slots { .. }
+            | Screen::RoomSelect { .. }
+            | Screen::Options { .. }
+            | Screen::Remap { .. } => {}
         }
     }
 }
@@ -1091,6 +1207,13 @@ mod tests {
         let art = Art::load(&assets).expect("art");
         let mut g = Game::new(&assets, art, room).expect("game");
         g.record_dir = std::env::current_exe().unwrap().with_file_name("gg-test-recordings");
+        g
+    }
+
+    /// A game in the join lobby, as if New game had been picked without a save folder.
+    fn lobby() -> Game {
+        let mut g = game(None);
+        g.screen = Screen::TITLE;
         g
     }
 
@@ -1158,7 +1281,7 @@ mod tests {
 
     #[test]
     fn title_join_then_jump_starts() {
-        let mut g = game(None);
+        let mut g = lobby();
         g.frame(&press(Device::Pad(0), Buttons::A1), 1);
         assert!(g.players.list.is_empty(), "only the join button joins");
         g.frame(&idle(), 1);
@@ -1175,8 +1298,8 @@ mod tests {
 
     #[test]
     fn stray_keys_never_join() {
-        let mut g = game(None);
-        for b in [Buttons::LEFT, Buttons::ATTACK, Buttons::A2, Buttons::INTERACT] {
+        let mut g = lobby();
+        for b in [Buttons::LEFT, Buttons::ATTACK, Buttons::A2, Buttons::A3] {
             click(&mut g, both_keyboards(DeviceState::default(), tap(b)));
         }
         assert!(g.players.list.is_empty());
@@ -1192,7 +1315,7 @@ mod tests {
 
     #[test]
     fn lobby_join_leave_pick_hero_and_room() {
-        let mut g = game(None);
+        let mut g = lobby();
         click(&mut g, press(Device::KeysA, Buttons::JUMP));
         click(&mut g, both_keyboards(DeviceState::default(), tap(Buttons::JUMP)));
         assert_eq!(g.players.hud(), [Some(0), Some(1), None, None]);
@@ -1263,8 +1386,13 @@ mod tests {
         assert!(g.world.tick <= 1, "restarted");
         click(&mut g, FrameInput { pause: true, ..idle() });
         choose(&mut g, PauseItem::Title);
-        assert_eq!(g.screen, Screen::TITLE);
+        assert!(matches!(g.screen, Screen::Menu { .. }), "back to the title menu");
         assert_eq!(g.players.list.len(), 1, "players stay joined");
+        // New game, slot 1, then Jump in the lobby starts.
+        g.screen = Screen::Menu { sel: MENU_ITEMS.iter().position(|i| *i == MenuItem::NewGame).unwrap() };
+        click(&mut g, press(Device::KeysA, Buttons::JUMP));
+        click(&mut g, press(Device::KeysA, Buttons::JUMP));
+        assert_eq!(g.screen, Screen::TITLE);
         click(&mut g, press(Device::KeysA, Buttons::JUMP));
         assert!(matches!(g.screen, Screen::Card { .. }));
         click(&mut g, FrameInput { pause: true, ..idle() });
@@ -1458,7 +1586,7 @@ mod tests {
         let dir = std::env::current_exe().unwrap().with_file_name("gg-test-help-page");
         let _ = std::fs::remove_dir_all(&dir);
         let path = dir.join("settings.ron");
-        let mut g = game(None);
+        let mut g = lobby();
         g.use_settings(Some(path.clone()));
         click(&mut g, press(Device::KeysA, Buttons::JUMP));
         click(&mut g, press(Device::KeysA, Buttons::INTERACT));
@@ -1573,6 +1701,7 @@ mod tests {
                 c.save_png(&dir.join(format!("{name}.png"))).unwrap();
             }
         };
+        g.screen = Screen::TITLE;
         shoot(&g, "title-empty");
         g.players.join(Device::KeysA, &DeviceState::default());
         shoot(&g, "title-solo");
@@ -1642,5 +1771,303 @@ mod tests {
         shoot(&g, "cleared");
         g.screen = Screen::End;
         shoot(&g, "end");
+    }
+
+    /// A game whose settings and saves live in a fresh test folder.
+    fn with_saves(name: &str) -> (Game, PathBuf) {
+        let dir = std::env::current_exe().unwrap().with_file_name(name);
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut g = game(None);
+        g.use_settings(Some(dir.join("settings.ron")));
+        (g, dir)
+    }
+
+    fn ok() -> FrameInput {
+        FrameInput { enter: true, ..idle() }
+    }
+
+    fn back() -> FrameInput {
+        FrameInput { pause: true, ..idle() }
+    }
+
+    fn down() -> FrameInput {
+        press(Device::KeysA, Buttons::DOWN)
+    }
+
+    fn menu_at(item: MenuItem) -> Screen {
+        Screen::Menu { sel: MENU_ITEMS.iter().position(|i| *i == item).unwrap() }
+    }
+
+    fn slot_on_disk(dir: &Path, n: usize) -> Save {
+        crate::saves::load(dir, n).save().cloned().expect("a saved slot")
+    }
+
+    fn key_of(g: &Game, idx: usize) -> String {
+        g.rooms[idx].file_stem().unwrap().to_string_lossy().into_owned()
+    }
+
+    /// New game writes the slot at once; clears and skips save as they happen; Continue picks
+    /// up where the slot got to.
+    #[test]
+    fn slots_save_on_new_game_clears_and_skips() {
+        let (mut g, dir) = with_saves("gg-test-slots-flow");
+        assert_eq!(g.screen, menu_at(MenuItem::NewGame), "no saves yet");
+        click(&mut g, ok());
+        assert_eq!(g.screen, Screen::Slots { sel: 0, load: false, confirm: None });
+        click(&mut g, down());
+        click(&mut g, press(Device::KeysA, Buttons::JUMP));
+        assert_eq!(g.screen, Screen::TITLE);
+        assert_eq!(g.players.list[0].device, Device::KeysA, "Jump on the slot joins");
+        assert_eq!((g.slot, g.room_idx), (Some(1), 0));
+        assert_eq!(slot_on_disk(&dir, 1).furthest, key_of(&g, 0));
+        assert_eq!(g.settings.last_slot, Some(1));
+
+        // A real clear counts; Skip room and watching the solution only open the next room.
+        g.record_clear(false);
+        let s = slot_on_disk(&dir, 1);
+        assert_eq!((s.reached(&g.rooms), s.cleared_count(&g.rooms)), (1, 1));
+        assert!(g.load_room(1));
+        g.start_playing(Device::KeysA);
+        skip_card(&mut g);
+        click(&mut g, back());
+        choose(&mut g, PauseItem::Skip);
+        assert_eq!(g.room_idx, 2);
+        let s = slot_on_disk(&dir, 1);
+        assert_eq!((s.reached(&g.rooms), s.cleared_count(&g.rooms)), (2, 1), "skipping doesn't clear");
+
+        g.start_watch();
+        for _ in 0..20_000 {
+            g.frame(&FrameInput::default(), 1);
+            if g.screen != Screen::Play {
+                break;
+            }
+        }
+        assert_eq!(g.screen, Screen::Cleared { t: 0 });
+        let s = slot_on_disk(&dir, 1);
+        assert_eq!((s.reached(&g.rooms), s.cleared_count(&g.rooms)), (3, 1), "watching doesn't clear");
+
+        // A fresh start lands on Continue, which opens the furthest room.
+        let mut g = game(None);
+        g.use_settings(Some(dir.join("settings.ron")));
+        assert_eq!(g.screen, menu_at(MenuItem::Continue));
+        assert_eq!(g.continue_slot(), Some(1));
+        click(&mut g, ok());
+        assert_eq!((g.screen, g.slot, g.room_idx), (Screen::TITLE, Some(1), 3));
+        assert!(g.players.list.is_empty(), "Enter doesn't join anyone");
+    }
+
+    /// Room select and the lobby's Up/Down only reach rooms the slot has got to.
+    #[test]
+    fn rooms_open_up_as_the_slot_progresses() {
+        let (mut g, dir) = with_saves("gg-test-slots-gating");
+        let mut s = Save::default();
+        s.clear(&g.rooms, 0, 2);
+        crate::saves::write(&dir, 2, &s).unwrap();
+        g.use_settings(Some(dir.join("settings.ron")));
+        assert_eq!(g.screen, menu_at(MenuItem::Continue));
+        for _ in 0..3 {
+            click(&mut g, down());
+        }
+        assert_eq!(g.screen, menu_at(MenuItem::RoomSelect));
+        click(&mut g, ok());
+        assert_eq!(g.screen, Screen::RoomSelect { sel: 1 }, "starts on the furthest room");
+        assert_eq!(g.room_rows(2).len(), 2, "only rooms 1 and 2 are listed");
+        click(&mut g, down());
+        assert_eq!(g.screen, Screen::RoomSelect { sel: 0 }, "wraps within the reached rooms");
+        click(&mut g, ok());
+        assert_eq!((g.screen, g.slot, g.room_idx), (Screen::TITLE, Some(2), 0));
+
+        click(&mut g, press(Device::KeysA, Buttons::JUMP));
+        click(&mut g, down());
+        assert_eq!(g.room_idx, 1);
+        click(&mut g, down());
+        assert_eq!(g.room_idx, 0, "room 3 is still locked");
+        click(&mut g, press(Device::KeysA, Buttons::UP));
+        assert_eq!(g.room_idx, 1);
+        click(&mut g, FrameInput { room_delta: 1, ..idle() });
+        assert_eq!(g.room_idx, 2, "PgDn is a dev key and skips the lock");
+
+        // Esc leaves the lobby; with nobody joined, Interact does too.
+        click(&mut g, back());
+        assert_eq!(g.screen, menu_at(MenuItem::Continue));
+        g.players.list.clear();
+        g.screen = Screen::TITLE;
+        click(&mut g, press(Device::KeysC, Buttons::INTERACT));
+        assert!(matches!(g.screen, Screen::Menu { .. }));
+    }
+
+    /// A slot file that can't be read shows as damaged and never crashes; New game over a used
+    /// slot asks first, with the cursor on Cancel.
+    #[test]
+    fn damaged_and_used_slots_ask_before_starting_over() {
+        let (mut g, dir) = with_saves("gg-test-slots-damaged");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(crate::saves::slot_path(&dir, 0), "(furthest: 12, oops").unwrap();
+        let mut s = Save::default();
+        s.reach(&g.rooms, 3);
+        crate::saves::write(&dir, 1, &s).unwrap();
+        g.use_settings(Some(dir.join("settings.ron")));
+        assert!(matches!(g.slots[0], Slot::Damaged(_)));
+        assert_eq!(g.continue_slot(), Some(1));
+
+        g.screen = menu_at(MenuItem::Load);
+        click(&mut g, ok());
+        assert_eq!(g.screen, Screen::Slots { sel: 1, load: true, confirm: None });
+        click(&mut g, press(Device::KeysA, Buttons::UP));
+        click(&mut g, ok());
+        assert!(g.toast.as_ref().is_some_and(|t| t.0.contains("CAN'T BE READ")));
+        click(&mut g, back());
+        assert_eq!(g.screen, menu_at(MenuItem::Load));
+
+        g.screen = menu_at(MenuItem::NewGame);
+        click(&mut g, ok());
+        assert_eq!(g.screen, Screen::Slots { sel: 2, load: false, confirm: None }, "the first empty slot");
+        click(&mut g, down());
+        click(&mut g, ok());
+        assert_eq!(g.screen, Screen::Slots { sel: 0, load: false, confirm: Some(1) });
+        click(&mut g, ok());
+        assert_eq!(g.screen, Screen::Slots { sel: 0, load: false, confirm: None }, "Cancel");
+        click(&mut g, ok());
+        click(&mut g, press(Device::KeysA, Buttons::UP));
+        click(&mut g, ok());
+        assert_eq!((g.screen, g.slot), (Screen::TITLE, Some(0)));
+        assert_eq!(slot_on_disk(&dir, 0).reached(&g.rooms), 0);
+        assert!(dir.join("slot1.damaged.ron").exists(), "the damaged file is kept aside");
+        assert_eq!(slot_on_disk(&dir, 1).reached(&g.rooms), 3, "slot 2 untouched");
+    }
+
+    /// Options change settings at once and save them; Back returns where it came from.
+    #[test]
+    fn options_persist_and_return_to_where_they_were_opened() {
+        let (mut g, dir) = with_saves("gg-test-options");
+        let row = |item| OPTION_ITEMS.iter().position(|i| *i == item).unwrap();
+        g.screen = menu_at(MenuItem::Options);
+        click(&mut g, ok());
+        assert_eq!(g.screen, Screen::Options { sel: 0, from: Origin::Title });
+        click(&mut g, press(Device::KeysA, Buttons::LEFT));
+        click(&mut g, press(Device::KeysA, Buttons::LEFT));
+        click(&mut g, down());
+        for _ in 0..12 {
+            click(&mut g, press(Device::KeysA, Buttons::RIGHT));
+        }
+        g.screen = Screen::Options { sel: row(OptionItem::Shake), from: Origin::Title };
+        click(&mut g, ok());
+        click(&mut g, down());
+        click(&mut g, press(Device::KeysA, Buttons::RIGHT));
+        click(&mut g, down());
+        click(&mut g, ok());
+        click(&mut g, down());
+        click(&mut g, ok());
+        let s = g.settings.clone();
+        assert_eq!((s.music_volume, s.sfx_volume, s.voice_volume), (6, crate::settings::VOLUME_MAX, 8));
+        assert!(!s.screen_shake && s.fullscreen);
+        assert_eq!((s.text_speed, s.window_scale), (crate::settings::TextSpeed::Fast, 3));
+        click(&mut g, back());
+        assert_eq!(g.screen, menu_at(MenuItem::Options));
+
+        let mut g = game(Some("1"));
+        g.use_settings(Some(dir.join("settings.ron")));
+        assert_eq!(g.settings, s, "saved to disk");
+        g.start_playing(Device::KeysA);
+        skip_card(&mut g);
+        click(&mut g, back());
+        choose(&mut g, PauseItem::Options);
+        let sel = PAUSE_ITEMS.iter().position(|i| *i == PauseItem::Options).unwrap();
+        assert!(matches!(g.screen, Screen::Options { sel: 0, from: Origin::Pause { sel: s, .. } } if s == sel));
+        let tick = g.world.tick;
+        g.screen = Screen::Options { sel: row(OptionItem::Back), from: Origin::Pause { sel, hints: 0 } };
+        click(&mut g, ok());
+        assert_eq!(in_menu(&g), (sel, PauseView::Menu, 0));
+        assert_eq!(g.world.tick, tick, "the room stays paused");
+    }
+
+    /// Help pages and hint keycaps draw the remapped keys, and Reset to defaults puts them back.
+    #[test]
+    fn keycaps_follow_remaps_on_screen() {
+        let mut g = lobby();
+        g.settings.help_page = 0;
+        g.screen = Screen::Title { help: true };
+        let mut c = Canvas::new(whey_view::W, whey_view::H);
+        let mut draw = |g: &Game| {
+            g.draw(&mut c);
+            c.to_bytes()
+        };
+        let stock = draw(&g);
+        g.settings.controls.rebind(DeviceKind::KeysA, crate::bindings::Bind::Jump, "KeyR").unwrap();
+        g.controls_changed();
+        assert!(g.keycaps.contains(&(DeviceKind::KeysA, whey_view::glyph::Act::Jump, "R".into())));
+        assert_ne!(draw(&g), stock, "the help page shows R for Jump");
+
+        g.screen = Screen::Remap { device: DeviceKind::KeysA, sel: 0, capture: false, from: Origin::Title };
+        let reset = crate::bindings::Bind::KEYS.len();
+        g.screen = Screen::Remap { device: DeviceKind::KeysA, sel: reset, capture: false, from: Origin::Title };
+        click(&mut g, ok());
+        assert_eq!(g.settings.controls, crate::bindings::Bindings::default());
+        assert!(g.keycaps.is_empty());
+        g.screen = Screen::Title { help: true };
+        assert_eq!(draw(&g), stock);
+    }
+
+    #[test]
+    fn draws_every_menu_screen() {
+        // `GG_SHOTS=dir cargo test -p golds_gains draws_every_menu_screen` saves them as PNGs.
+        let shots = std::env::var_os("GG_SHOTS").map(PathBuf::from);
+        let mut g = game(None);
+        let mut c = Canvas::new(whey_view::W, whey_view::H);
+        let mut shoot = |g: &Game, name: &str| {
+            g.draw(&mut c);
+            if let Some(dir) = &shots {
+                std::fs::create_dir_all(dir).unwrap();
+                c.save_png(&dir.join(format!("{name}.png"))).unwrap();
+            }
+        };
+        shoot(&g, "menu-first-run");
+        let mut a = Save::default();
+        for i in 0..5 {
+            a.clear(&g.rooms, i, if i == 3 { 2 } else { 0 });
+        }
+        a.reach(&g.rooms, 6);
+        let mut b = Save::default();
+        b.clear(&g.rooms, 0, 0);
+        g.slots = [Slot::Saved(Box::new(a)), Slot::Damaged("bad".into()), Slot::Saved(Box::new(b))];
+        g.screen = Screen::Menu { sel: 0 };
+        shoot(&g, "menu");
+        g.screen = Screen::Slots { sel: 0, load: true, confirm: None };
+        shoot(&g, "slots-load");
+        g.screen = Screen::Slots { sel: 2, load: false, confirm: None };
+        shoot(&g, "slots-new");
+        g.screen = Screen::Slots { sel: 0, load: false, confirm: Some(1) };
+        shoot(&g, "slots-confirm");
+        g.screen = Screen::RoomSelect { sel: 6 };
+        shoot(&g, "room-select");
+        g.screen = Screen::MenuHelp;
+        shoot(&g, "menu-help");
+        g.screen = Screen::Options { sel: 1, from: Origin::Title };
+        shoot(&g, "options");
+        g.settings.controls.rebind(DeviceKind::KeysA, crate::bindings::Bind::Jump, "KeyR").unwrap();
+        g.controls_changed();
+        g.screen = Screen::Remap { device: DeviceKind::KeysA, sel: 4, capture: false, from: Origin::Title };
+        shoot(&g, "remap-keyboard-a");
+        g.screen = Screen::Remap { device: DeviceKind::KeysD, sel: 3, capture: true, from: Origin::Title };
+        shoot(&g, "remap-capture");
+        g.menu_device = DeviceKind::Pad;
+        g.screen = Screen::Remap { device: DeviceKind::Pad, sel: 0, capture: false, from: Origin::Title };
+        shoot(&g, "remap-pad");
+        g.menu_device = DeviceKind::KeysA;
+        g.start_playing(Device::KeysA);
+        for _ in 0..CARD_MIN_TICKS + 20 {
+            g.frame(&idle(), 1);
+        }
+        click(&mut g, ok());
+        for _ in 0..120 {
+            g.frame(&idle(), 1);
+        }
+        g.screen = Screen::Pause { sel: 6, view: PauseView::Menu, hints: 0 };
+        shoot(&g, "pause-with-options");
+        g.screen = Screen::Options { sel: 4, from: Origin::Pause { sel: 6, hints: 0 } };
+        shoot(&g, "options-from-pause");
+        g.settings.help_page = 0;
+        g.screen = Screen::pause(PauseView::Help);
+        shoot(&g, "help-remapped");
     }
 }

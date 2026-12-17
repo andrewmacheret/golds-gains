@@ -622,6 +622,8 @@ pub struct Barker {
     queue: VecDeque<(usize, Thing)>,
     active: [Option<Bark>; 4],
     rest: [i32; 4],
+    /// How long bubbles stay up, as a percentage of normal (the text speed option).
+    hold: Option<i32>,
 }
 
 fn can_bark(w: &World, i: usize) -> bool {
@@ -635,6 +637,11 @@ fn sim_speaking(w: &World, i: usize) -> bool {
 impl Barker {
     pub fn new() -> Barker {
         Barker::default()
+    }
+
+    /// Bubbles stay up `percent` of their normal time (100 is normal).
+    pub fn set_hold(&mut self, percent: i32) {
+        self.hold = Some(percent.clamp(25, 400));
     }
 
     /// Room restart: stop talking, but remember what was said.
@@ -708,7 +715,8 @@ impl Barker {
             if free && !sim_speaking(w, i) && !self.crowded(w, i) {
                 self.queue.remove(k);
                 let text = barks.line(i, thing).unwrap_or_default().to_string();
-                self.active[i] = Some(Bark { thing, ttl: bark_ticks(&text), text, up: 0 });
+                self.active[i] =
+                    Some(Bark { thing, ttl: bark_ticks(&text) * self.hold.unwrap_or(100) / 100, text, up: 0 });
                 self.said[i].insert(thing);
                 started.push(BarkStart { hero: i, thing });
             } else {

@@ -7,6 +7,7 @@
 pub mod fx;
 pub mod glyph;
 pub mod help;
+pub mod menus;
 pub mod scene;
 pub mod ui;
 
