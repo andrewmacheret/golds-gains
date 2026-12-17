@@ -172,6 +172,8 @@ pub enum Kind {
     Archer(ArcherAi),
     Dummy(DummyAi),
     Npc(Npc),
+    /// Logan the Broserker (boss 1-B2), see [`crate::logan`].
+    Logan(crate::logan::LoganAi),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -308,11 +310,11 @@ impl Body {
     }
 
     pub fn is_enemy(&self) -> bool {
-        matches!(self.kind, Kind::Rat(_) | Kind::Archer(_))
+        matches!(self.kind, Kind::Rat(_) | Kind::Archer(_) | Kind::Logan(_))
     }
 
     pub fn is_armored(&self) -> bool {
-        matches!(&self.kind, Kind::Archer(a) if a.armored)
+        matches!(&self.kind, Kind::Archer(a) if a.armored) || matches!(self.kind, Kind::Logan(_))
     }
 
     /// Darts, chalk and thrown things tink off.

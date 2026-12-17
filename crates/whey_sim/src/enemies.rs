@@ -78,6 +78,7 @@ pub fn update(w: &mut World) {
         match b.kind {
             Kind::Rat(_) => rat(w, i),
             Kind::Archer(_) => archer(w, i),
+            Kind::Logan(_) => crate::logan::update(w, i),
             Kind::Dummy(_) | Kind::Plate if w.bodies[i].grounded && w.bodies[i].flight.is_none() => {
                 let b = &mut w.bodies[i];
                 b.vx = approach(b.vx, 0, 48);
@@ -530,6 +531,10 @@ pub fn clouds(w: &mut World) {
         for j in FIRST_ENTITY..w.bodies.len() {
             let b = &w.bodies[j];
             if b.is_enemy() && b.alive && !b.asleep && !b.frozen && b.overlaps_rect(r) {
+                if matches!(w.bodies[j].kind, Kind::Logan(_)) {
+                    crate::logan::gas(w, j);
+                    continue;
+                }
                 put_to_sleep(w, j);
                 w.say(j, "Zzz...", 60);
             }

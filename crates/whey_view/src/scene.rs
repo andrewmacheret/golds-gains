@@ -255,6 +255,21 @@ pub fn mechanisms(c: &mut Canvas, art: &Art, w: &World, formulas: bool) {
                     c.fill_rect(b.tx * TILE + 3 + k * 4, b.ty * TILE + OY - 3, 3, 2, teal);
                 }
             }
+        } else if let Some(look) = b.look.as_deref() {
+            // A custom weight plate, e.g. Logan's counterweight lift (it raises the cage key).
+            let squash = if b.pressed { 2 } else { 0 };
+            let base = (b.ty + 1) * TILE + OY - 1;
+            draw_sprite(c, art, look, 0, b.tx * TILE + 8, base + squash, &Blit::default());
+            if look == "lift" {
+                let ky = if b.pressed { base - 40 } else { base - 14 };
+                c.line(b.tx * TILE + 8, ky - 7, b.tx * TILE + 8, base - 48, art.color("grey"));
+                draw_sprite(c, art, "cage_key", w.tick, b.tx * TILE + 8, ky, &Blit::default());
+            }
+            if formulas {
+                let s = format!("{}/{}", lb_text(b.load), lb_text(b.threshold));
+                let sw = whey_art::canvas::tiny_width(&s);
+                c.tiny_outline(b.tx * TILE + 8 - sw / 2, (b.ty + 1) * TILE + OY - 12, &s, teal, ink);
+            }
         } else {
             let name = if b.pressed { "button.down" } else { "button.up" };
             draw_sprite(c, art, name, 0, b.tx * TILE + 8, (b.ty + 1) * TILE + OY - 1, &Blit::default());
@@ -461,6 +476,21 @@ fn body_sprite(w: &World, i: usize, fx: &Fx) -> (String, u32, i32) {
             let walk = moving && matches!(n, Npc::Salmonela | Npc::Leena);
             (format!("{base}.{}", if walk { "walk" } else { "idle" }), anim, 0)
         }
+        Kind::Logan(ai) => {
+            use whey_sim::logan::LoganState;
+            let name = if b.asleep {
+                "logan.sleep"
+            } else if ai.listen > 0 {
+                "logan.stunned"
+            } else {
+                match ai.state {
+                    LoganState::Windup(_) => "logan.hurl",
+                    LoganState::ChargeWindup(_) | LoganState::Charging(_) => "logan.charge",
+                    _ => "logan.idle",
+                }
+            };
+            (s(name), anim, 0)
+        }
     }
 }
 
@@ -548,7 +578,23 @@ pub fn bodies(c: &mut Canvas, art: &Art, w: &World, fx: &Fx, hud: &Hud) {
                 continue;
             }
         }
+        if let Kind::Logan(ai) = &b.kind {
+            logan_chain(c, art, b, ai);
+        }
         draw_body(c, art, w, i, fx, hud);
+    }
+}
+
+/// Logan's chain: from a stake in the floor behind his post to his ankle, or a broken stub.
+fn logan_chain(c: &mut Canvas, art: &Art, b: &whey_sim::body::Body, ai: &whey_sim::logan::LoganAi) {
+    let (sx, sy) = (to_px(ai.post.0) + 14, to_px(ai.post.1) + OY);
+    c.fill_rect(sx - 1, sy - 5, 3, 5, art.color("grey_dark"));
+    if ai.chained {
+        let (ex, ey) = (to_px(b.cx()), to_px(b.bottom()) + OY - 3);
+        c.line(sx, sy - 4, ex, ey, art.color("grey"));
+        c.line(sx, sy - 3, ex, ey + 1, art.color("grey_dark"));
+    } else {
+        c.line(sx, sy - 4, sx - 7, sy - 1, art.color("grey"));
     }
 }
 

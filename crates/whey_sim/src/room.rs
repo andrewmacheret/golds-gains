@@ -226,6 +226,15 @@ pub enum EntityDef {
     Fountain {
         at: char,
     },
+    /// Logan the Broserker, chained here. He throws at heroes inside `zone` (tiles x, y, w, h),
+    /// `lift` (a button id) springs his chain, and he keeps the heavy lever `lock` shut while
+    /// he's awake.
+    Logan {
+        at: char,
+        lift: String,
+        lock: String,
+        zone: (i32, i32, i32, i32),
+    },
 }
 
 /// Refills are fixed in place and never used up. Each one charges exactly the heroes it names.
@@ -333,7 +342,8 @@ impl EntityDef {
             | EntityDef::Prop { at, .. }
             | EntityDef::Refill { at, .. }
             | EntityDef::Shake { at }
-            | EntityDef::Fountain { at } => *at,
+            | EntityDef::Fountain { at }
+            | EntityDef::Logan { at, .. } => *at,
         }
     }
 }

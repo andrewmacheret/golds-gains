@@ -13,6 +13,7 @@ pub mod enemies;
 pub mod fixed;
 pub mod heroes;
 pub mod input;
+pub mod logan;
 pub mod mechs;
 pub mod npcs;
 pub mod physics;

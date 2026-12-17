@@ -251,7 +251,8 @@ for now (saving progress comes later).
     plate, and exactly one way to make them all read true before Trent rings the bell. Trent
     pays in MLM Pitch.
 11. **Logan the Broserker** (boss): Logan hurls 45 lb plates from his squat cage. Freeze one
-    mid-air, show him his reflection, pitch him Uplink, and gas him while he listens.
+    mid-air as a step, roll a mirror in front of him so the ricochets fill his lift and snap his
+    chain, pitch him Uplink, gas him while he listens, and SMASH the cage lock.
 
 Each room has one sign, and it's only there for flavor. Stuck? Open the menu for hints, or press
 F10 to watch the solution. Both are opt-in.

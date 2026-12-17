@@ -82,6 +82,10 @@ pub enum Ev {
     RopeBurn,
     /// Salmonela and Leena fuse.
     Fuse,
+    /// Logan hurls a plate.
+    Hurl(u16),
+    /// Logan snaps his chain.
+    ChainSnap(u16),
     Clear,
 }
 
@@ -580,6 +584,7 @@ impl World {
                 EntityDef::Refill { item, .. } => w.statics.push(Static { kind: StaticKind::Refill(*item), tx, ty }),
                 EntityDef::Shake { .. } => w.statics.push(Static { kind: StaticKind::Shake, tx, ty }),
                 EntityDef::Fountain { .. } => w.statics.push(Static { kind: StaticKind::Fountain, tx, ty }),
+                EntityDef::Logan { lift, lock, zone, .. } => crate::logan::spawn(&mut w, tx, ty, lift, lock, *zone),
             }
         }
         // Gates first (a `Not(..)` bridge starts out), then settle everything onto the floor so
@@ -885,7 +890,7 @@ impl World {
                 true
             }
             Kind::Npc(_) => false,
-            Kind::Rat(_) | Kind::Archer(_) => {
+            Kind::Rat(_) | Kind::Archer(_) | Kind::Logan(_) => {
                 if self.bodies[i].is_armored() || (self.bodies[i].is_plated() && dmg < heroes::ANDEAD_HIT) {
                     self.emit_at(Ev::Tink, i);
                     return false;

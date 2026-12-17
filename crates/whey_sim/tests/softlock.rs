@@ -327,14 +327,18 @@ fn every_spot_has_a_way_home() {
 
 #[test]
 fn a_room_that_can_down_a_hero_can_revive_them() {
-    // Only a rat's bite or a sparring dummy's bonk downs a hero (arrows and blasts knock them
-    // off ledges instead). Uruk's
+    // Only a rat's bite, a sparring dummy's bonk or Logan (a plate or a charge) downs a hero
+    // (arrows and blasts knock them off ledges instead). Uruk's
     // Swoll Aura gets the others up; Uruk can't spot himself, so Andead hauls him along the
     // floor (no jumps, no ladders) onto one of his refills. Check that drag from Uruk's start.
     let mut checked = 0;
     for key in keys() {
         let def = load_room(&assets_dir(), &key).unwrap();
-        if !def.entities.iter().any(|e| matches!(e, EntityDef::Rat { .. } | EntityDef::Bonker { .. })) {
+        if !def
+            .entities
+            .iter()
+            .any(|e| matches!(e, EntityDef::Rat { .. } | EntityDef::Bonker { .. } | EntityDef::Logan { .. }))
+        {
             continue;
         }
         let refills: Vec<i32> = def
@@ -349,7 +353,9 @@ fn a_room_that_can_down_a_hero_can_revive_them() {
         assert!(!refills.is_empty(), "{key}: a hero can be downed, but nothing refills Uruk's Swoll");
         // A quiet room: nobody awake for Andead to charge at.
         let mut quiet = def.clone();
-        quiet.entities.retain(|e| !matches!(e, EntityDef::Rat { .. } | EntityDef::Archer { .. }));
+        quiet
+            .entities
+            .retain(|e| !matches!(e, EntityDef::Rat { .. } | EntityDef::Archer { .. } | EntityDef::Logan { .. }));
         let mut w = World::new(&quiet);
         let idle = [Some(Buttons::NONE); 4];
         for _ in 0..10 {

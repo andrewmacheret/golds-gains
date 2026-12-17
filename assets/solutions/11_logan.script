@@ -1,0 +1,91 @@
+# Logan the Broserker: a chained bro, a rack of 45s, and one very good listener.
+# Everyone starts empty. Logan throws at whoever is in his cage, so the crew gears up outside it.
+as andead
+walk_to 7                  # the turkey leg: Rage, for later
+expect andead pips 1
+
+as uruk
+walk_to 6
+tap 2                      # ANDEAD! HERE! He waits behind the rack, out of Logan's sight
+wait 20
+
+as felyna
+walk_to 8                  # the beans never run out
+expect felyna pips 1
+walk_to 10
+
+as otto
+walk_to 9                  # Proffee: power for Freeze Panes
+expect otto pips 1
+press R
+tap J                      # up onto the rack (still outside the cage)
+until grounded within 60
+release
+walk_to 12
+
+as uruk
+walk_to 10
+press R
+tap J                      # over the rack
+until grounded within 60
+release
+walk_to 18                 # into the cage: Logan winds up ("!") with a 45 overhead
+
+as otto
+cast freeze plate          # Freeze Panes on the plate in his hands: it freezes at the top of its arc
+
+as uruk
+walk_to 23.5               # under the gallery, where the plate is headed
+wait 20
+walk_to 21                 # under the frozen plate
+tap J                      # up onto it
+until grounded within 60
+expect above 15            # standing on the frozen 45
+press R
+tap J                      # and up onto the gallery
+until grounded within 80
+release
+walk_to 26
+tap I                      # the stiff lever: a mirror cart rolls in front of Logan
+expect gate mirror open    # he hurls at his reflection; the 45s bounce onto the lift
+
+as felyna
+press R
+tap J                      # up onto the rack with Otto, ready
+until grounded within 60
+release
+walk_to 11.5
+
+as uruk
+until button lift pressed within 900
+wait 10                    # 180 lb: the cage key rises and Logan snaps his chain
+walk_to 22.5               # off the gallery, back to the floor
+until grounded within 60
+hold 3 60                  # MLM Pitch: Logan stops to listen
+
+as felyna
+walk_to 18                 # past him...
+face left                  # ...turn around...
+tap 2                      # ...Sleeping Gas
+until enemy 0 asleep within 30
+
+as andead
+walk_to 10
+press R
+tap J                      # over the rack: Logan's asleep, so no charge
+until grounded within 80
+release
+walk_to 27
+face right
+tap X                      # SMASH the cage lock
+until gate bridge open within 60
+
+as andead
+walk_to 36.5               # the cage door's open: everybody out, quietly
+as felyna
+walk_to 36.5
+as otto
+walk_to 36.5
+as uruk
+walk_to 36
+until cleared within 120

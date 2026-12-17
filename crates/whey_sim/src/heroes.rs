@@ -95,6 +95,7 @@ pub fn can_lift(w: &World, carrier: usize, j: usize) -> bool {
         Kind::Dummy(d) => carrier == URUK && d.id.is_empty(),
         Kind::Npc(_) => false,
         Kind::Clippy => false,
+        Kind::Logan(_) => false,
     };
     if !ok_kind {
         return false;
@@ -937,7 +938,7 @@ fn resize_andead(w: &mut World, width: i32, height: i32) -> bool {
     false
 }
 
-fn toggle_brace(w: &mut World) {
+pub(crate) fn toggle_brace(w: &mut World) {
     let braced = w.heroes[ANDEAD].braced;
     if braced {
         if !resize_andead(w, 16, ANDEAD_H) {
@@ -1807,7 +1808,11 @@ pub fn post_physics(w: &mut World) {
             let e = &w.bodies[j];
             (e.alive && e.is_enemy() || e.is_costume_up()) && e.carried_by.is_none() && e.overlaps(a)
         });
-        if let Some(j) = hit {
+        if let Some(j) = hit
+            && matches!(w.bodies[j].kind, Kind::Logan(_))
+        {
+            crate::logan::charge_bounce(w, j);
+        } else if let Some(j) = hit {
             w.hurt(j, ANDEAD_HIT, Some((f * px(4), -px(3))));
             if w.bodies[j].alive && !w.bodies[j].is_armored() {
                 w.bodies[j].flight = Some(Flight { thrower: None, t: 0, pushed: true });

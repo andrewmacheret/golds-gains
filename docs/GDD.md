@@ -397,6 +397,8 @@ Bosses (8): training dummy, Trent, Logan, Brody, Squeak, Hydra-Shawn, DOD, MIL. 
 
 **Friendly NPCs** follow simple, readable rules the puzzles use: **Flo** (front desk), **DOD**, **Trent** (judges his own meet), **Salmonela** (follows Jimothy within 4 tiles), **Leena** (backs away from Andead) and **Salmonleena** (the two fused, on the Hug Pad).
 
+**Logan the Broserker** is chained in his squat cage. He winds up slowly (a "!" over his head) and always throws: 45 lb plates at heroes, and faster at his own reflection when the gallery lever rolls a gym mirror in front of him. Plates that ricochet off the mirror weigh on the 180 lb lift, which raises the cage key and snaps his chain; any other loose plate goes back on his rack, so plates never run out. Freeze Panes on a plate in mid-air makes a step. He is armored, so darts, chalk and Andead's charge bounce off, and Andead sulks a moment after bouncing. Once unchained, the MLM Pitch makes him stop and listen, and only a listening Logan can be gassed to sleep. He slams the padlock shut if it's SMASHed while he's awake, and he won't let Andead brace inside his cage.
+
 ---
 
 ## 9. Art and audio direction

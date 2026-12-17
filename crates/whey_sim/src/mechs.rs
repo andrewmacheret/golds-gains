@@ -101,7 +101,7 @@ pub fn update(w: &mut World) {
             w.buttons[b].timer = t;
             t > 0 || (latch && was)
         } else {
-            let load = standing_on(w, tx, tx + 1, ty + 1, |_| true);
+            let load = crate::logan::lift_load(w, b).unwrap_or_else(|| standing_on(w, tx, tx + 1, ty + 1, |_| true));
             w.buttons[b].load = load;
             load >= w.buttons[b].threshold || (w.buttons[b].latch && was)
         };
