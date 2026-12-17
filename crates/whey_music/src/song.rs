@@ -363,8 +363,10 @@ fn int(s: &str, line: usize) -> Result<i32, ParseError> {
     s.parse::<i32>().or_else(|_| err(line, format!("`{s}` is not a whole number")))
 }
 
-const KEYWORDS: [&str; 15] =
-    ["title", "bpm", "steps", "swing", "gain", "echo", "reverb", "inst", "phrase", "section", "intro", "loop", "end", "author", "note"];
+const KEYWORDS: [&str; 15] = [
+    "title", "bpm", "steps", "swing", "gain", "echo", "reverb", "inst", "phrase", "section", "intro", "loop", "end",
+    "author", "note",
+];
 
 /// Chord intervals by quality name.
 fn chord(quality: &str) -> Option<&'static [i32]> {
@@ -524,10 +526,8 @@ fn cells(
             let Some((pline, body)) = phrases.get(name) else {
                 return err(line, format!("unknown phrase `@{name}`"));
             };
-            let inner = cells(body, kit, phrases, *pline, depth + 1).map_err(|e| ParseError {
-                line,
-                msg: format!("in phrase `{name}` (line {}): {}", e.line, e.msg),
-            })?;
+            let inner = cells(body, kit, phrases, *pline, depth + 1)
+                .map_err(|e| ParseError { line, msg: format!("in phrase `{name}` (line {}): {}", e.line, e.msg) })?;
             let inner = transpose_cells(inner, transpose);
             for _ in 0..repeat {
                 out.extend(inner.iter().cloned());

@@ -38,10 +38,9 @@ fn main() {
                 }
                 for e in t {
                     if let EventKind::Note { notes, .. } = &e.kind {
-                        for s in e.step as usize..(e.step + e.len) as usize {
-                            if s < total {
-                                at[s] = notes.clone();
-                            }
+                        let end = ((e.step + e.len) as usize).min(total);
+                        for slot in at.iter_mut().take(end).skip(e.step as usize) {
+                            *slot = notes.clone();
                         }
                     }
                 }
@@ -57,7 +56,10 @@ fn main() {
                     let hit = (s < total)
                         .then(|| {
                             sounding[a][s].iter().find_map(|&pa| {
-                                sounding[b][s].iter().find(|&&pb| matches!((pa - pb).rem_euclid(12), 1 | 11)).map(|&pb| (pa, pb))
+                                sounding[b][s]
+                                    .iter()
+                                    .find(|&&pb| matches!((pa - pb).rem_euclid(12), 1 | 11))
+                                    .map(|&pb| (pa, pb))
                             })
                         })
                         .flatten();

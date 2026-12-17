@@ -173,7 +173,8 @@ mod tests {
                     // Around the seam, no sample-to-sample jump should be bigger than
                     // anything inside the song.
                     let seam = ((s.intro_seconds() + s.loop_seconds()) * SAMPLE_RATE as f64) as usize * 2;
-                    let jump = |a: usize, b: usize| buf[a..b].windows(3).map(|w| (w[2] - w[0]).abs()).fold(0.0f32, f32::max);
+                    let jump =
+                        |a: usize, b: usize| buf[a..b].windows(3).map(|w| (w[2] - w[0]).abs()).fold(0.0f32, f32::max);
                     let seam_jump = jump(seam - 400, seam + 400);
                     let max_jump = jump(0, seam - 400).max(jump(seam + 400, buf.len()));
                     (id, peak, hot, rms, seam_jump, max_jump)

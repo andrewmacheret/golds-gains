@@ -73,9 +73,14 @@ impl Reverb {
         const ALLPASSES: [usize; 4] = [556, 441, 341, 225];
         let scale = sr / 44_100.0;
         let side = |spread: usize| {
-            let combs =
-                COMBS.iter().map(|&n| Comb { buf: vec![0.0; ((n + spread) as f32 * scale) as usize], idx: 0, store: 0.0 }).collect();
-            let aps = ALLPASSES.iter().map(|&n| Allpass { buf: vec![0.0; ((n + spread) as f32 * scale) as usize], idx: 0 }).collect();
+            let combs = COMBS
+                .iter()
+                .map(|&n| Comb { buf: vec![0.0; ((n + spread) as f32 * scale) as usize], idx: 0, store: 0.0 })
+                .collect();
+            let aps = ALLPASSES
+                .iter()
+                .map(|&n| Allpass { buf: vec![0.0; ((n + spread) as f32 * scale) as usize], idx: 0 })
+                .collect();
             (combs, aps)
         };
         let (cl, al) = side(0);

@@ -133,7 +133,10 @@ fn render(drum: Drum, chip: bool, sr: f32, rng: &mut Rng) -> Vec<f32> {
                 (ping + wash) * (-t / 0.4).exp()
             }
             (Drum::Clap, _) => {
-                let burst = [0.0, 0.011, 0.022].iter().map(|&o| if t >= o { (-(t - o) / 0.006).exp() } else { 0.0 }).sum::<f32>();
+                let burst = [0.0, 0.011, 0.022]
+                    .iter()
+                    .map(|&o| if t >= o { (-(t - o) / 0.006).exp() } else { 0.0 })
+                    .sum::<f32>();
                 let tail = (-t / 0.09).exp() * 0.5;
                 bp.run(noise) * (burst + tail) * 2.2
             }
@@ -158,9 +161,7 @@ fn render(drum: Drum, chip: bool, sr: f32, rng: &mut Rng) -> Vec<f32> {
                 let s = bp2.run(sq(562.0) + sq(845.0)) * 0.7;
                 s * (0.6 * (-t / 0.02).exp() + 0.4 * (-t / 0.12).exp())
             }
-            (Drum::Woodblock, _) => {
-                ((t * 1150.0 * TAU).sin() + 0.4 * (t * 1960.0 * TAU).sin()) * (-t / 0.022).exp()
-            }
+            (Drum::Woodblock, _) => ((t * 1150.0 * TAU).sin() + 0.4 * (t * 1960.0 * TAU).sin()) * (-t / 0.022).exp(),
             (Drum::Shaker, _) => {
                 let env = (t / 0.012).min(1.0) * (-t / 0.035).exp();
                 hp.high(noise) * env * 1.3

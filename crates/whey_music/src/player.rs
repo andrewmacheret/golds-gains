@@ -176,8 +176,10 @@ impl Player {
         let step_len = song.step_seconds() * sample_rate as f64;
         let n = song.insts.len();
         let consts = song.insts.iter().map(|i| Consts::new(i, sr, step_len as f32)).collect();
-        let banks = song.insts.iter().map(|i| (i.wave == Wave::Kit).then(|| DrumBank::new(i.chip >= 0.5, sr))).collect();
-        let first_loop_event = song.tracks.iter().map(|t| t.iter().position(|e| e.step >= song.intro_steps).unwrap_or(t.len())).collect();
+        let banks =
+            song.insts.iter().map(|i| (i.wave == Wave::Kit).then(|| DrumBank::new(i.chip >= 0.5, sr))).collect();
+        let first_loop_event =
+            song.tracks.iter().map(|t| t.iter().position(|e| e.step >= song.intro_steps).unwrap_or(t.len())).collect();
         let mut p = Player {
             loop_start: (song.intro_steps as f64 * step_len).round() as u64,
             loop_end: (song.total_steps() as f64 * step_len).round() as u64,
@@ -196,7 +198,7 @@ impl Player {
             hits: (0..n).map(|_| Vec::new()).collect(),
             dc: [DcBlock::default(), DcBlock::default()],
             limiter: Limiter::new(sr),
-            rng: Rng::new(0x5eed_0f_9a1d),
+            rng: Rng::new(0x5eed_0f9a_1d00),
             loops: 0,
             clock: 0,
         };
@@ -380,7 +382,7 @@ impl Player {
 
     /// Fill an interleaved stereo buffer.
     pub fn render(&mut self, out: &mut [f32]) {
-        for frame in out.chunks_exact_mut(2) {
+        for frame in out.as_chunks_mut::<2>().0 {
             let (l, r) = self.next_frame();
             frame[0] = l;
             frame[1] = r;
@@ -418,7 +420,8 @@ fn voice_sample(v: &mut Voice, inst: &Inst, c: &Consts, sr: f32, rng: &mut Rng) 
         let secs = v.age as f32 / sr;
         if v.pitch != v.target {
             let step = v.glide * CONTROL as f32;
-            v.pitch = if (v.target - v.pitch).abs() <= step { v.target } else { v.pitch + step.copysign(v.target - v.pitch) };
+            v.pitch =
+                if (v.target - v.pitch).abs() <= step { v.target } else { v.pitch + step.copysign(v.target - v.pitch) };
         }
         let mut pitch = v.pitch;
         if v.note_count > 1 && c.arp_rate > 0.0 {

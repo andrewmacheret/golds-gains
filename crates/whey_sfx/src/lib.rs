@@ -4,19 +4,22 @@
 //! an sfxr-style chiptune voice ([`sfxr`]) for the general game sounds plus dedicated
 //! body-noise synths ([`fart`], [`belch`]) for Felyna's gas magic and Andead's grunts.
 //! Output is mono at [`SAMPLE_RATE`], fully deterministic, and can be encoded straight
-//! to 16-bit PCM WAV bytes with [`render_wav`].
+//! to 16-bit PCM WAV bytes with [`render_wav`]. Character voices (babble, grunts and
+//! recorded overrides) live in [`voice`].
 
 mod body_noises;
 pub mod dsp;
 pub mod presets;
 pub mod rng;
 mod sfxr;
+pub mod voice;
 mod wav;
 
 pub use body_noises::{BelchParams, FartParams, belch, fart};
 pub use rng::Rng;
 pub use sfxr::{SfxrParams, Waveform, sfxr};
-pub use wav::encode_wav;
+pub use voice::{Recordings, Speaker, babble, grunt};
+pub use wav::{decode_wav, encode_wav};
 
 pub const SAMPLE_RATE: u32 = 44_100;
 

@@ -98,7 +98,7 @@ impl Jukebox {
     pub fn render(&self, out: &mut [f32]) {
         let mut mix = self.lock();
         let Mix { decks, volume, target, .. } = &mut *mix;
-        for frame in out.chunks_exact_mut(2) {
+        for frame in out.as_chunks_mut::<2>().0 {
             *volume += (*target - *volume) * 0.0007;
             let (mut l, mut r) = (0.0, 0.0);
             for d in decks.iter_mut() {
