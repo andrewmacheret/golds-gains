@@ -422,12 +422,16 @@ Bosses (8): training dummy, Trent, Logan, Brody, Squeak, Hydra-Shawn, DOD, MIL. 
   - Optionally, you can touch up any sprite in Aseprite later. ❓
 
 ### 9.2 Audio
-- **Music:** original chiptune-plus ("gym bangers"). It's authored as text tracker files and rendered by a small Rust synth in the repo, so no paid tools are needed.
-  - About 12 tracks: main theme, DOD's workshop, Free Weights pump-up, Brody's spooky office, Squeak's circus-boxing, climbing adventure, **Barbarella's jazzercise**, **the 80s power ballad** (Barbarella × Rogre), server room, DOD boss, MIL finale (organ meets synth), and credits.
+- **Music** (built): original chiptune-plus ("gym bangers"). It's authored as text tracker files (`assets/music/*.trk`) and rendered live by a small Rust synth in the repo (`whey_music`), so no paid tools are needed.
+  - 13 tracks: main theme, DOD's workshop, Free Weights pump-up, Brody's spooky office, Squeak's circus-boxing, climbing adventure, **Barbarella's jazzercise**, **the 80s power ballad** (Barbarella × Rogre), server room, a shared mid-boss battle theme (DOD's exam, Logan, Hydra-Shawn, Rybak), DOD boss, MIL finale (organ meets synth), and credits.
+  - Each zone has its track, and bosses get a battle theme. Trent, Brody and Squeak stay on their zone's track, because their fights are puzzles more than brawls. A room can override its track with a `music` field.
+  - Tracks have an intro and a seamless loop. Changing track crossfades. A room restart keeps the track playing, and the pause menu ducks it.
+  - The synth has pulse, saw, triangle, sine, noise, two-operator FM (bells, e-piano, slap bass) and drawbar-organ voices, plus a drum machine, ping-pong echo, reverb and a soft limiter. It's deterministic and never clips, and it runs outside the sim, so replays and hashes don't change.
+- **Volume:** music, SFX and voice volumes (0–10, default 8) in the settings file; F8 mutes for the session.
 - **SFX:** procedurally generated (sfxr-style), plus a dedicated **fart/belch synthesizer** with many variants. You will hear every one.
-- **Voices:** Animal-Crossing-style babble per character.
-  - **Barks** (built, text-only for now): the first time a hero comes near a kind of object in a room, they say one short line naming it, and often who has the know-how, without spoiling the solution. Once per hero per object kind per room; pets never speak; Andead only grunts, `(grunt!)` for things he can act on. Lines live in `assets/barks.ron` ([`BARKS.md`](BARKS.md)). Each bark fires a voice hook, ready for babble or recorded grunts.
-  - **Optional and very much encouraged: you record Andead's grunts.** You *are* Andead. Your friends could record a few barks for their heroes too. ❓
+- **Voices** (built): Animal-Crossing-style babble per character. Each character has its own pitch, formants, syllable rate and inflection, and a line with `!` in it gets livelier. Every speech bubble and bark is voiced, cut to the bubble's length, with one voice per speaker at a time; stage directions like `*fizz*` stay silent. Pets never speak.
+  - **Barks** (built): the first time a hero comes near a kind of object in a room, they say one short line naming it, and often who has the know-how, without spoiling the solution. Once per hero per object kind per room; pets never speak; Andead only grunts, `(grunt!)` for things he can act on. Lines live in `assets/barks.ron` ([`BARKS.md`](BARKS.md)).
+  - **Andead only grunts**, using synthesized grunts by default. **Optional and very much encouraged: you record Andead's grunts.** You *are* Andead. Drop WAVs in `assets/voices/andead/` (`excited*.wav` for `(grunt!)`) and they replace the synth, with no rebuild needed. Your friends could record their heroes too: any `assets/voices/<name>/` folder replaces that character's babble. The README has the details.
 
 ---
 

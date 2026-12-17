@@ -122,9 +122,9 @@ what your current hero can do right now, with your own device's buttons. Moves t
 carry its icon.
 
 Other keys: **F10** watches the room's solution, **F1** shows the next hint while paused,
-**F9** records your attempt to `recordings/`, **PageUp / PageDown** change room (to any room,
-for testing), and **Cmd+Q** quits. `--room N` also skips the menu and opens any room; with no
-slot picked, nothing is saved.
+**F9** records your attempt to `recordings/`, **F8** mutes all sound until you press it again,
+**PageUp / PageDown** change room (to any room, for testing), and **Cmd+Q** quits. `--room N`
+also skips the menu and opens any room; with no slot picked, nothing is saved.
 
 ### The heroes
 
@@ -318,6 +318,62 @@ The first time a hero gets near something you can interact with, they say a shor
 (once per room), so you know what it is and who might handle it. Every line is in
 [`docs/BARKS.md`](docs/BARKS.md).
 
+## Music and voices
+
+The soundtrack is 13 original chiptune tracks. Each loops seamlessly and crossfades into the next
+when you change zones; restarting a room never restarts the music.
+
+| Track | Plays |
+|---|---|
+| No Whey Out (Main Theme) | title screen |
+| DOD's Workshop | Prologue |
+| Free Weights Pump-Up | Zone 1, Trent's meet |
+| Brody's Spooky Office | Zone 2, Brody |
+| Squeak's Circus Ring | Zone 3, Ringmaster Squeak |
+| The Climb | Zone 4 |
+| Barbarella's Jazzercise | Zone 5 |
+| Feel the Burn (Barbarella x Rogre) | 5-S Matchmaking |
+| Server Room | Zone 6 |
+| Max Effort (Boss Battle) | DOD's Final Exam, Logan, Hydra-Shawn, Rybak |
+| DOD Unleashed | 6-B DOD |
+| MIL: Final Set | the MIL finale |
+| Cool Down (Credits) | end screen |
+
+Speech bubbles and barks play Animal-Crossing-style babble in each character's own voice, cut
+to the bubble's length. Andead only grunts.
+
+**Volume.** Set music, sound effects and voice volume in **Options** (0 is off, 10 is full,
+default 8). **F8** mutes everything until you press it again, and `--mute` starts with no audio
+at all.
+
+**Record Andead's grunts.** Drop WAV files into `assets/voices/andead/` and restart the game:
+they replace his synthesized grunts. No rebuild is needed.
+
+- Files named `excited*.wav` play for `(grunt!)` (something he can SMASH, lift or eat); any
+  other name plays for `(grunt)`. If you only record one kind, it plays for both.
+- Any WAV works: 8/16/24/32-bit PCM or float, mono or stereo, any sample rate.
+- Keep each one about 0.3–1 s (anything past 2 s is cut). Silence is trimmed and the level is
+  normalized for you.
+- Record 3–6 of each kind; they take turns.
+- `cargo run --release -- --check` reports any file that won't load.
+
+Every other character works the same way. Recordings in `assets/voices/<name>/` (`uruk`,
+`felyna`, `otto`, `clippy`, `flo`, `dod`, `trent`, `salmonela`, `leena`, `logan`, `globold`,
+`rat`) replace that character's babble.
+
+**Write music.** Tracks are text tracker files in `assets/music/*.trk`. The format is described
+at the top of [`crates/whey_music/src/song.rs`](crates/whey_music/src/song.rs). It has
+instruments, phrases, sections, and an `intro` that plays once before the `loop` repeats. A room
+can pick its own track with `music: "<track id>"` in its `.ron`; otherwise its zone decides
+(`crates/golds_gains/src/music.rs`). To listen without the game, or to catch clashing notes:
+
+```sh
+cargo run --release -p whey_music --example render -- out/      # every track to out/*.wav
+cargo run --release -p whey_music --example render -- out/ climbing --secs 30
+cargo run --release -p whey_music --example lint                # flag semitone clashes
+cargo run --release -p whey_sfx --example voices -- out/        # every character's babble
+```
+
 ## Development
 
 ```sh
@@ -327,12 +383,14 @@ cargo fmt --all
 cargo run --features dev                            # dynamic linking for quick rebuilds
 ```
 
-The workspace has five crates:
+The workspace has six crates:
 
 - **`whey_sim`**: the whole game rules. It is pure, deterministic Rust using integer
   fixed-point math at 60 Hz, with no engine.
 - **`whey_art`**: compiles the palette-indexed text sprites in `assets/sprites/` into atlases.
-- **`whey_sfx`**: procedural sound effects, including the fart and belch synth.
+- **`whey_sfx`**: procedural sound effects, including the fart and belch synth, plus the
+  characters' babble voices and Andead's grunts.
+- **`whey_music`**: the text tracker format, the music synth and the crossfading jukebox.
 - **`whey_view`**: draws the 640×360 frame on the CPU.
 - **`golds_gains`**: a thin [Bevy](https://bevyengine.org) shell for the window, input, audio
   and scaling.

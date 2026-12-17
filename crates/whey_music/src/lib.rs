@@ -38,14 +38,14 @@ pub const TRACKS: [Track; 13] = [
     Track { id: "dods_workshop", title: "DOD's Workshop", plays: "Prologue" },
     Track { id: "free_weights", title: "Free Weights Pump-Up", plays: "Zone 1 and Trent's meet" },
     Track { id: "brodys_office", title: "Brody's Spooky Office", plays: "Zone 2 and Brody" },
-    Track { id: "squeaks_ring", title: "Ringmaster Squeak's Big Top Bout", plays: "Zone 3 and Squeak" },
-    Track { id: "climbing", title: "Up the Wall", plays: "Zone 4" },
+    Track { id: "squeaks_ring", title: "Squeak's Circus Ring", plays: "Zone 3 and Squeak" },
+    Track { id: "climbing", title: "The Climb", plays: "Zone 4" },
     Track { id: "jazzercise", title: "Barbarella's Jazzercise", plays: "Zone 5" },
-    Track { id: "power_ballad", title: "Heart of Iron (Barbarella × Rogre)", plays: "5-S Matchmaking" },
+    Track { id: "power_ballad", title: "Feel the Burn (Barbarella x Rogre)", plays: "5-S Matchmaking" },
     Track { id: "server_room", title: "Server Room", plays: "Zone 6" },
-    Track { id: "max_effort", title: "Max Effort (Boss)", plays: "DOD's exam, Logan, Hydra-Shawn, Rybak" },
-    Track { id: "dod_boss", title: "DOD, Final Form", plays: "6-B DOD" },
-    Track { id: "mil_finale", title: "Toccata for Organ and Synth (MIL)", plays: "the MIL finale" },
+    Track { id: "max_effort", title: "Max Effort (Boss Battle)", plays: "DOD's exam, Logan, Hydra-Shawn, Rybak" },
+    Track { id: "dod_boss", title: "DOD Unleashed", plays: "6-B DOD" },
+    Track { id: "mil_finale", title: "MIL: Final Set", plays: "the MIL finale" },
     Track { id: "credits", title: "Cool Down (Credits)", plays: "end screen" },
 ];
 
@@ -136,7 +136,7 @@ mod tests {
     #[test]
     fn every_track_parses_and_has_a_sane_length() {
         for (id, s) in all() {
-            assert!(!s.title.is_empty(), "{id} has no title");
+            assert_eq!(Some(s.title.as_str()), track(id).map(|t| t.title), "{id}: title");
             let secs = s.loop_seconds();
             assert!((20.0..=150.0).contains(&secs), "{id}: loop is {secs:.1}s");
             assert!(s.intro_seconds() <= 20.0, "{id}: intro is {:.1}s", s.intro_seconds());
