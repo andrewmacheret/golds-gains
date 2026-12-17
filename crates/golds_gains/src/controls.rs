@@ -13,7 +13,7 @@ use crate::players::{Device, DeviceState, stick_dirs};
 const STICK_DEADZONE: f32 = 0.5;
 
 /// Every bindable key, to turn the names in the settings file back into key codes.
-const KEY_CODES: [KeyCode; 88] = [
+const KEY_CODES: [KeyCode; 87] = [
     KeyCode::KeyA,
     KeyCode::KeyB,
     KeyCode::KeyC,
@@ -99,7 +99,6 @@ const KEY_CODES: [KeyCode; 88] = [
     KeyCode::F5,
     KeyCode::F6,
     KeyCode::F7,
-    KeyCode::F8,
     KeyCode::F11,
     KeyCode::F12,
 ];
@@ -128,12 +127,13 @@ const DPAD: [(GamepadButton, Buttons); 4] = [
 
 /// Keys every keyboard player shares (`frame_input` reads them directly).
 #[cfg(test)]
-const SHARED_KEYS: [KeyCode; 9] = [
+const SHARED_KEYS: [KeyCode; 10] = [
     KeyCode::Enter,
     KeyCode::NumpadEnter,
     KeyCode::Escape,
     KeyCode::Backspace,
     KeyCode::F1,
+    KeyCode::F8,
     KeyCode::F9,
     KeyCode::F10,
     KeyCode::PageUp,

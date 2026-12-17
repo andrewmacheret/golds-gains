@@ -183,7 +183,6 @@ pub const KEY_CAPS: &[(&str, &str)] = &[
     ("F5", "F5"),
     ("F6", "F6"),
     ("F7", "F7"),
-    ("F8", "F8"),
     ("F11", "F11"),
     ("F12", "F12"),
 ];
@@ -195,6 +194,7 @@ pub const RESERVED_KEYS: &[(&str, &str)] = &[
     ("Escape", "ESC"),
     ("Backspace", "BKSP"),
     ("F1", "F1"),
+    ("F8", "F8"),
     ("F9", "F9"),
     ("F10", "F10"),
     ("PageUp", "PGUP"),
