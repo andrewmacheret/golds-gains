@@ -1,0 +1,82 @@
+Room(
+    name: "DOD's Final Exam",
+    subtitle: "Three questions. No partial credit.",
+    hints: [
+        "Three dummies, three questions. The exit opens when every one of them is answered: one dropped, one slotted, one flattened. The beans and the outlet never run out.",
+        "Felyna's Fartflame ({A1}) comes out of her rear, so she turns her back to the rope. Nobody jumps up to that ledge, but Uruk jumps first and then throws ({INTERACT}). Only Clippy ({A3}) fits through the bars to pull the pin.",
+        "Andead charges the rat the moment the curtain is gone, trapdoor or no trapdoor. So Uruk pulls the stiff trapdoor lever ({INTERACT}) FIRST, then Otto's Apply Slicer ({ATTACK}) cuts the curtain rope.",
+    ],
+    tiles: r#"
+########################################
+#####................................###
+#####................................###
+#####................................###
+#####................................###
+#####................................###
+#####................................###
+#####................................###
+#####..............||||||............###
+#####..............|....|............###
+#####..............|..2.|............###
+#####..............|..k.|............###
+#####..............|....|............|R#
+#####..............|p.s.|.....#######|.#
+#####........l.....||||||.....#......|1#
+####r.......###...............#......|.#
+#...c.........................d......|.#
+#....................................|.#
+#3.h............aUA.OF...o.b...e.n.v.|g#
+#####t.....#############################
+#####......#############################
+#####......#############################
+"#,
+    bg: r#"
+........................................
+.....................c..c...............
+......W..............c..c.........B.....
+.....................c..c...............
+...........P.........c..c....W..........
+.....................c..c...............
+.....................c..c...............
+.....................c..c...............
+........................................
+........................................
+.........B..............................
+........................................
+........................................
+................p.......................
+........................................
+........................................
+.................................p......
+...........t...........t.........t......
+........................................
+........................................
+........................................
+........................................
+"#,
+    entities: [
+        Sign(at: 'a', text: "FINAL EXAM. NO TALKING. NO PHONES. NO EATING THE DUMMIES, ANDEAD."),
+        Refill(at: 'o', item: Outlet),
+        Refill(at: 'b', item: Beans),
+        // Question 1, Gravity: a dummy hangs over a plate in a barred shaft. Burn the rope.
+        Dummy(at: '1', id: Some("1"), lb: 50, hung: true),
+        Button(at: 'g', id: "q1", lb: 40, latch: true),
+        // Question 2, Leverage: a dummy on a pinned rack in a barred cage, over its answer slot.
+        Dummy(at: '2', id: Some("2"), lb: 50),
+        Lever(at: 'p', id: "pin", look: Some("pin")),
+        Gate(at: 'k', id: "rack", size: (1, 1), mode: Bridge, cond: Not(Lever("pin"))),
+        Button(at: 's', id: "q2", lb: 40, latch: true),
+        // Question 3, Self-control: a dummy in a rat suit behind a curtain, past a trapdoor.
+        Dummy(at: '3', id: Some("3"), lb: 50, costume: true),
+        Button(at: 'r', id: "rope", target: true, only: Some(Dart), latch: true, rehang: true, look: Some("curtain_rope")),
+        // Anyone caught behind the curtain when it falls back steps on this plate and it opens again.
+        Button(at: 'h', id: "nook", lb: 100),
+        Gate(at: 'c', id: "curtain", size: (1, 3), mode: Door, cond: Any([Button("rope"), Button("nook")]), look: Some("curtain")),
+        Lever(at: 'l', id: "trap", stiff: true),
+        Gate(at: 't', id: "trapdoor", size: (6, 1), mode: Bridge, cond: Lever("trap")),
+        Gate(at: 'd', id: "door", size: (1, 3), mode: Door, cond: All([Button("q1"), Button("q2"), Down("3")]), latch: true),
+        Npc(at: 'n', who: Dod, facing: Left),
+        Prop(at: 'v', sprite: "vending_machine"),
+        Exit(at: 'e'),
+    ],
+)

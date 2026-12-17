@@ -1,0 +1,75 @@
+Room(
+    name: "Check-In",
+    subtitle: "Sign in here. There is no signing out.",
+    hints: [
+        "{SWAP} switches hero, and each one has a job nobody else can do. Everyone starts empty: the Gassy Cola fills Felyna and Otto, the turkey leg fills Andead, and neither ever runs out.",
+        "Only Clippy ({A3}) fits through Flo's bars to press the buzzer ({INTERACT}). The forklift lever is heavy: it only moves for Andead's SMASH ({ATTACK}).",
+        "The revolving door only turns in a gust, so Felyna belches ({ATTACK}) at it. Only Uruk jumps ({JUMP}) the step, and the rope ladder up there is too stiff for anyone else.",
+    ],
+    tiles: r#"
+########################################
+#............###.............#.........#
+#............###.............#.........#
+#............###.............#.........#
+#............###.............#.........#
+#............###.............#.........#
+#............###.............#.........#
+#............###.............#.........#
+#............###.............#.........#
+#............###.............#.........#
+#............###.............#.........#
+#............###.............#.........#
+#............###.............#.........#
+#............###.............#.........#
+#............|z#.............#..lq.ve..#
+#............###.............#...#######
+#............s...............r...#######
+#................................#######
+#aU.A.FOcd.kf...h.y.........g....#######
+###################p.....###############
+###################......###############
+###################......###############
+"#,
+    bg: r#"
+........................................
+........................................
+...W..........................B.........
+...........................P............
+.....................W..............W...
+........................................
+.......P................................
+........................................
+........................................
+...............t.....t..................
+........................................
+........................................
+..b.....................................
+........................................
+........................................
+........................................
+.........................p..............
+........................................
+........................................
+........................................
+........................................
+........................................
+"#,
+    entities: [
+        Sign(at: 'a', text: "WELCOME TO GOLDS GAINS. MEMBERSHIP IS FOREVER. (SEE CLAUSE 9.)"),
+        Refill(at: 'c', item: Cola),
+        Refill(at: 'd', item: Drumstick),
+        Prop(at: 'k', sprite: "desk"),
+        Npc(at: 'f', who: Flo),
+        Button(at: 'z', id: "buzzer", target: true, only: Some(Hand), look: Some("buzzer")),
+        Gate(at: 's', id: "shutter", size: (1, 3), mode: Door, cond: Button("buzzer"), latch: true, look: Some("shutter")),
+        Lever(at: 'h', id: "forklift", heavy: true),
+        Prop(at: 'y', sprite: "forklift", alt: Some("forklift.empty"), when: Some(Lever("forklift"))),
+        Gate(at: 'p', id: "pallet", size: (6, 1), mode: Bridge, cond: Lever("forklift"), latch: true, look: Some("pallet")),
+        Button(at: 'g', id: "jam", target: true, only: Some(Gust)),
+        Gate(at: 'r', id: "revdoor", size: (1, 3), mode: Door, cond: Button("jam"), latch: true, look: Some("revdoor")),
+        Lever(at: 'v', id: "lounge", stiff: true),
+        Gate(at: 'l', id: "ladder", size: (1, 5), mode: Ladder, cond: Lever("lounge"), latch: true),
+        Prop(at: 'q', sprite: "rope_ladder.rolled", alt: Some("rope_ladder.down"), when: Some(Lever("lounge"))),
+        Exit(at: 'e'),
+    ],
+)

@@ -1,0 +1,81 @@
+# Check-In: the Golds Gains lobby. Four obstacles in a row, and a job for each hero.
+as felyna
+expect felyna pips 0
+walk_to 8                  # the Gassy Cola: a belly full of bubbles
+expect felyna pips 1
+
+as otto
+expect otto pips 0
+walk_to 8                  # and a caffeine charge for Otto
+expect otto pips 1
+
+as andead
+expect andead pips 0
+walk_to 9                  # the turkey leg: Rage
+expect andead pips 1
+
+as otto
+walk_to 12
+tap 3                      # summon Clippy
+press U
+until clippy above 14 within 120
+release
+press R
+until clippy past 14 within 120
+release
+tap I                      # Flo's buzzer, through the bars
+expect button buzzer pressed
+tap 3                      # dismiss Clippy
+until gate shutter open within 60
+
+as andead
+walk_to 15
+face right
+tap X                      # SMASH the heavy forklift lever
+until gate pallet open within 60
+expect andead pips 0
+
+as felyna
+walk_to 26
+face right
+tap X                      # belch: the gust spins the jammed revolving door
+until gate revdoor open within 60
+expect felyna pips 0
+
+as uruk
+walk_to 31
+face right
+tap J                      # the 4-tile step: Uruk's jump alone reaches it
+press R
+until grounded within 60
+release
+expect uruk above 14
+walk_to 35
+tap I                      # the stiff lever: down comes the rope ladder
+until gate ladder open within 10
+walk_to 37
+
+as otto
+walk_to 32
+press U
+until climbing within 10
+until not climbing within 200
+release
+walk_to 36
+
+as felyna
+walk_to 32
+press U
+until climbing within 10
+until not climbing within 200
+release
+walk_to 36
+
+as andead
+walk_to 32
+press U
+until climbing within 10
+until not climbing within 200
+release
+walk_to 36.5
+until cleared within 60

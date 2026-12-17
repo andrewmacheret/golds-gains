@@ -172,6 +172,16 @@ fn cond_text(w: &World, cond: &Cond) -> String {
     }
 }
 
+/// The exact reading (in tenths of a lb) `cond` asks of scale `id`, if any.
+fn scale_target(cond: &Cond, id: &str) -> Option<i32> {
+    match cond {
+        Cond::ScaleExact(s, lb) if s == id => Some((*lb * 10.0).round() as i32),
+        Cond::All(v) | Cond::Any(v) => v.iter().find_map(|c| scale_target(c, id)),
+        Cond::Not(c) => scale_target(c, id),
+        _ => None,
+    }
+}
+
 /// Levers, buttons, scales, statics, signs and the exit.
 pub fn mechanisms(c: &mut Canvas, art: &Art, w: &World, formulas: bool) {
     let ink = art.color("ink");
@@ -264,6 +274,15 @@ pub fn mechanisms(c: &mut Canvas, art: &Art, w: &World, formulas: bool) {
         let txt = lb_text(s.reading);
         let tw = whey_art::canvas::tiny_width(&txt);
         c.tiny(cx - tw / 2, y + TILE + 2, &txt, ink);
+        if formulas {
+            // The weight some gate wants on this scale, e.g. "320/345".
+            if let Some(lb) = w.gates.iter().find_map(|g| scale_target(&g.cond, &s.id)) {
+                let goal = format!("{}/{}", txt, lb_text(lb));
+                let gw = whey_art::canvas::tiny_width(&goal);
+                let col = if s.reading == lb { teal } else { art.color("gold") };
+                c.tiny_outline(cx - gw / 2, y + TILE + 12, &goal, col, ink);
+            }
+        }
     }
     for g in &w.gates {
         if formulas && !g.open {

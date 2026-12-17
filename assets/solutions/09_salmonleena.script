@@ -1,0 +1,112 @@
+# Salmonleena: Clippy opens the crawlway, Uruk drops Leena's shelf, Andead herds her in from
+# the far side, and Jimothy leads Salmonela in after her.
+as otto
+walk_to 6                  # the outlet charges Otto
+tap 3                      # Clippy
+press L
+until clippy before 2.4 within 120
+release
+press D
+until clippy below 15.5 within 60
+release
+tap I                      # through the bars: the crawlway gate opens
+expect gate crawl open
+tap 3                      # Clippy goes home
+
+as andead
+walk_to 17                 # down to the floor under the shelf
+press R
+until past 18.2 within 60
+tap J                      # over the pit
+until grounded within 90
+release
+walk_to 26                 # the far side, well out of Leena's sight
+tap 1                      # Back Day: he stays put
+expect braced
+
+as uruk
+walk_to 16
+press R
+tap J                      # only Uruk jumps that high
+until grounded within 90
+release
+walk_to 19
+tap I                      # the stiff lever: the shelf drops Leena to the floor
+expect lever shelf on
+wait 40
+
+as andead
+tap 1                      # back up
+press L                    # toward Leena from the far side: she backs off into the crawlway
+until before 20.6 within 200
+tap J
+until grounded within 90
+release
+wait 60
+
+as felyna
+tap I                      # Jimothy! Go!
+press R
+until jimothy below 16.5 within 200
+release
+until jimothy grounded within 60
+press L                    # into the crawlway, and Salmonela tags along
+until jimothy before 14 within 120
+release
+until gate exit open within 200
+tap 3                      # Jimothy can come home now
+
+as uruk
+press R
+tap J                      # off the shelf, over the pit
+until grounded within 120
+release
+walk_to 29.5
+press R
+tap J                      # up the step to the exit
+until grounded within 60
+release
+walk_to 35.5
+
+as otto
+walk_to 17
+press R
+until past 18.2 within 60
+tap J
+until grounded within 90
+release
+walk_to 29.5
+press R
+tap J
+until grounded within 60
+release
+walk_to 35
+
+as felyna
+walk_to 17
+press R
+until past 18.2 within 60
+tap J
+until grounded within 90
+release
+walk_to 29.5
+press R
+tap J
+until grounded within 60
+release
+walk_to 36
+
+as andead
+walk_to 17
+press R
+until past 18.2 within 60
+tap J
+until grounded within 90
+release
+walk_to 29.5
+press R
+tap J
+until grounded within 60
+release
+walk_to 35.5
+until cleared within 60

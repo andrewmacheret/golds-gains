@@ -1,0 +1,98 @@
+# Rest Day: DOD's sparring cubby. Somebody has to lie down on the job.
+as otto
+expect otto pips 0
+walk_to 2                  # the Proffee: a caffeine charge
+expect otto pips 1
+walk_to 15
+tap 3                      # summon Clippy
+press U
+until clippy above 7 within 120
+release
+press R
+until clippy past 19.5 within 120
+release
+tap I                      # the cubby latch, through the bars
+expect lever latch on
+tap 3                      # dismiss Clippy
+until gate cubby open within 60
+
+as felyna
+walk_to 15
+tap 3                      # the panther: the only one who fits a cat flap
+expect felyna panther
+walk_to 23.5               # through the flap and onto DOD's plate: 95 lb is too light
+expect button p up
+expect gate door closed
+tap 3                      # back to an elf: 140 lb, and the sparring dummy swings
+until felyna downed within 30
+until gate door open within 60   # she weighs just as much lying down
+
+as otto
+walk_to 16
+press U
+until climbing within 10
+until not climbing within 200
+release
+walk_to 37.5               # Otto: through the door, down the chute, to the exit
+until grounded within 120
+
+as andead
+walk_to 16
+press U
+until climbing within 10
+until not climbing within 200
+release
+walk_to 35                 # Andead: through the door and down the chute
+until grounded within 120
+walk_to 29
+tap 1                      # Back Day: brace under the high shelf
+expect andead braced
+
+as uruk
+expect uruk pips 0         # (the Proffee would fill him, but the shelf has its own station)
+walk_to 16
+press U
+until climbing within 10
+until not climbing within 200
+release
+walk_to 35                 # Uruk: through the door and down the chute
+until grounded within 120
+walk_to 31
+face left
+tap J                      # hop onto Andead's back
+wait 8
+press L
+until before 29.2 within 30
+release
+until grounded within 60
+expect on andead
+tap J                      # super-jump off his back...
+press L
+until before 27.5 within 60
+release
+until grounded within 120
+expect uruk above 10.5     # ...onto the shelf, at the protein station
+expect uruk pips 1
+walk_to 26
+tap 1                      # Swoll Aura: a spot, right through the wall
+until felyna up within 10
+expect uruk pips 0
+
+as felyna
+tap 3                      # the panther again, off the plate
+expect felyna panther
+until gate door closed within 60
+walk_to 27                 # out through the far flap
+walk_to 31
+until grounded within 120
+walk_to 37.5
+
+as uruk
+walk_to 31
+until grounded within 120
+walk_to 37.5
+
+as andead
+tap 1                      # up from Back Day
+walk_to 37
+until cleared within 60

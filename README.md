@@ -6,8 +6,9 @@ and a fragile spreadsheet sorcerer) combine their abilities, and their flaws, to
 dungeon gym. Think *Lost Vikings* or *Trine*: the puzzles are hard and clever, but the controls
 ask for very little dexterity.
 
-**Status: Stage 3 prototype.** This is a playable vertical slice with four rooms. See
-[`docs/GDD.md`](docs/GDD.md) for the full design.
+**Status: Stage 4, batch 1.** The Prologue and Zone 1 are playable: eleven rooms, including
+three bosses. See [`docs/GDD.md`](docs/GDD.md) for the full design and
+[`docs/PUZZLES.md`](docs/PUZZLES.md) for every room's puzzle.
 
 ## Setup
 
@@ -116,9 +117,11 @@ arc shows where it will land. Weight plates are the exception: always rerack you
 plate is only ever set down in front of you, never thrown. Andead lifts nothing and nobody lifts
 Andead.
 
-**Getting hit.** Heroes have no health. Only a rat's bite knocks a hero down. Arrows and blasts
+**Getting hit.** Heroes have no health. Only a rat's bite, a bonk from DOD's sparring dummy or one
+of Logan's plates knocks a hero down, and only where Uruk can get to them. Arrows and blasts
 just knock heroes flying: off a ledge, into the chasm, or back toward the start. Falling into a
-pit puts a hero back at the start.
+pit puts a hero back at the start. A downed hero still weighs what they weigh, so they keep a
+pressure plate down.
 
 - A downed friend stays down (DOWN on their card) until Uruk's Swoll Aura stands them back up on
   the spot, for 1 Swoll. Pips and progress are kept.
@@ -131,14 +134,40 @@ pit puts a hero back at the start.
 - If Uruk and Andead are both down, nobody is left to help, so the game asks "Rest day? Restart
   room". Cancel leaves everything as it is.
 
-Any room with a rat also has a Swoll refill that Andead can drag Uruk to from Uruk's start.
+Any room that can down a hero also has a Swoll refill that Andead can drag Uruk to from Uruk's
+start.
 
 **Enemies** are never killed, only knocked out: a beaten rat or archer falls asleep. Uruk can
 carry and throw a sleeper like any napping enemy, and noise (a SMASH, Felyna's toot) wakes them
 up again.
 
+**Friendly faces.** Not everyone in the gym is an enemy. Flo runs the front desk, DOD sets the
+exam, and Trent judges his own meet. Some NPCs follow simple rules you can use: in Salmonleena,
+Salmonela follows Jimothy and Leena backs away from Andead.
+
 **Climbing.** Hold Up on a ladder or chain to climb, and step off at the top with Left or Right.
 Rooms have return paths, so nobody gets stranded on the wrong side of a wall.
+
+**Who fits where:**
+
+| Gap | Who fits |
+|---|---|
+| Bars or grate | Clippy |
+| Vent or mousehole (1 tile) | Jimothy (walking in, or thrown by Uruk) |
+| Cat flap | Felyna as a panther |
+| Climbing holds | Uruk |
+| Ladders, chains, rope ladders | everyone |
+
+**New moves.** Some moves are learned along the way, and the help page shows a locked move
+greyed out with where it's learned. When you earn one, a reward card announces it on the
+room-clear screen.
+
+| Learned in | Move |
+|---|---|
+| DOD's Final Exam | Uruk's Chalk Bullet, Felyna's Sleeping Gas, Otto's Protect Sheet |
+| Salmonleena | Otto's Freeze Panes |
+| Trent's Totally Legit Meet | Uruk's MLM Pitch |
+| Logan the Broserker | Andead's Meathooks (announced now; first used in Zone 2) |
 
 - **Uruk**, the athlete: high jump, climbs holds (Up).
   - Grab: Spot Me! The only lifter: picks up and throws friends, Jimothy, plates and napping
@@ -146,6 +175,8 @@ Rooms have return paths, so nobody gets stranded on the wrong side of a wall.
   - Attack: Chalk Bullet (1 Swoll) knocks out a rat and hits target buttons.
   - 1: Swoll Aura (1 Swoll) stands every downed friend nearby back up. Free if nobody's down.
   - 2: commands Andead (stop a charge, come here, or heel). Free.
+  - Hold 3: MLM Pitch. He stands still and pitches Uplink, and every gym rat in earshot stops
+    to listen, stunned, until a moment after he stops. Free.
   - Jumping off a braced Andead's back is a super-jump. Only Uruk has the legs for it.
   - Rusted, stiff levers need Uruk or Andead. Familiars (Clippy, Jimothy) can't budge them.
   - *Flaw:* pre-workout gives 3 big jumps, then the crash.
@@ -164,7 +195,8 @@ Rooms have return paths, so nobody gets stranded on the wrong side of a wall.
   - Attack: Thunderous Belch, out the front, which pushes things and stuns rats.
   - 1: Fartflame, out the back: face away from a web to burn it. 2: Sleeping Gas, a cloud
     behind her.
-  - 3: shift between elf (140 lb) and panther (95 lb, pounces).
+  - 3: shift between elf (140 lb) and panther (95 lb, pounces). Only the panther fits a cat
+    flap.
   - Grab as an elf: summons Jimothy the raccoon (10 lb). He fits through vents and mouseholes,
     pulls normal levers, carries one small item, counts on scales and plates, and Uruk can throw
     him. 3 calls him back.
@@ -177,21 +209,49 @@ Rooms have return paths, so nobody gets stranded on the wrong side of a wall.
   - While Otto is in play, Show Formulas labels every weight and door requirement.
   - *Flaw:* he flees from nearby awake enemies.
 
-## The prototype's rooms
+## The rooms
 
-1. **DOD's Workshop**: a tutorial covering every hero's basics. The shelf lever is so high
-   that only Uruk can reach it, super-jumping off Andead's Back Day.
-2. **Always Rerack Your Weights**: put exactly 135 lb on the scale. Uruk sets plates down, never
+Rooms run in campaign order. The lobby's room picker lists them all, and every room is open
+for now (saving progress comes later).
+
+**Prologue: the lobby and DOD's workshop**
+
+1. **Check-In**: get through the Golds Gains lobby. Clippy hits Flo's buzzer through the bars,
+   Andead SMASHes the forklift's heavy lever so a pallet bridges the gap, Felyna belches the
+   revolving door round, and Uruk jumps up to the lounge to drop a rope ladder.
+2. **DOD's Workshop**: Felyna burns the web facing away from it, Andead smashes the cracked wall,
+   Clippy goes through the bars, and the shelf lever is so high that only Uruk can reach it,
+   super-jumping off Andead's Back Day.
+3. **Rest Day**: the exit only stays open while someone heavy enough stands on the plate in
+   DOD's sparring cubby, and the sparring dummy bonks whoever does. Downed heroes still weigh
+   what they weigh, and Uruk's Swoll Aura works through walls.
+4. **DOD's Final Exam** (boss): three training dummies, three "questions" on gravity, leverage
+   and self-control. Pass and DOD's voucher buys Chalk Bullet, Sleeping Gas and Protect Sheet
+   from the vending machine.
+
+**Zone 1: the gym floor**
+
+5. **Always Rerack Your Weights**: put exactly 135 lb on the scale. Uruk sets plates down, never
    throws them, and the only way to make 135 is 125 lb of plates plus Jimothy, with Felyna
    steering him from off the scale.
-3. **Fastball Special**: Back Day, an apex throw and a Protect Sheet send Jimothy over a chasm
-   and past an archer, and he pulls the bridge lever himself. The far ledge is long, so any
-   medium or full throw lands, and an arrow only knocks him back into the chasm.
-4. **Mirror, Mirror**: two gym mirrors, a napping rat named Kyle, and Andead, who charges
+6. **Mirror, Mirror**: two gym mirrors, a napping rat named Kyle, and Andead, who charges
    anything he sees, even through glass. Otto wakes Kyle through the first mirror, a napping
    Kyle becomes a step stool to Andead's turkey leg, Felyna burns the cobweb, and Uruk
    jump-throws Kyle over the second mirror so Andead charges through it. A ladder behind the
    second mirror brings back anyone who hops it.
+7. **Nap Time**: three plated Bro Rats that darts and chalk can't touch, and a belch only
+   shoves. Felyna gasses them from Andead's launch, Otto's Clippy pulls the ladder pin, and
+   Uruk stacks the sleepers into a stair to the stiff lever, as long as nobody makes a noise.
+8. **Fastball Special**: Back Day, an apex throw and a Protect Sheet send Jimothy over a chasm
+   and past an archer, and he pulls the bridge lever himself. The far ledge is long, so any
+   medium or full throw lands, and an arrow only knocks him back into the chasm.
+9. **Salmonleena**: two globolds who want to hug it out. Salmonela follows Jimothy, Leena backs
+   away from Andead, and both on the Hug Pad fuse them. Salmonleena pays in Freeze Panes.
+10. **Trent's Totally Legit Meet** (boss): three podiums, three exact target weights, one 25 lb
+    plate, and exactly one way to make them all read true before Trent rings the bell. Trent
+    pays in MLM Pitch.
+11. **Logan the Broserker** (boss): Logan hurls 45 lb plates from his squat cage. Freeze one
+    mid-air, show him his reflection, pitch him Uplink, and gas him while he listens.
 
 Each room has one sign, and it's only there for flavor. Stuck? Open the menu for hints, or press
 F10 to watch the solution. Both are opt-in.

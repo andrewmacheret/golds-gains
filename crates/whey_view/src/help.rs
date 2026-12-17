@@ -78,7 +78,12 @@ pub const HEROES: [HeroHelp; 4] = [
                 Free,
                 "THE ONLY LIFTER: FRIENDS, PLATES, NAPPING ENEMIES, UP TO 150 LB. AGAIN TO THROW.",
             ),
-            ab(&[Act::UpDown], "THROW POWER", Free, "WHILE CARRYING: SETS THE ARC. POWER 0 SETS IT DOWN."),
+            ab(
+                &[Act::UpDown],
+                "THROW POWER",
+                Free,
+                "WHILE CARRYING: SETS THE ARC. POWER 0 SETS IT DOWN. PLATES ARE NEVER THROWN.",
+            ),
             ab(
                 &[Act::Jump, Act::Interact],
                 "APEX THROW",
@@ -96,7 +101,7 @@ pub const HEROES: [HeroHelp; 4] = [
                 &[Act::A1],
                 "SWOLL AURA",
                 Pip,
-                "DOWNED FRIENDS NEARBY GET UP. THEY STAY DOWN UNTIL THEN. FREE IF NOBODY IS DOWN.",
+                "DOWNED FRIENDS WITHIN 4 TILES GET UP, EVEN THROUGH WALLS. FREE IF NOBODY IS DOWN.",
             ),
             ab(&[Act::A2], "COMMAND", Free, "SHOUT AT ANDEAD: COME HERE, HEEL, OR STOP CHARGING."),
             learned(
@@ -149,6 +154,7 @@ pub const HEROES: [HeroHelp; 4] = [
                 whey_sim::Ability::SleepingGas,
             ),
             ab(&[Act::A3], "SHAPESHIFT", Free, "ELF (140 LB) <> PANTHER (95 LB, POUNCE: {ATTACK}). BACK TO ELF TOOTS."),
+            ab(&[], "CAT FLAPS", Free, "ONLY THE PANTHER FITS THROUGH A CAT FLAP."),
             ab(
                 &[Act::Interact],
                 "JIMOTHY",
@@ -206,9 +212,9 @@ pub const RULES: [&str; 7] = [
     "GET ALL FOUR TO THE EXIT. PLAYING SOLO? {SWAP} SWAPS HERO; ANDEAD FOLLOWS URUK.",
     "{INTERACT} PULLS LEVERS. URUK LIFTS AND THROWS: {UD} SETS THE POWER, 0 SETS IT DOWN.",
     "EVERYONE STARTS EMPTY AND HOLDS ONE CHARGE. REFILLS NEVER RUN OUT: WALK BACK TO ONE.",
-    "A BITE DOWNS YOU UNTIL URUK'S AURA. ARROWS AND BLASTS JUST KNOCK YOU FLYING.",
+    "A BITE OR A BONK DOWNS YOU UNTIL URUK'S AURA. ARROWS AND BLASTS JUST KNOCK YOU FLYING.",
     "URUK DOWN? ANDEAD HAULS HIM ONTO HIS REFILL. HOLD {JUMP} WHILE DOWN: BACK TO THE START.",
-    "KNOCKED-OUT ENEMIES JUST NAP. PLATES ARE SET DOWN, NEVER THROWN. {UP} CLIMBS LADDERS.",
+    "KNOCKED-OUT ENEMIES JUST NAP. DOWNED HEROES STILL WEIGH ON PLATES. {UP} CLIMBS LADDERS.",
     "THE BOTTOM ROW SHOWS YOUR HERO'S BUTTONS. STUCK? HOLD {RESET}, OR GET A HINT IN THE MENU.",
 ];
 const RULE_W: i32 = 560;

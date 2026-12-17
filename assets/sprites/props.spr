@@ -856,6 +856,16 @@ frame 8
 ......W..W......
 end
 
+# the rope ladder's hook once the pin is pulled: just the untied straps left hanging
+sprite rope_ladder.down
+outline k
+frame 8
+..nn........nn..
+...n........n...
+...n........n...
+....n......n....
+end
+
 # Flo's front desk: service bell, PLEASE WAIT card, waivers, potted plant
 sprite desk
 outline k

@@ -1,0 +1,72 @@
+# DOD's Final Exam: three dummies, three questions, no partial credit.
+# Everyone starts empty. The beans and the outlet never run out.
+
+# Question 1, Gravity: dummy #1 hangs over its plate in a barred shaft.
+as felyna
+walk_to 27                 # the beans
+expect felyna pips 1
+walk_to 29
+as uruk
+walk_to 28
+face right
+tap I                      # Spot Me: pick Felyna up
+expect carrying
+power 3
+tap J
+wait 2
+tap I                      # a jump-throw: he lets go at the top of the jump
+until felyna grounded within 120
+expect felyna above 13     # on the ledge over the exit
+as felyna
+walk_to 36
+face left                  # farts come out the back
+tap 1                      # Fartflame: the rope burns, and dummy #1 drops onto its plate
+until button q1 pressed within 120
+expect felyna pips 0
+walk_to 29
+
+# Question 2, Leverage: dummy #2 sits on a pinned rack in a cage.
+as otto
+walk_to 25                 # the outlet
+expect otto pips 1
+walk_to 20
+tap 3                      # Clippy
+press U
+until clippy above 13.3 within 60
+release
+tap I                      # pull the pin: the rack tips, and dummy #2 drops into its slot
+until button q2 pressed within 60
+tap 3                      # back in the box, Clippy
+
+# Question 3, Self-control: dummy #3 is in a rat suit behind a curtain, past an open trapdoor.
+as uruk
+walk_to 15.5
+press L
+tap J                      # up onto the perch
+until grounded within 60
+release
+walk_to 13
+tap I                      # the stiff lever closes the trapdoor
+expect gate trapdoor open
+
+as andead
+walk_to 14                 # wait under the perch, where he'll see the rat
+
+as otto
+walk_to 17
+face left
+tap X                      # Apply Slicer cuts the curtain rope
+until gate curtain open within 60
+until andead charging within 120   # Andead sees a rat
+until not andead charging within 200
+expect gate door open      # all three answered
+
+as uruk
+walk_to 31.5
+as felyna
+walk_to 31.5
+as otto
+walk_to 31.5
+as andead
+walk_to 31.5
+until cleared within 60

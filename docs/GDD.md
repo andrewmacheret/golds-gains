@@ -64,14 +64,16 @@ flowchart LR
 
 | Zone | Setting | Campaign content | Boss / set piece | Unlocks |
 |---|---|---|---|---|
-| **Prologue** | Lobby, DOD's workshop classroom (cooking fire, workbench, training dummies), vending machine | Flo; DOD's lessons, with one tutorial room per hero | Training-dummy "final exam" | Base kits; vending machine hub |
-| **1. Free Weights** | Racks, benches, plate trees, mirrors | Gym Rats (Jake, Blake, Chad, Todd, Kyle, Spike); Globolds, including Salmonela + Leena fusing into **Salmonleena** (a friend); healing-juice vat | **Trent's Lifting Competition** (a non-combat weight-logic boss), then **Logan the Broserker** (chained, meathooks, hurls 45-lb plates) | Otto: *Protect Sheet!*; Felyna: Jimothy |
+| **Prologue** | Lobby, DOD's workshop classroom (cooking fire, workbench, training dummies), vending machine | Flo; DOD's lessons, with one tutorial room per hero | Training-dummy "final exam" | Base kits; DOD's voucher buys Uruk *Chalk Bullet*, Felyna *Sleeping Gas* and Otto *Protect Sheet* at the vending machine |
+| **1. Free Weights** | Racks, benches, plate trees, mirrors | Gym Rats (Jake, Blake, Chad, Todd, Kyle, Spike); Globolds, including Salmonela + Leena fusing into **Salmonleena** (a friend); healing-juice vat | **Trent's Lifting Competition** (a non-combat weight-logic boss), then **Logan the Broserker** (chained, meathooks, hurls 45-lb plates) | Otto: *Freeze Panes* (Salmonleena); Uruk: *MLM Pitch* (Trent); Andead: *Logan's Meathooks* (Logan) |
 | **2. Locker Room & Office** | Advent-coffin lockers, showers, Brody's desk | Waivers, "Rise and Grind" skeleton rats; the **1-HP rat swarm** (a wink: one clever combo deletes it, no tedium) | **Brody the Necrotrainer** | Otto: **Staff of the Necrotrainer** (raise a skeleton); Andead: *Devour* matters now |
 | **3. The Boxing Ring** | Ring, kettlebell area, bleachers | Globold fight crowd, spotter globolds | **Ringmaster Squeak** (4 floating mage fists, *Split the Decision* position swaps, pocket sand, referee's whistle) | **Ring of Mage Fist → Super Clippy**; Silver card #1 |
 | **4. Climbing Wall & Cardio** | Rope/hold walls, treadmills, rowers | Spider swarm and mother spider, spider eggs (Andead snack); **treadmillipedes**; **Bisnakeles** "all liars" riddle | **Hydra-Shawn** (Shawn, Jon, Xian, Ron, Tron, Vaughn; stumps regrow unless burned) | Felyna: Octopus form; Uruk: Belt of Hydra Ron; Silver card #2 |
 | **5. Studio, Spa & Kitchen** | Aerobics studio, sauna, kitchen, yoga room | **Barbarella** & her globold jazzercise class with animated dumbbells; **Rogre** the masseuse; twin flame elementals; **Head Chef Rybak & Sue**; **Yogurt** the yoga slime with the two-headed dog; the **Couch Potato** (procrastination aura) | Matchmaking puzzle: get Barbarella & Rogre together (80s power-ballad dance cutscene), then the Rybak kitchen siege | Fork of Leftovers; Spoon of Namastir; Silver card #3 |
 | **6. Server Room & Storeroom** | Server racks, keycard doors, muscle statues | Terminal riddles, the **panic button** (nobody press it), statue riddles ("weights", ants-on-a-table), **quasit sales reps Qzar, Kmart & Xfinity** pushing Silver Membership | **DOD** (definitely-not-TNT, Trash Picker-Upper claw, Mechanical Snoopy shields, the Mimic-rowave; disarm the bomb inside the dead mimic) | **Gold card**; Andead: **Hammer of Measure Twice**; Otto raises **UnDOD** |
 | **Finale** | The exit hall | Tates (half-naked orc in a cake) warns them; MIL raises Brody, Logan and the elite rats | **MIL**, in four phases: Kransekake towers → Ghoulash swarm → lights out → **Sweet UnDOD of Mine** (almond golem) | Ending |
+
+*Stage 4:* the room-by-room design (setups, solutions, shortcut blockers, recovery and the full unlock table) lives in [`PUZZLES.md`](PUZZLES.md), and the unlocks above follow its §2. A move a hero hasn't learned yet is locked (greyed out on the help page, with where it's learned), and a **reward card** on the room-clear screen announces each new move.
 
 Each zone has about 4–5 puzzle rooms plus its set piece. That's ~30 rooms, 7–8 bosses, and roughly **4–6 hours** for a first playthrough. ❓
 
@@ -122,7 +124,8 @@ Every hero holds **at most 1 unit** of their own resource (one pip on the HUD), 
 | **Cheat Day Platter** | everyone | Cheat day! Zero calories if nobody logs it in a spreadsheet. |
 
 **Getting hit.** There are no hearts. A Protect Sheet bubble soaks any one hit.
-- **Only a rat's bite downs a hero** ("taking a rest day"). Arrows and blasts knock a hero flying instead: off the ledge, into the chasm, or back toward the start. So a hero can only go down where a rat can reach, which is always somewhere Uruk can reach too.
+- **Only a few hits down a hero** ("taking a rest day"): a rat's bite, a bonk from **DOD's sparring dummy** (it bonks whoever stands on its plate the moment the plate goes down) and one of Logan's plates in his cage. Arrows and blasts knock a hero flying instead: off the ledge, into the chasm, or back toward the start. Rooms put downing hazards only where Uruk can reach the hero.
+- **Downed heroes keep their weight.** A downed hero still presses a plate or a scale, which is a puzzle tool (Rest Day). Swoll Aura reaches 4 tiles, **through walls and bars**.
 - **Downed heroes stay down** until Uruk's **Swoll Aura** (1 Swoll) stands them back up on the spot. It costs nothing if nobody nearby is down. Pips and progress are kept.
 - **Nobody gets up on their own**, Uruk included.
 - *Uruk can't spot himself, so Andead hauls him.* Andead's Interact next to a downed Uruk grabs him by the ankle and **drags him along the floor** (slowly; no jumping, climbing, bracing or SMASH, and no ladders). The moment a downed Uruk touches **any refill that charges him** (Protein Station, Proffee, Uplink Gainz Bar, Cheat Day Platter) he gets up on the spot, charged. Andead lifts nothing else, ever.
@@ -148,8 +151,8 @@ Every hero holds **at most 1 unit** of their own resource (one pip on the HUD), 
 | **Spot Me** (Interact) | The party's only lifter, up to 150 lb: picks up and throws allies (not Andead), Jimothy, weight plates (set down, never thrown) and napping enemies. Shows an arc preview. Throws made mid-jump release at the apex automatically. | Throw Otto or Jimothy across gaps; carry a napping rat where it's needed |
 | **Swoll Aura** (1 Swoll) | Stands every downed ally nearby back up, on the spot. Free if nobody needed it; any refill that names Uruk recharges it. | Revive a bitten hero where they fell instead of a walk back from the start |
 | **"ANDEAD! HERE!" / "SMASH!"** (free) | Point at a spot or target. Andead goes there, or charges it. This overrides whoever is controlling Andead. | The "aim Andead" puzzles |
-| **Chalk Bullet** (Attack, 1 Swoll) | A fastball of chalk. Knocks out a rat, hits target buttons, briefly blinds, and later **reveals invisible things** (tripwires, hidden platforms, ghost globolds). | Reveal-then-solve rooms; one ranged shot per refill |
-| **MLM Pitch** *(Zone 1)* | Gym Rats within earshot stop to listen, stunned, for as long as Uruk keeps pitching. Uruk can't move while pitching. | Hold guards in place while others act |
+| **Chalk Bullet** *(Prologue end)* (Attack, 1 Swoll) | A fastball of chalk. Knocks out a rat, hits target buttons, briefly blinds, and later **reveals invisible things** (tripwires, hidden platforms, ghost globolds). | Reveal-then-solve rooms; one ranged shot per refill |
+| **MLM Pitch** *(Trent, hold; free)* | Gym Rats (and an unchained Logan) within earshot stop to listen, stunned, for as long as Uruk keeps pitching and a moment after. Uruk can't move while pitching. | Hold guards in place while others act |
 
 **Flaw — Supplement Problem:** Uruk *will* drink from any **Uplink EnerGainZ** pre-workout dispenser he walks past. Dispensers are fixed in place like refills.
 - **Haste** for his next 3 jumps (double height and distance), then a **Crash**: he can't jump until he drinks water at a fountain.
@@ -185,13 +188,13 @@ Every hero holds **at most 1 unit** of their own resource (one pip on the HUD), 
 | **Butt Thruster Turbo Boost** | Mid-air boost out the back (a directional double jump) | Extra reach |
 | **Thunderous Belch** | Cone shockwave out the front: pushes enemies and light objects, blows out fires, spins fans and windmills, rings bells | Push puzzles, power generators |
 | **Fartflame-thrower** | Short flame jet out the back: burns cobwebs, lights braziers, cooks food, cauterizes Hydra stumps | Fire puzzles |
-| **Sleeping Gas** (Cropdust) | Lingering cloud, left behind her, that puts enemies to sleep. **Sleeping enemies are walkable platforms.** Noise wakes them. | Stealth and platform puzzles |
+| **Sleeping Gas** (Cropdust) *(Prologue end)* | Lingering cloud, left behind her, that puts enemies to sleep. **Sleeping enemies are walkable platforms.** Noise wakes them. | Stealth and platform puzzles |
 
 **Wild Shape** (one button switches forms; the prototype has elf and panther):
 
 | Form | Traits |
 |---|---|
-| **Panther** ("Feline-a"), 95 lb | Fast, long horizontal leap, pounce attack. Lighter than the elf. |
+| **Panther** ("Feline-a"), 95 lb | Fast, long horizontal leap, pounce attack. Lighter than the elf. **Only the panther fits a cat flap.** |
 | **Octopus** *(Zone 4)* | Swims, squeezes through underwater bars, suction-climbs glass, ink cloud blinds enemies |
 
 **Familiars.** Felyna sits and channels while you drive the familiar, *Lost Vikings*-style. One familiar at a time.
@@ -376,7 +379,7 @@ Combat is simple: one attack button per hero, enemies with 1–4 HP, and obvious
 | Enemy | Behavior | Puzzle hook |
 |---|---|---|
 | **Gym Rat** (Jake, Blake, Chad, Todd, Kyle, Spike) | Walks, trash-talks, melee | Triggers Andead's charge and Otto's flee; stunned by MLM Pitch |
-| **Bro Rat** (T-Bone, Beefsteak, Diesel) | Blocks from the front with plates | Grease them, hit from behind, or Belch them off ledges |
+| **Bro Rat** (T-Bone, Beefsteak, Diesel; Chad, Todd and Blake in Nap Time) | A front plate: darts and chalk can't hurt it, a belch shoves it but can't daze it, and only Andead's charge or SMASH knocks it out | Gas them, grease them, or Belch them off ledges |
 | **Plate Chucker** | Lobs 45-lb plates in arcs | Freeze the plate mid-air to make a step; landed plates become pickups |
 | **Globold archer / spotter** | Archer shoots anything in its sightline; spotter buffs rats | Bubble-shield puzzles; take out the spotter first |
 | **Skeleton rats** (Brody, MIL) | Rise from corpses | Andead devours corpses to deny them |
@@ -389,6 +392,10 @@ Combat is simple: one attack button per hero, enemies with 1–4 HP, and obvious
 | **Ghoulash / Kransekake towers** | MIL finale minions and structures | Multi-hero finale sequences |
 
 Bosses (8): training dummy, Trent, Logan, Brody, Squeak, Hydra-Shawn, DOD, MIL. Each one introduces or exam-tests a mechanic.
+
+**Training dummies** (DOD's Final Exam) wear numbers and can't be lifted. One hangs from a rope, one sits on a pin rack, and one wears a **rat costume**, so it counts as an awake enemy (Andead charges it and Otto flees it). DOD's spring-loaded **sparring dummy** bonks whoever stands on its plate.
+
+**Friendly NPCs** follow simple, readable rules the puzzles use: **Flo** (front desk), **DOD**, **Trent** (judges his own meet), **Salmonela** (follows Jimothy within 4 tiles), **Leena** (backs away from Andead) and **Salmonleena** (the two fused, on the Hug Pad).
 
 ---
 

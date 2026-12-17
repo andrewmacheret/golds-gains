@@ -1131,7 +1131,8 @@ fn belch(w: &mut World) {
             o.vx = f * px(3);
             o.vy = -px(2);
             o.flight = Some(Flight { thrower: None, t: 0, pushed: true });
-            if rat {
+            // A Bro Rat's plate takes the sting: shoved, but not dazed enough for Uruk to grab.
+            if rat && !o.is_plated() {
                 o.stun = 30;
             }
         }

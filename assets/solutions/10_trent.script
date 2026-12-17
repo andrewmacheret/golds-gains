@@ -1,0 +1,121 @@
+# Trent's Totally Legit Meet. Gold 345 = Andead 320 + the 25. Silver 270 = Uruk 260 + Jimothy 10.
+# Bronze 150 = Otto. Felyna steers Jimothy from the floor, and Clippy rings the bell.
+as andead                  # Gold: Andead climbs up himself (nobody can lift him)
+walk_to 13
+tap J
+press R
+until andead past 14.5 within 60
+release
+until grounded within 60
+walk_to 16
+tap J
+press R
+until andead past 17 within 60
+release
+until grounded within 60
+walk_to 17.5
+expect scale gold 320
+
+as uruk                    # Gold: the only plate, then Uruk steps down onto Silver
+walk_to 9
+face right
+tap I                      # 25 lb: only Uruk carries it
+expect carrying
+walk_to 13
+tap J
+press R
+until uruk past 14.5 within 60
+release
+until grounded within 60
+walk_to 16
+tap J
+press R
+until uruk past 17.5 within 60
+release
+until grounded within 60
+walk_to 18
+face right
+tap I                      # plates are only ever set down
+wait 10
+tap 2                      # ANDEAD! HERE! (and stay there)
+wait 30
+walk_to 15.5               # step down onto Silver
+expect scale gold 345
+expect scale silver 260
+
+as felyna                  # Silver: Jimothy joins Uruk; Felyna stays on the floor
+walk_to 12
+face right
+tap I                      # summon Jimothy: 10 lb of raccoon
+expect jimothy alive
+press R
+tap J
+until jimothy past 14.5 within 60
+release
+until jimothy grounded within 60
+expect scale silver 270
+
+as otto                    # Bronze: Otto charges up, stands on Bronze, and Clippy rings the bell
+walk_to 13
+tap J
+press R
+until otto past 14.5 within 60
+release
+until grounded within 60
+walk_to 16
+tap J
+press R
+until otto past 17.5 within 60
+release
+until grounded within 60
+walk_to 30                 # the outlet by the booth
+expect otto pips 1
+walk_to 23
+tap J
+press L
+until otto before 21.5 within 60
+release
+until grounded within 60
+walk_to 21
+expect scale bronze 150
+expect gate door closed    # the judges haven't seen it yet
+tap 3                      # Clippy
+press U
+until clippy above 12.2 within 120
+release
+wait 6
+press R
+until clippy past 28.4 within 120
+release
+wait 6
+tap I                      # DING
+until gate door open within 10
+tap 3                      # dismiss Clippy
+
+walk_to 35                 # everyone out
+as felyna
+tap 3                      # call Jimothy home: the door stays open
+walk_to 13
+tap J
+press R
+until felyna past 14.5 within 60
+release
+until grounded within 60
+walk_to 16
+tap J
+press R
+until felyna past 17.5 within 60
+release
+until grounded within 60
+walk_to 35
+as uruk
+walk_to 16
+tap J
+press R
+until uruk past 17.5 within 60
+release
+until grounded within 60
+walk_to 36
+as andead
+walk_to 35
+until cleared within 60

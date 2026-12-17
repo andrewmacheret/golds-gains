@@ -1,0 +1,187 @@
+# Nap Time: three plated Bro Rats pace the middle tier, and the exit ledge is three naps up.
+# Everyone starts empty, on the floor. Nobody can see the bros from down here.
+as felyna
+walk_to 5                  # the beans never run out
+expect felyna pips 1
+
+as andead
+walk_to 14
+tap 1                      # Back Day: brace by the wall, a launch pad
+expect andead braced
+
+as uruk
+walk_to 6.2
+face left
+tap I                      # Spot Me: pick up Felyna
+expect carrying
+walk_to 12.5
+face right
+press R
+tap J                      # hop onto Andead's back
+until grounded within 60
+release
+expect uruk on andead
+press R
+tap J                      # super jump, Felyna and all, onto the step by the bros
+until grounded within 120
+release
+power 0
+tap I                      # set her down
+expect not carrying
+
+as felyna
+until grounded within 30
+walk_to 18.25
+face left                  # back to the bros: the gas comes out of her rear
+tap 2                      # Sleeping Gas
+until enemy 0 asleep within 600
+until enemy 1 asleep within 600
+until enemy 2 asleep within 600   # Chad, Todd and Blake walk into it and nap
+
+as uruk                    # back down for Otto
+walk_to 11.5
+
+as otto
+walk_to 10
+
+as uruk
+walk_to 11
+face left
+tap I                      # pick up Otto
+expect carrying
+walk_to 12.5
+face right
+press R
+tap J
+until grounded within 60
+release
+expect uruk on andead
+press R
+tap J                      # super jump again
+until grounded within 120
+release
+power 0
+tap I                      # set him down
+expect not carrying
+
+as otto                    # the outlet
+until grounded within 30
+walk_to 31                 # tiptoe past the nap pile to the outlet
+expect otto pips 1
+tap 3                      # Clippy
+press D
+until clippy below 10.75 within 60
+release
+press R
+until clippy past 33.75 within 120   # through the bars
+release
+wait 6
+tap I                      # pull the pin: the ladder is unbolted
+until lever bolt on within 10
+tap 3                      # dismiss Clippy
+
+as uruk                    # stack the sleepers
+walk_to 24.5               # the first sleeper
+walk_to 23.6
+face left
+tap I                      # Spot Me
+expect carrying
+power 0
+face left
+press L
+tap J                      # up onto the step
+until grounded within 60
+release
+walk_to 15.9
+face left
+tap I                      # the bottom step, against the edge
+expect not carrying
+walk_to 24.5               # the second sleeper
+walk_to 23.6
+face left
+tap I
+expect carrying
+power 0
+face left
+press L
+tap J
+until grounded within 60
+release
+walk_to 16
+face left
+tap J
+until apex within 40
+tap I                      # stacked on the first
+expect not carrying
+until grounded within 60
+wait 20
+walk_to 24.5               # the third sleeper
+walk_to 23.6
+face left
+tap I
+expect carrying
+power 0
+face left
+press L
+tap J
+until grounded within 60
+release
+walk_to 16
+face left
+tap J
+until apex within 40
+tap I                      # stacked on top: a stair three naps high
+expect not carrying
+until grounded within 60
+wait 20
+
+as uruk                    # climb the nap pile
+walk_to 17.5
+until grounded within 30
+press L
+tap J
+until grounded within 60
+release
+expect uruk above 7.5
+walk_to 15.4
+press L
+tap J                      # and onto the exit ledge
+until grounded within 80
+release
+expect uruk above 3.5
+walk_to 9
+tap I                      # the stiff lever lowers the unbolted ladder
+until gate ladder open within 10
+walk_to 4.5
+
+as felyna
+walk_to 1                  # down off the step and up the ladder
+press U
+until climbing within 10
+until not climbing within 300
+release
+walk_to 4.5
+
+as otto                    # Otto climbs
+walk_to 20.5
+press L
+tap J                      # hop back up onto the step
+until grounded within 60
+release
+walk_to 1
+press U
+until climbing within 10
+until not climbing within 300
+release
+walk_to 4.5
+
+as andead
+tap 1                      # Back Day's done
+expect not andead braced
+walk_to 1
+press U
+until climbing within 10
+until not climbing within 300
+release
+walk_to 4.5
+until cleared within 60
