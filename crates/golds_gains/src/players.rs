@@ -13,6 +13,8 @@ const MASKABLE: Buttons = Buttons(!(Buttons::LEFT.0 | Buttons::RIGHT.0));
 pub enum Device {
     KeysA,
     KeysB,
+    KeysC,
+    KeysD,
     /// Gamepad by connection slot (0-based).
     Pad(u8),
 }
@@ -22,6 +24,8 @@ impl Device {
         match self {
             Device::KeysA => "KEYBOARD A".into(),
             Device::KeysB => "KEYBOARD B".into(),
+            Device::KeysC => "KEYBOARD C".into(),
+            Device::KeysD => "KEYBOARD D".into(),
             Device::Pad(n) => format!("GAMEPAD {}", n + 1),
         }
     }
@@ -31,6 +35,8 @@ impl Device {
         match self {
             Device::KeysA => DeviceKind::KeysA,
             Device::KeysB => DeviceKind::KeysB,
+            Device::KeysC => DeviceKind::KeysC,
+            Device::KeysD => DeviceKind::KeysD,
             Device::Pad(_) => DeviceKind::Pad,
         }
     }
@@ -47,7 +53,7 @@ pub struct DeviceState {
     pub swap: i8,
     /// Pad Start pressed this frame.
     pub start: bool,
-    /// Pad Select/Back held.
+    /// Pad Select/Back, or keyboard C/D's own reset key, held.
     pub reset_held: bool,
     /// Any of this device's buttons went down this frame.
     pub any_pressed: bool,

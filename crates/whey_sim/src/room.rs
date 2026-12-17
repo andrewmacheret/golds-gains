@@ -492,21 +492,21 @@ fn layer_rows(s: &str) -> Vec<Vec<char>> {
     lines.iter().map(|l| l.trim_end().chars().collect()).collect()
 }
 
-/// Asset root: `$GOLDS_GAINS_ASSETS`, else the repo's `assets/` (dev builds), else
-/// `assets/` next to the executable, else `./assets`.
+/// Asset root: `$GOLDS_GAINS_ASSETS`, else `assets/` next to the executable (a packaged
+/// build), else the repo's `assets/` (dev builds), else `./assets`.
 pub fn assets_dir() -> PathBuf {
     if let Ok(p) = std::env::var("GOLDS_GAINS_ASSETS") {
         return PathBuf::from(p);
-    }
-    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
-    if repo.join("rooms").is_dir() {
-        return repo;
     }
     if let Ok(exe) = std::env::current_exe()
         && let Some(dir) = exe.parent()
         && dir.join("assets/rooms").is_dir()
     {
         return dir.join("assets");
+    }
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
+    if repo.join("rooms").is_dir() {
+        return repo;
     }
     PathBuf::from("assets")
 }

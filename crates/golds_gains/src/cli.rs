@@ -12,17 +12,23 @@ OPTIONS:
   --shot <FILE.png>  Render --frames frames, save the 640x360 canvas at 2x, then exit.
   --frames <N>       Frames to render before --shot is saved (default 120).
   --mute             No sound.
+  --check            Load the assets, verify every room's solution replay, and exit
+                     (0 when all pass). Prints where the assets were found.
   -h, --help         Show this help.
 
 KEYS:
   Keyboard A  WASD move, Space jump, E grab/use, Q attack, 1 2 3 abilities, Tab swap
   Keyboard B  arrows move, K jump, L grab/use, J attack, U I O abilities, P swap
+  Keyboard C  T F G H move, M jump, , grab/use, N attack, 7 8 9 abilities, . swap,
+              hold 0 reset
+  Keyboard D  [ ; ' / move (or numpad 8 4 5 6), X jump, C grab/use, Z attack,
+              4 5 6 abilities, V swap, hold B reset
   Gamepad     stick/D-pad, A jump, B grab/use, X attack, Y LT RT abilities, LB/RB swap,
               Start menu, hold Select reset
   On the title screen, press Jump on your device to join (Attack leaves), then Jump
   again or Enter to start. One player can control all four heroes with Swap.
-  Esc menu and help, Backspace (hold) reset room, F9 record replay, F10 watch solution,
-  PageUp/PageDown change room
+  Esc menu and help, F1 hint (in the menu), Backspace (hold) reset room, F9 record
+  replay, F10 watch solution, PageUp/PageDown change room
 ";
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -32,6 +38,7 @@ pub struct Opts {
     pub shot: Option<String>,
     pub frames: u32,
     pub mute: bool,
+    pub check: bool,
     pub help: bool,
 }
 
@@ -49,6 +56,7 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Opts, String> {
                 o.frames = v.parse().map_err(|_| format!("--frames: not a number: {v}"))?;
             }
             "--mute" => o.mute = true,
+            "--check" => o.check = true,
             "-h" | "--help" => o.help = true,
             _ => return Err(format!("unknown argument {a:?} (try --help)")),
         }
@@ -66,9 +74,9 @@ mod tests {
 
     #[test]
     fn parses_all_flags() {
-        let o = p("--room 2 --watch --shot out.png --frames 600 --mute").unwrap();
+        let o = p("--room 2 --watch --shot out.png --frames 600 --mute --check").unwrap();
         assert_eq!(o.room.as_deref(), Some("2"));
-        assert!(o.watch && o.mute && !o.help);
+        assert!(o.watch && o.mute && o.check && !o.help);
         assert_eq!(o.shot.as_deref(), Some("out.png"));
         assert_eq!(o.frames, 600);
     }

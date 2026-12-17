@@ -35,6 +35,7 @@ The first build takes a few minutes; later builds are fast. Useful flags:
 
 ```sh
 cargo run --release -- --room 3          # jump straight to a room (number or name)
+cargo run --release -- --check           # verify the assets and every room's solution, then exit
 cargo run --release -- --room 3 --watch  # watch the room's solution play itself
 cargo run --release -- --help            # every flag
 ```
@@ -42,7 +43,7 @@ cargo run --release -- --help            # every flag
 ## Players and controls
 
 **Joining.** The title screen is a lobby. Each player presses **Jump** on their own keyboard
-half or gamepad to join, and appears in the list with their hero. **Attack** leaves, **Left /
+layout or gamepad to join, and appears in the list with their hero. **Attack** leaves, **Left /
 Right** picks a hero, **Up / Down** picks the starting room, and **Interact** opens help. Press
 **Jump** again (or Enter) to start. Nothing else joins, so a stray key can't add a player.
 
@@ -51,16 +52,23 @@ Right** picks a hero, **Up / Down** picks the starting room, and **Interact** op
 hero. Heroes nobody controls stay put, except Andead, who lumbers after Uruk. All four must
 reach the exit.
 
-| | Keyboard A | Keyboard B | Gamepad |
-|---|---|---|---|
-| Move / aim | WASD | Arrows | Stick / D-pad |
-| Jump (join, OK) | Space | K | A |
-| Grab, throw, use | E | L | B |
-| Attack (leave) | Q | J | X |
-| Ability 1 / 2 / 3 | 1 / 2 / 3 | U / I / O | Y / LT / RT |
-| Swap hero | Tab | P | LB / RB |
-| Menu and help | Esc | Esc | Start |
-| Reset room (hold) | Backspace | Backspace | Select |
+| | Keyboard A | Keyboard B | Keyboard C | Keyboard D | Gamepad |
+|---|---|---|---|---|---|
+| Move / aim | WASD | Arrows | T F G H | `[` up, `;` left, `/` down, `'` right (or numpad 8 4 5 6) | Stick / D-pad |
+| Jump (join, OK) | Space | K | M | X | A |
+| Grab, throw, use | E | L | `,` | C | B |
+| Attack (leave) | Q | J | N | Z | X |
+| Ability 1 / 2 / 3 | 1 / 2 / 3 | U / I / O | 7 / 8 / 9 | 4 / 5 / 6 | Y / LT / RT |
+| Swap hero | Tab | P | `.` | V | LB / RB |
+| Menu and help | Esc | Esc | Esc | Esc | Start |
+| Reset room (hold) | Backspace | Backspace | 0 | B | Select |
+
+Keyboards A and B are the two halves of a couch keyboard. **Keyboards C and D** let up to four
+people share one keyboard, which is how four friends play over Parsec on a Mac host (see
+[Playing online](#playing-online)). C puts movement under the left hand and its buttons under the
+right; D is the other way round, so each also works alone on a laptop keyboard without a numpad.
+Backspace resets the room for any keyboard player; C's 0 and D's B only count once that layout
+has joined.
 
 **Menu.** Esc or Start pauses: **Resume**, **Help & Controls**, **Show hint**, **Restart
 room**, **Skip room**, **Players** (join, drop out or change hero mid-game), **Return to
@@ -77,8 +85,9 @@ Windows, `~/.config/golds-gains` on Linux.
 what your current hero can do right now, with your own device's buttons. Moves that cost a pip
 carry its icon.
 
-Other keys: **F10** watches the room's solution, **F9** records your attempt to
-`recordings/`, **PageUp / PageDown** change room, and **Cmd+Q** quits.
+Other keys: **F10** watches the room's solution, **F1** shows the next hint while paused,
+**F9** records your attempt to `recordings/`, **PageUp / PageDown** change room, and **Cmd+Q**
+quits.
 
 ### The heroes
 
@@ -208,6 +217,17 @@ room-clear screen.
   - 3: Clippy, a remote hand that grabs and carries things.
   - While Otto is in play, Show Formulas labels every weight and door requirement.
   - *Flaw:* he flees from nearby awake enemies.
+
+## Playing online
+
+There's no online code: one person hosts the game and streams it to friends with
+[Parsec](https://parsec.app), who play as if they were on the couch. A **Mac host** can't pass
+guests' gamepads through, so up to four players share its keyboard with layouts **A–D**. A
+**Windows host** gives every guest their own gamepad. Each CI run builds a ready-to-run
+**golds-gains-windows** zip (plus macOS and Linux tarballs) under the run's Artifacts on the
+[Actions tab](https://github.com/andrewmacheret/golds-gains/actions/workflows/ci.yml).
+
+The step-by-step guide is [`docs/PARSEC.md`](docs/PARSEC.md).
 
 ## The rooms
 

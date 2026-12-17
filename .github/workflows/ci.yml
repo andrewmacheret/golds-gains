@@ -22,3 +22,59 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
+
+  # Release builds people can download from the run's Artifacts section. Windows runs the
+  # full test suite too (replays must be deterministic across platforms), and every package
+  # is smoke-tested with `--check` from its own folder, with the repo's assets moved away.
+  package:
+    name: package (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows, os: windows-latest, exe: golds-gains.exe, test: true }
+          - { name: macos, os: macos-latest, exe: golds-gains, test: true }
+          - { name: linux, os: ubuntu-22.04, exe: golds-gains, test: false }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Test
+        if: matrix.test
+        run: cargo test --workspace --locked
+      - name: Build release
+        run: cargo build --release --locked
+      - name: Package
+        shell: bash
+        run: |
+          mkdir -p dist/golds-gains
+          cp "target/release/${{ matrix.exe }}" dist/golds-gains/
+          cp -R assets dist/golds-gains/
+          cp README.md LICENSE.md docs/PARSEC.md dist/golds-gains/
+      - name: Smoke-test the package
+        shell: bash
+        run: |
+          mv assets assets-moved-away
+          cd "$RUNNER_TEMP"
+          "$GITHUB_WORKSPACE/dist/golds-gains/${{ matrix.exe }}" --check
+      - name: Upload (Windows zip)
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v7
+        with:
+          name: golds-gains-windows
+          path: dist
+          if-no-files-found: error
+      - name: Tar (keeps the executable bit)
+        if: runner.os != 'Windows'
+        run: tar -czf "golds-gains-${{ matrix.name }}.tar.gz" -C dist golds-gains
+      - name: Upload (tarball)
+        if: runner.os != 'Windows'
+        uses: actions/upload-artifact@v7
+        with:
+          path: golds-gains-${{ matrix.name }}.tar.gz
+          archive: false
+          if-no-files-found: error

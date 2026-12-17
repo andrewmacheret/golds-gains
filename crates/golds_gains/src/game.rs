@@ -113,7 +113,7 @@ pub struct FrameInput {
     pub watch: bool,
     /// PageUp = -1, PageDown = 1.
     pub room_delta: i32,
-    /// H (pause screen hint).
+    /// F1 (pause screen hint; H belongs to keyboard C).
     pub hint: bool,
     /// Any key or pad button went down.
     pub any_key: bool,
@@ -645,7 +645,10 @@ impl Game {
     }
 
     fn reset_hold_frame(&mut self, inp: &FrameInput, steps: u32) {
-        let held = inp.reset_held || inp.devices.iter().any(|(_, s)| s.reset_held);
+        // Backspace is everyone's; a pad's Select or keyboard C/D's own key only counts once
+        // that device has joined, so a stray key from an empty layout can't wipe the room.
+        let own = inp.devices.iter().any(|(d, s)| s.reset_held && self.players.find(*d).is_some());
+        let held = inp.reset_held || own;
         if !held {
             self.reset_hold = 0;
             self.reset_armed = true;
@@ -1367,11 +1370,22 @@ mod tests {
         shoot(&g, "title-three");
         g.players.leave(2);
         g.players.leave(1);
+        for d in [Device::KeysB, Device::KeysC, Device::KeysD] {
+            g.players.join(d, &DeviceState::default());
+        }
+        shoot(&g, "title-four-keyboards");
+        g.players.list.truncate(1);
         for page in 0..help::PAGES {
             g.settings.help_page = page;
             g.screen = Screen::Title { help: true };
             shoot(&g, &format!("help-{page}"));
         }
+        for (d, page) in [(DeviceKind::KeysC, 0), (DeviceKind::KeysD, 3)] {
+            g.menu_device = d;
+            g.settings.help_page = page;
+            shoot(&g, &format!("help-{page}-{}", d.name().to_lowercase().replace(' ', "-")));
+        }
+        g.menu_device = DeviceKind::KeysA;
         g.start_playing(Device::KeysA);
         for _ in 0..240 {
             g.frame(&idle(), 1);
@@ -1381,6 +1395,10 @@ mod tests {
         g.players.swap(0, 1);
         g.players.list[0].device = Device::Pad(0);
         shoot(&g, "play-pad-felyna");
+        g.players.list[0].device = Device::KeysC;
+        shoot(&g, "play-keyboard-c-felyna");
+        g.players.list[0].device = Device::KeysD;
+        shoot(&g, "play-keyboard-d-felyna");
         g.players.list[0].device = Device::KeysA;
         g.players.swap(0, -1);
         g.players.swap(0, -1);

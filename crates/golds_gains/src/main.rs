@@ -2,6 +2,9 @@
 //! `whey_*` crates; this draws the 640x360 CPU canvas into a window, runs the fixed
 //! 60 Hz step, maps devices to heroes and plays sounds.
 
+// Release builds on Windows open no console window behind the game.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 mod cli;
 mod controls;
 mod game;
@@ -60,6 +63,18 @@ fn main() -> AppExit {
         return AppExit::Success;
     }
     let assets = whey_sim::assets_dir();
+    if opts.check {
+        return match check(&assets) {
+            Ok(n) => {
+                println!("golds-gains: {n} rooms verified with assets from {}", assets.display());
+                AppExit::Success
+            }
+            Err(e) => {
+                eprintln!("golds-gains: check failed ({}): {e}", assets.display());
+                AppExit::error()
+            }
+        };
+    }
     let game =
         Art::load(&assets).map_err(|e| e.to_string()).and_then(|art| Game::new(&assets, art, opts.room.as_deref()));
     let mut game = match game {
@@ -110,6 +125,27 @@ fn main() -> AppExit {
         });
     }
     app.run()
+}
+
+/// `--check`: the art compiles and every room's golden solution replay still clears it.
+fn check(assets: &std::path::Path) -> Result<usize, String> {
+    Art::load(assets).map_err(|e| format!("art: {e}"))?;
+    let rooms = whey_sim::room_files(assets);
+    if rooms.is_empty() {
+        return Err("no rooms found".into());
+    }
+    for path in &rooms {
+        let key = path.file_stem().unwrap_or_default().to_string_lossy();
+        let def = whey_sim::load_room(assets, &key).map_err(|e| format!("{key}: {e}"))?;
+        let replay = assets.join("solutions").join(format!("{key}.replay"));
+        let text = std::fs::read_to_string(&replay).map_err(|e| format!("{}: {e}", replay.display()))?;
+        let replay = whey_sim::Replay::parse(&text).map_err(|e| format!("{key}: {e}"))?;
+        let (v, _) = whey_sim::replay::verify(&def, &replay);
+        if !(v.cleared && v.hash_ok) {
+            return Err(format!("{key}: solution replay failed: {v:?}"));
+        }
+    }
+    Ok(rooms.len())
 }
 
 fn setup(

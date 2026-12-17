@@ -1,0 +1,5 @@
+# Keep LF line endings everywhere (Windows checkouts included): rooms, sprites, scripts and
+# replays are text the game parses.
+* text=auto eol=lf
+*.png binary
+*.wav binary

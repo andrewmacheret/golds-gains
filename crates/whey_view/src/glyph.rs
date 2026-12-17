@@ -4,23 +4,28 @@
 use whey_art::canvas::text_width;
 use whey_art::{Art, Canvas, Rgba};
 
-/// What kind of device a player is on. Keyboard halves have different keys; every pad
-/// shares one layout.
+/// What kind of device a player is on. The four keyboard layouts share one keyboard (or one
+/// Parsec host) and have different keys; every pad shares one layout.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum DeviceKind {
     #[default]
     KeysA,
     KeysB,
+    KeysC,
+    KeysD,
     Pad,
 }
 
 impl DeviceKind {
-    pub const ALL: [DeviceKind; 3] = [DeviceKind::KeysA, DeviceKind::KeysB, DeviceKind::Pad];
+    pub const ALL: [DeviceKind; 5] =
+        [DeviceKind::KeysA, DeviceKind::KeysB, DeviceKind::KeysC, DeviceKind::KeysD, DeviceKind::Pad];
 
     pub fn name(self) -> &'static str {
         match self {
             DeviceKind::KeysA => "KEYBOARD A",
             DeviceKind::KeysB => "KEYBOARD B",
+            DeviceKind::KeysC => "KEYBOARD C",
+            DeviceKind::KeysD => "KEYBOARD D",
             DeviceKind::Pad => "GAMEPAD",
         }
     }
@@ -77,9 +82,35 @@ pub fn label(d: DeviceKind, a: Act) -> &'static str {
         (KeysB | Pad, Down) => "↓",
         (KeysB | Pad, LeftRight) => "← →",
         (KeysB | Pad, UpDown) => "↑ ↓",
-        (KeysA | KeysB, Pause) => "ESC",
+        (KeysC, Move) => "TFGH",
+        (KeysC, Jump) => "M",
+        (KeysC, Interact) => ",",
+        (KeysC, Attack) => "N",
+        (KeysC, A1) => "7",
+        (KeysC, A2) => "8",
+        (KeysC, A3) => "9",
+        (KeysC, Swap) => ".",
+        (KeysC, Up) => "T",
+        (KeysC, Down) => "G",
+        (KeysC, LeftRight) => "F/H",
+        (KeysC, UpDown) => "T/G",
+        (KeysC, Reset) => "0",
+        (KeysD, Move) => "[ ; ' /",
+        (KeysD, Jump) => "X",
+        (KeysD, Interact) => "C",
+        (KeysD, Attack) => "Z",
+        (KeysD, A1) => "4",
+        (KeysD, A2) => "5",
+        (KeysD, A3) => "6",
+        (KeysD, Swap) => "V",
+        (KeysD, Up) => "[",
+        (KeysD, Down) => "/",
+        (KeysD, LeftRight) => "; '",
+        (KeysD, UpDown) => "[ /",
+        (KeysD, Reset) => "B",
         (KeysA | KeysB, Reset) => "BKSP",
-        (KeysA | KeysB, Start) => "ENTER",
+        (KeysA | KeysB | KeysC | KeysD, Pause) => "ESC",
+        (KeysA | KeysB | KeysC | KeysD, Start) => "ENTER",
         (Pad, Move) => "STICK",
         (Pad, Jump) => "A",
         (Pad, Interact) => "B",

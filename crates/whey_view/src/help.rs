@@ -285,8 +285,8 @@ fn tabs(c: &mut Canvas, art: &Art, page: usize, d: DeviceKind) {
 
 fn controls_page(c: &mut Canvas, art: &Art, d: DeviceKind) {
     let (cream, grey, gold) = (art.color("cream"), art.color("grey_light"), art.color("gold"));
-    let cols = [210, 330, 450];
-    let col_w = 110;
+    let col_w = 84;
+    let cols: [i32; 5] = std::array::from_fn(|k| 196 + k as i32 * col_w);
     let top = 34;
     for (k, dk) in DeviceKind::ALL.iter().enumerate() {
         let cx = cols[k] + col_w / 2;
@@ -305,7 +305,7 @@ fn controls_page(c: &mut Canvas, art: &Art, d: DeviceKind) {
     for (r, (act, name)) in CONTROL_ROWS.iter().enumerate() {
         let y = top + 17 + r as i32 * 15;
         if r % 2 == 0 {
-            c.fill_rect_a(60, y - 4, 500, 15, ink(art), 90);
+            c.fill_rect_a(60, y - 4, 560, 15, ink(art), 90);
         }
         c.text_outline(70, y, name, cream, ink(art));
         for (k, dk) in DeviceKind::ALL.iter().enumerate() {

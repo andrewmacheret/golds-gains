@@ -409,14 +409,19 @@ pub fn title(c: &mut Canvas, art: &Art, frame: u32, lobby: &Lobby) {
         if blink {
             centred(c, 126, "PRESS JUMP TO JOIN", cream, ink);
         }
-        let mut x = 156;
-        for d in DeviceKind::ALL {
-            x += glyph::keycap(c, art, x, 146, d, Act::Jump) + 4;
-            x += c.text_outline(x, 146, d.name(), grey, ink) + 22;
+        for (row, kinds) in DeviceKind::ALL.chunks(3).enumerate() {
+            let y = 144 + row as i32 * 14;
+            let w: i32 = kinds.iter().map(|&d| join_width(d)).sum::<i32>() + 22 * (kinds.len() as i32 - 1);
+            let mut x = 320 - w / 2;
+            for &d in kinds {
+                glyph::keycap(c, art, x, y, d, Act::Jump);
+                c.text_outline(x + glyph::keycap_width(d, Act::Jump) + 4, y, d.name(), grey, ink);
+                x += join_width(d) + 22;
+            }
         }
-        centred(c, 172, "ONE PLAYER? JOIN ALONE AND CONTROL ALL FOUR", gold, ink);
-        centred(c, 184, "HEROES, SWAPPING BETWEEN THEM WHENEVER YOU LIKE.", gold, ink);
-        centred(c, 204, "FRIENDS JOIN ON THEIR OWN DEVICES (UP TO 4).", grey, ink);
+        centred(c, 182, "ONE PLAYER? JOIN ALONE AND CONTROL ALL FOUR", gold, ink);
+        centred(c, 194, "HEROES, SWAPPING BETWEEN THEM WHENEVER YOU LIKE.", gold, ink);
+        centred(c, 214, "FRIENDS JOIN ON THEIR OWN DEVICES (UP TO 4).", grey, ink);
     } else {
         let d = slots[0].kind;
         centred(c, 104, if slots.len() == 1 { "1 PLAYER" } else { "PLAYERS" }, gold, ink);
@@ -608,6 +613,11 @@ pub fn the_end(c: &mut Canvas, art: &Art, frame: u32, d: DeviceKind) {
     if (frame / 30).is_multiple_of(2) {
         hint_centred(c, art, 250, &[(Act::Jump, "BACK TO THE TITLE")], d, art.color("gold"));
     }
+}
+
+/// One "[jump] KEYBOARD A" entry in the lobby's join list.
+fn join_width(d: DeviceKind) -> i32 {
+    glyph::keycap_width(d, Act::Jump) + 4 + whey_art::canvas::text_width(d.name())
 }
 
 #[cfg(test)]
