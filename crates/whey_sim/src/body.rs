@@ -262,6 +262,11 @@ impl Body {
         matches!(&self.kind, Kind::Archer(a) if a.armored)
     }
 
+    /// Gym rats (and Logan) stop to listen to an MLM pitch. Globolds have heard it all before.
+    pub fn hears_pitches(&self) -> bool {
+        matches!(self.kind, Kind::Rat(_))
+    }
+
     pub fn is_familiar(&self) -> bool {
         matches!(self.kind, Kind::Jimothy | Kind::Clippy)
     }

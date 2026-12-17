@@ -37,7 +37,7 @@ pub fn sfx_for(ev: &Event, w: &World) -> Option<Sfx> {
         Ev::Break => Sfx::Break,
         Ev::ChargeAlert => Sfx::ChargeAlert,
         Ev::ChargeBonk => Sfx::HeavyLand,
-        Ev::ChargeHit | Ev::Command => Sfx::Grunt,
+        Ev::ChargeHit | Ev::Command | Ev::Pitch => Sfx::Grunt,
         Ev::Hit(j) => match w.bodies.get(j as usize).map(|b| &b.kind) {
             Some(Kind::Rat(_) | Kind::Archer(_)) => Sfx::RatHit,
             Some(Kind::Hero(_)) | None => return None,

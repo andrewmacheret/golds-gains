@@ -805,6 +805,45 @@ fn the_chalk_bullet_costs_swoll_and_knocks_out_a_rat() {
 }
 
 #[test]
+fn an_mlm_pitch_holds_rats_in_earshot_while_uruk_stands_still() {
+    // A full-height wall keeps Andead from seeing (and charging) the awake rat.
+    let tiles_ = FLAT
+        .lines()
+        .enumerate()
+        .map(|(r, l)| if (1..9).contains(&r) { format!("{}#{}", &l[..16], &l[17..]) } else { l.to_string() })
+        .collect::<Vec<_>>()
+        .join("\n")
+        .replace("U     A     F     O ", "U    r       #A F O ");
+    let mut w = empty_room(&tiles_, "Exit(at: 'e'), Rat(at: 'r')");
+    let rat = FIRST_ENTITY;
+    idle(&mut w, 2);
+    let x = w.bodies[rat].x;
+    let ux = w.bodies[URUK].x;
+    for _ in 0..240 {
+        w.step(&inp(URUK, Buttons::A3 | Buttons::RIGHT));
+        assert!(w.heroes[URUK].pitching, "he keeps talking");
+        assert!(!w.heroes[URUK].downed, "nobody bites a man mid-pitch");
+    }
+    assert_eq!(w.bodies[rat].x, x, "the rat stands there listening");
+    assert_eq!(w.bodies[URUK].x, ux, "Uruk can't walk and pitch");
+    assert_eq!(w.heroes[URUK].pips, 0, "pitching is free");
+    idle(&mut w, world_pitch_hold() + 1);
+    assert!(!w.heroes[URUK].pitching);
+    assert!(w.bodies[rat].stun == 0, "and snaps out of it once he stops");
+
+    // Not learned yet: before Trent's meet the button does nothing.
+    let text = format!("Room(name: \"T\", tiles: r#\"\n{tiles_}\n\"#, entities: [Exit(at: 'e'), Rat(at: 'r')])");
+    let mut w = World::new(&RoomDef::parse(&text, "07_t").unwrap());
+    idle(&mut w, 2);
+    run(&mut w, 30, inp(URUK, Buttons::A3));
+    assert!(!w.heroes[URUK].pitching, "no MLM Pitch before Trent teaches it");
+}
+
+fn world_pitch_hold() -> u32 {
+    whey_sim::heroes::PITCH_HOLD as u32
+}
+
+#[test]
 fn uruk_can_tap_out_too_and_be_hauled_from_the_start() {
     let mut w = empty_room(HAUL, "Exit(at: 'e'), Refill(at: 's', item: Station), Refill(at: 'k', item: Outlet)");
     idle(&mut w, 10);

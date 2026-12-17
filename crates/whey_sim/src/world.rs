@@ -72,6 +72,7 @@ pub enum Ev {
     Command,
     Flee,
     TrashTalk,
+    Pitch,
     Shift(u8),
     ShiftFail,
     Noise(i32),
@@ -141,6 +142,8 @@ pub struct HeroState {
     pub haste: u8,
     pub crashed: bool,
     pub climbing: bool,
+    /// Holding forth about UPLINK: gym rats in earshot stand there, stunned.
+    pub pitching: bool,
     // Andead
     pub braced: bool,
     /// Dragging a downed Uruk along the floor.
@@ -181,6 +184,7 @@ impl HeroState {
             haste: 0,
             crashed: false,
             climbing: false,
+            pitching: false,
             braced: false,
             hauling: false,
             charge: Charge::Idle,
@@ -340,6 +344,8 @@ pub struct World {
     pub cur: [Buttons; 4],
     pub prev: [Buttons; 4],
     pub cleared: bool,
+    /// Learned abilities usable in this room (see [`crate::ability`]).
+    pub known: crate::ability::Known,
     #[serde(skip)]
     pub events: Vec<Event>,
 }
@@ -374,6 +380,7 @@ impl World {
             cur: [Buttons::NONE; 4],
             prev: [Buttons::NONE; 4],
             cleared: false,
+            known: crate::ability::known_in(&room.key),
             events: Vec::new(),
         };
         for (i, h) in HeroId::ALL.iter().enumerate() {
@@ -548,6 +555,11 @@ impl World {
 
     /// Uruk and Andead are both down. Uruk is the only one who revives anyone else, and only
     /// Andead can haul Uruk to a refill, so nobody is left to get anyone up: time to restart.
+    /// Whether a learned ability is usable in this room.
+    pub fn knows(&self, a: crate::ability::Ability) -> bool {
+        self.known.has(a)
+    }
+
     pub fn rest_day(&self) -> bool {
         self.heroes[heroes::URUK].downed && self.heroes[heroes::ANDEAD].downed
     }

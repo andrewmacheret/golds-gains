@@ -1,5 +1,6 @@
 //! The four heroes, their familiars, abilities and flaws.
 
+use crate::ability::Ability;
 use crate::body::*;
 use crate::fixed::*;
 use crate::input::Buttons;
@@ -13,6 +14,9 @@ pub const OTTO: usize = 3;
 
 pub const SUPER_JUMP: i32 = 2304;
 pub const AURA_RANGE: i32 = tiles(4);
+/// How far Uruk's MLM Pitch carries, and how long a listener stays stunned after he stops.
+pub const PITCH_RANGE: i32 = tiles(6);
+pub const PITCH_HOLD: i32 = 20;
 pub const CLIPPY_TETHER: i32 = tiles(10);
 pub const AIM_RANGE: i32 = tiles(12);
 pub const DART_RANGE: i32 = tiles(14);
@@ -521,6 +525,9 @@ pub fn update(w: &mut World) {
 }
 
 fn control(w: &mut World, i: usize) {
+    if i == URUK {
+        w.heroes[URUK].pitching = false;
+    }
     if w.heroes[i].downed {
         brake(w, i);
         if w.heroes[i].claimed && w.held(i, Buttons::JUMP) && !w.bodies[i].frozen {
@@ -599,6 +606,16 @@ fn control(w: &mut World, i: usize) {
     }
     if w.heroes[i].climbing {
         climb(w, i);
+        return;
+    }
+    if i == URUK
+        && w.held(URUK, Buttons::A3)
+        && w.knows(Ability::MlmPitch)
+        && w.bodies[URUK].grounded
+        && w.bodies[URUK].carrying.is_none()
+    {
+        brake(w, URUK);
+        mlm_pitch(w);
         return;
     }
     let hauling = i == ANDEAD && w.heroes[ANDEAD].hauling;
@@ -780,7 +797,11 @@ fn uruk_actions(w: &mut World) {
         interact_carry(w, URUK);
     }
     // Chalk Bullet: a fistful of chalk, thrown hard. Knocks a rat out cold; costs 1 Swoll.
-    if w.pressed(URUK, Buttons::ATTACK) && w.heroes[URUK].cooldown == 0 && spend(w, URUK) {
+    if w.pressed(URUK, Buttons::ATTACK)
+        && w.knows(Ability::ChalkBullet)
+        && w.heroes[URUK].cooldown == 0
+        && spend(w, URUK)
+    {
         w.heroes[URUK].cooldown = 20;
         let b = &w.bodies[URUK];
         let (x, y, f) = (b.cx() + b.facing * px(8), b.y + px(8), b.facing);
@@ -832,6 +853,41 @@ fn swoll_aura(w: &mut World) {
     }
     w.emit_at(Ev::Heal, URUK);
     w.say(URUK, "FEEL THE SWOLL!", 60);
+}
+
+/// MLM Pitch, while {A3} is held: Uruk stands still and pitches, and every awake gym rat (and
+/// Logan) in earshot stops to listen, stunned, until a moment after he stops. Free.
+fn mlm_pitch(w: &mut World) {
+    const LINES: [&str; 4] = [
+        "Have you heard about UPLINK?",
+        "Be your own boss, bro!",
+        "It's not a pyramid. It's a triangle.",
+        "Sign up two friends...",
+    ];
+    let started = !w.heroes[URUK].pitching;
+    w.heroes[URUK].pitching = true;
+    if started || w.tick.is_multiple_of(120) {
+        let line = LINES[(w.tick / 120) as usize % LINES.len()];
+        w.say(URUK, line, 100);
+        w.emit_at(Ev::Pitch, URUK);
+    }
+    let (ux, uy) = (w.bodies[URUK].cx(), w.bodies[URUK].cy());
+    for j in FIRST_ENTITY..w.bodies.len() {
+        let b = &w.bodies[j];
+        if !b.is_awake_enemy() || !b.hears_pitches() || b.flight.is_some() {
+            continue;
+        }
+        let (dx, dy) = ((b.cx() - ux) as i64, (b.cy() - uy) as i64);
+        if dx * dx + dy * dy > (PITCH_RANGE as i64).pow(2) {
+            continue;
+        }
+        let fresh = w.bodies[j].stun == 0;
+        w.bodies[j].stun = w.bodies[j].stun.max(PITCH_HOLD);
+        w.bodies[j].vx = 0;
+        if fresh {
+            w.say(j, "...go on.", 60);
+        }
+    }
 }
 
 /// "ANDEAD! STOP! / HERE! / HEEL!" Free: Uruk just yells.
@@ -987,7 +1043,7 @@ fn felyna_actions(w: &mut World) {
             if w.pressed(FELYNA, Buttons::A1) {
                 spell(w, fartflame);
             }
-            if w.pressed(FELYNA, Buttons::A2) {
+            if w.pressed(FELYNA, Buttons::A2) && w.knows(Ability::SleepingGas) {
                 spell(w, sleep_gas);
             }
         }
@@ -1251,7 +1307,7 @@ fn otto_actions(w: &mut World) {
         }
         return;
     }
-    if w.pressed(OTTO, Buttons::A1) {
+    if w.pressed(OTTO, Buttons::A1) && w.knows(Ability::ProtectSheet) {
         if w.heroes[OTTO].pips == 0 {
             out_of_pips(w, OTTO);
             return;
@@ -1260,7 +1316,7 @@ fn otto_actions(w: &mut World) {
         w.heroes[OTTO].aim = Some(Aim { kind: AimKind::Bubble, target: t });
         return;
     }
-    if w.pressed(OTTO, Buttons::A2) {
+    if w.pressed(OTTO, Buttons::A2) && w.knows(Ability::FreezePanes) {
         if w.heroes[OTTO].pips == 0 && w.heroes[OTTO].frozen.is_none() {
             out_of_pips(w, OTTO);
             return;

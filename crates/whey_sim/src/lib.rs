@@ -7,6 +7,7 @@
 // Bodies are addressed by stable index throughout the sim, so index loops are the clearest form.
 #![allow(clippy::needless_range_loop)]
 
+pub mod ability;
 pub mod body;
 pub mod enemies;
 pub mod fixed;
@@ -21,6 +22,7 @@ pub mod script;
 pub mod tiles;
 pub mod world;
 
+pub use ability::Ability;
 pub use body::{Form, HeroId, Kind};
 pub use input::{Buttons, TickInput};
 pub use replay::{Recorder, Replay};

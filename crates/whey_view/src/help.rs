@@ -7,6 +7,7 @@ use crate::glyph::{self, Act, DeviceKind, keycap, keycap_width, rich_outline, ri
 use crate::scene::draw_sprite_centred;
 use crate::ui::{HERO_NAMES, big_text, big_width};
 use crate::{W, draw_sprite};
+use whey_sim::ability::Known;
 use whey_sim::world::Refill;
 
 pub const PAGES: usize = 6;
@@ -26,6 +27,8 @@ pub struct Ability {
     pub cost: Cost,
     /// One line; `{TOKEN}`s become the reader's buttons.
     pub desc: &'static str,
+    /// Learned partway through the campaign; until then the row is greyed out.
+    pub learn: Option<whey_sim::Ability>,
 }
 
 pub struct HeroHelp {
@@ -41,7 +44,18 @@ pub struct HeroHelp {
 }
 
 const fn ab(keys: &'static [Act], name: &'static str, cost: Cost, desc: &'static str) -> Ability {
-    Ability { keys, name, cost, desc }
+    Ability { keys, name, cost, desc, learn: None }
+}
+
+/// An ability the campaign teaches partway through.
+const fn learned(
+    keys: &'static [Act],
+    name: &'static str,
+    cost: Cost,
+    desc: &'static str,
+    learn: whey_sim::Ability,
+) -> Ability {
+    Ability { keys, name, cost, desc, learn: Some(learn) }
 }
 
 use Cost::{Free, Pip};
@@ -71,11 +85,12 @@ pub const HEROES: [HeroHelp; 4] = [
                 Free,
                 "THROW WHILE RISING: HE LETS GO AT THE TOP OF THE JUMP, FOR EXTRA HEIGHT.",
             ),
-            ab(
+            learned(
                 &[Act::Attack],
                 "CHALK BULLET",
                 Pip,
                 "A FASTBALL OF CHALK: KNOCKS A RAT OUT COLD AND HITS TARGET BUTTONS.",
+                whey_sim::Ability::ChalkBullet,
             ),
             ab(
                 &[Act::A1],
@@ -84,6 +99,13 @@ pub const HEROES: [HeroHelp; 4] = [
                 "DOWNED FRIENDS NEARBY GET UP. THEY STAY DOWN UNTIL THEN. FREE IF NOBODY IS DOWN.",
             ),
             ab(&[Act::A2], "COMMAND", Free, "SHOUT AT ANDEAD: COME HERE, HEEL, OR STOP CHARGING."),
+            learned(
+                &[Act::A3],
+                "MLM PITCH",
+                Free,
+                "HOLD: HE STANDS STILL AND PITCHES UPLINK. GYM RATS NEARBY STOP TO LISTEN.",
+                whey_sim::Ability::MlmPitch,
+            ),
         ],
     },
     HeroHelp {
@@ -119,7 +141,13 @@ pub const HEROES: [HeroHelp; 4] = [
             ab(&[Act::Jump], "BUTT THRUSTER", Pip, "A FART OUT THE BACK: JUMP AGAIN IN MID-AIR (ELF ONLY)."),
             ab(&[Act::Attack], "THUNDER BELCH", Pip, "OUT THE FRONT: SHOVES LIGHT THINGS AND STUNS ENEMIES."),
             ab(&[Act::A1], "FARTFLAME", Pip, "OUT THE BACK: BURNS WEBS AND SINGES ENEMIES. FACE AWAY TO AIM."),
-            ab(&[Act::A2], "SLEEPING GAS", Pip, "OUT THE BACK: A CLOUD BEHIND HER PUTS ENEMIES TO SLEEP."),
+            learned(
+                &[Act::A2],
+                "SLEEPING GAS",
+                Pip,
+                "OUT THE BACK: A CLOUD BEHIND HER PUTS ENEMIES TO SLEEP.",
+                whey_sim::Ability::SleepingGas,
+            ),
             ab(&[Act::A3], "SHAPESHIFT", Free, "ELF (140 LB) <> PANTHER (95 LB, POUNCE: {ATTACK}). BACK TO ELF TOOTS."),
             ab(
                 &[Act::Interact],
@@ -139,8 +167,20 @@ pub const HEROES: [HeroHelp; 4] = [
         forms: &["otto.idle"],
         abilities: &[
             ab(&[Act::Attack], "APPLY SLICER", Free, "DARTS FLY TO NEARBY ENEMIES AND TARGET BUTTONS."),
-            ab(&[Act::A1], "PROTECT SHEET", Pip, "HOLD, PICK A FRIEND WITH {LR}, LET GO: A BUBBLE BLOCKS 1 HIT."),
-            ab(&[Act::A2], "FREEZE PANES", Pip, "HOLD, PICK WITH {LR}, LET GO: FREEZES IT IN PLACE. UNFREEZE FREE."),
+            learned(
+                &[Act::A1],
+                "PROTECT SHEET",
+                Pip,
+                "HOLD, PICK A FRIEND WITH {LR}, LET GO: A BUBBLE BLOCKS 1 HIT.",
+                whey_sim::Ability::ProtectSheet,
+            ),
+            learned(
+                &[Act::A2],
+                "FREEZE PANES",
+                Pip,
+                "HOLD, PICK WITH {LR}, LET GO: FREEZES IT IN PLACE. UNFREEZE FREE.",
+                whey_sim::Ability::FreezePanes,
+            ),
             ab(&[Act::A3], "CLIPPY", Pip, "A FLYING HAND THAT FITS THROUGH BARS. {INTERACT} USES THINGS."),
             ab(&[], "SHOW FORMULAS", Free, "WHILE SOMEONE PLAYS OTTO, EVERY WEIGHT SHOWS ITS POUNDS."),
         ],
@@ -201,12 +241,13 @@ pub fn refills_for(h: usize) -> Vec<&'static str> {
 }
 
 /// Draw help page `page` (0 = controls) for a reader on `d`. The caller dims the backdrop.
-pub fn draw(c: &mut Canvas, art: &Art, page: usize, d: DeviceKind, frame: u32) {
+/// Abilities not in `known` yet are greyed out with where they're learned.
+pub fn draw(c: &mut Canvas, art: &Art, page: usize, d: DeviceKind, frame: u32, known: Known) {
     let page = page.min(PAGES - 1);
     tabs(c, art, page, d);
     match page {
         0 => controls_page(c, art, d),
-        p if p <= HEROES.len() => hero_page(c, art, p - 1, d, frame),
+        p if p <= HEROES.len() => hero_page(c, art, p - 1, d, frame, known),
         _ => refills_page(c, art, d, frame),
     }
     let footer = [(Act::LeftRight, "PAGE"), (Act::Pause, "BACK")];
@@ -287,7 +328,7 @@ fn controls_page(c: &mut Canvas, art: &Art, d: DeviceKind) {
     }
 }
 
-fn hero_page(c: &mut Canvas, art: &Art, h: usize, d: DeviceKind, frame: u32) {
+fn hero_page(c: &mut Canvas, art: &Art, h: usize, d: DeviceKind, frame: u32, known: Known) {
     let help = &HEROES[h];
     let (cream, grey, gold) = (art.color("cream"), art.color("grey_light"), art.color("gold"));
     let colour = art.color(help.colour);
@@ -331,9 +372,13 @@ fn hero_page(c: &mut Canvas, art: &Art, h: usize, d: DeviceKind, frame: u32) {
     c.text_outline(96, top, "ABILITY", grey, ink(art));
     c.text_outline(196, top, "COST", grey, ink(art));
     c.text_outline(DESC_X, top, "WHAT IT DOES", grey, ink(art));
+    // Rows shrink a little when a hero has more than eight, so the last stays above the footer.
+    let row_h = 26.min(208 / help.abilities.len().max(1) as i32);
     for (r, a) in help.abilities.iter().enumerate() {
-        let y = top + 18 + r as i32 * 26;
-        c.fill_rect_a(16, y - 6, 608, 24, ink(art), if r % 2 == 0 { 140 } else { 80 });
+        let y = top + 18 + r as i32 * row_h;
+        let locked = a.learn.is_some_and(|l| !known.has(l));
+        let (gold, cream) = if locked { (art.color("grey"), art.color("grey")) } else { (gold, cream) };
+        c.fill_rect_a(16, y - 6, 608, row_h - 2, ink(art), if r % 2 == 0 { 140 } else { 80 });
         let mut kx = 24;
         if a.keys.is_empty() {
             c.text_outline(kx, y, "ALWAYS", grey, ink(art));
@@ -354,7 +399,15 @@ fn hero_page(c: &mut Canvas, art: &Art, h: usize, d: DeviceKind, frame: u32) {
                 c.text_outline(206, y, "1", cream, ink(art));
             }
         }
-        let lines = rich_wrap(a.desc, DESC_W, d);
+        let taught;
+        let desc = match a.learn {
+            Some(l) if locked => {
+                taught = format!("NOT LEARNED YET. COMES FROM {}.", l.taught_at());
+                taught.as_str()
+            }
+            _ => a.desc,
+        };
+        let lines = rich_wrap(desc, DESC_W, d);
         let dy = if lines.len() > 1 { -5 } else { 0 };
         for (k, line) in lines.iter().enumerate().take(2) {
             rich_outline(c, art, (DESC_X, y + dy + k as i32 * 11), line, d, cream);

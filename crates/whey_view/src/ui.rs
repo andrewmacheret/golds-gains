@@ -1,11 +1,11 @@
 //! HUD and full-screen cards (title, banner, pause, clear, end).
 
 use whey_art::{Art, Blit, Canvas, Rgba, font};
-use whey_sim::World;
 use whey_sim::body::{CLIPPY, Form, Kind};
 use whey_sim::heroes::{ANDEAD, FELYNA, OTTO, URUK};
 use whey_sim::room::RoomDef;
 use whey_sim::world::Charge;
+use whey_sim::{Ability, World};
 
 use crate::glyph::{self, Act, DeviceKind};
 use crate::scene::{draw_sprite_centred, hero_base};
@@ -128,8 +128,13 @@ mod keys {
     pub const SET_DOWN: &[Key] = &[(Interact, "SET DOWN", false)];
     pub const CARRY: &[Key] = &[(Interact, "THROW", false), (UpDown, "POWER", false)];
     pub const CLIMB: &[Key] = &[(UpDown, "CLIMB", false), (LeftRight, "STEP OFF", false)];
-    pub const URUK: &[Key] =
-        &[(Attack, "CHALK", true), (A1, "AURA", true), (A2, "COMMAND", false), (Interact, "SPOT ME", false)];
+    pub const URUK: &[Key] = &[
+        (Attack, "CHALK", true),
+        (A1, "AURA", true),
+        (A2, "COMMAND", false),
+        (A3, "PITCH", false),
+        (Interact, "SPOT ME", false),
+    ];
     pub const BRACED: &[Key] = &[(A1, "STAND UP", false)];
     pub const ANDEAD: &[Key] = &[(Attack, "SMASH", true), (A1, "BACK DAY", false), (Interact, "LEVER", false)];
     pub const HAUL: &[Key] = &[(Interact, "HAUL URUK", false), (Attack, "SMASH", true), (A1, "BACK DAY", false)];
@@ -169,9 +174,27 @@ mod keys {
     ];
 }
 
-/// What a hero can do right now, for the bottom row. Follows the hero's state: carrying,
-/// climbing, braced, hauling, Felyna's form, a familiar out, or Otto aiming.
-pub fn hero_keys(w: &World, h: usize) -> &'static [Key] {
+/// The ability a bottom-row entry needs, if the campaign teaches it partway through.
+fn needs(name: &str) -> Option<Ability> {
+    Some(match name {
+        "CHALK" => Ability::ChalkBullet,
+        "SLEEP GAS" => Ability::SleepingGas,
+        "SHEET" => Ability::ProtectSheet,
+        "FREEZE" => Ability::FreezePanes,
+        "PITCH" => Ability::MlmPitch,
+        _ => return None,
+    })
+}
+
+/// What a hero can do right now, for the bottom row, leaving out anything not learned yet.
+pub fn hero_keys(w: &World, h: usize) -> Vec<Key> {
+    let all = state_keys(w, h);
+    all.iter().copied().filter(|(_, name, _)| needs(name).is_none_or(|a| w.knows(a))).collect()
+}
+
+/// Follows the hero's state: carrying, climbing, braced, hauling, Felyna's form, a familiar
+/// out, or Otto aiming.
+fn state_keys(w: &World, h: usize) -> &'static [Key] {
     let (hs, b) = (&w.heroes[h], &w.bodies[h]);
     if hs.downed && b.carried_by.is_none() {
         return keys::DOWNED;
@@ -235,7 +258,7 @@ pub fn play_hints(c: &mut Canvas, art: &Art, w: &World, hud: &Hud) {
     let items = menu_pills(hud);
     let hero = (0..4).find(|&h| hud.players[h] == Some(0));
     let keys = hero.map(|h| hero_keys(w, h)).unwrap_or_default();
-    c.fill_rect_a(2, 344, hints_width(&items, keys, d) + 12, 15, art.color("ink"), 170);
+    c.fill_rect_a(2, 344, hints_width(&items, &keys, d) + 12, 15, art.color("ink"), 170);
     let cream = art.color("cream");
     let mut x = 6 + glyph::hint_row(c, art, (6, 348), &items, d, cream);
     if let Some(h) = hero.filter(|_| !keys.is_empty()) {
@@ -442,13 +465,13 @@ pub fn title(c: &mut Canvas, art: &Art, frame: u32, lobby: &Lobby) {
 pub fn title_help(c: &mut Canvas, art: &Art, frame: u32, page: usize, d: DeviceKind) {
     title_backdrop(c, art, frame);
     dim(c, art, 215);
-    help::draw(c, art, page, d, frame);
+    help::draw(c, art, page, d, frame, whey_sim::ability::Known::ALL);
 }
 
-/// The help pages over a paused room.
-pub fn help_overlay(c: &mut Canvas, art: &Art, frame: u32, page: usize, d: DeviceKind) {
+/// The help pages over a paused room, greying out what this room doesn't know yet.
+pub fn help_overlay(c: &mut Canvas, art: &Art, frame: u32, page: usize, d: DeviceKind, w: &World) {
     dim(c, art, 225);
-    help::draw(c, art, page, d, frame);
+    help::draw(c, art, page, d, frame, w.known);
 }
 
 pub struct PauseMenu<'a> {
@@ -543,16 +566,33 @@ pub fn players_menu(c: &mut Canvas, art: &Art, slots: &[Slot], device: DeviceKin
     hint_centred(c, art, 346, &[(Act::LeftRight, "CHANGE HERO"), (Act::Pause, "BACK")], device, gold);
 }
 
+/// The room-clear card, with a reward card under it when the room teaches something.
 pub fn cleared(c: &mut Canvas, art: &Art, def: &RoomDef, ticks: u32, frame: u32, d: DeviceKind) {
     let ink = art.color("ink");
-    dim(c, art, 140);
+    let rewards = whey_sim::ability::rewards(&def.key);
+    dim(c, art, if rewards.is_empty() { 140 } else { 190 });
+    let top = if rewards.is_empty() { 120 } else { 60 };
     let s = "ROOM CLEAR!";
-    big_text(c, 320 - big_width(s, 4) / 2, 120, s, 4, art.color("gold"), ink);
-    centred(c, 160, &def.name.to_uppercase(), art.color("cream"), ink);
+    big_text(c, 320 - big_width(s, 4) / 2, top, s, 4, art.color("gold"), ink);
+    centred(c, top + 40, &def.name.to_uppercase(), art.color("cream"), ink);
     let secs = ticks / 60;
-    centred(c, 174, &format!("TIME {}:{:02}", secs / 60, secs % 60), art.color("grey_light"), ink);
+    centred(c, top + 54, &format!("TIME {}:{:02}", secs / 60, secs % 60), art.color("grey_light"), ink);
+    let mut y = top + 80;
+    if !rewards.is_empty() {
+        let h = 26 + rewards.len() as i32 * 30;
+        c.panel(60, y, 520, h, art.color("ink_soft"), art.color("gold"));
+        centred(c, y + 8, whey_sim::ability::reward_intro(&def.key), art.color("gold"), ink);
+        for (k, a) in rewards.iter().enumerate() {
+            let ry = y + 26 + k as i32 * 30;
+            let help = &help::HEROES[a.hero()];
+            draw_sprite_centred(c, art, help.forms[0], frame, 86, ry + 14, &Blit::default());
+            c.text_outline(110, ry + 2, a.name(), art.color(help.colour), ink);
+            c.text_outline(110, ry + 13, a.blurb(), art.color("cream"), ink);
+        }
+        y += h + 14;
+    }
     if (frame / 30).is_multiple_of(2) {
-        hint_centred(c, art, 200, &[(Act::Jump, "CONTINUE")], d, art.color("gold"));
+        hint_centred(c, art, y, &[(Act::Jump, "CONTINUE")], d, art.color("gold"));
     }
 }
 
@@ -560,8 +600,8 @@ pub fn the_end(c: &mut Canvas, art: &Art, frame: u32, d: DeviceKind) {
     let ink = art.color("ink");
     dim(c, art, 200);
     big_text(c, 320 - big_width("YOU GOT OUT!", 4) / 2, 100, "YOU GOT OUT!", 4, art.color("gold"), ink);
-    centred(c, 146, "THAT'S THE WHOLE PROTOTYPE. THANKS FOR PLAYING!", art.color("cream"), ink);
-    centred(c, 160, "MORE ROOMS COME IN STAGE 4.", art.color("grey_light"), ink);
+    centred(c, 146, "THAT'S THE PROLOGUE AND ZONE 1. THANKS FOR PLAYING!", art.color("cream"), ink);
+    centred(c, 160, "THE LOCKER ROOM AND THE OFFICE ARE NEXT.", art.color("grey_light"), ink);
     for (k, name) in ["uruk.cast", "andead.idle", "felyna.idle", "otto.idle"].iter().enumerate() {
         draw_sprite(c, art, name, frame + k as u32 * 9, 230 + k as i32 * 60, 230, &Blit::default());
     }
@@ -582,6 +622,18 @@ mod tests {
                 let w = hints_width(&menu_pills(&hud), keys, d) + 12;
                 assert!(w <= W as i32, "{d:?} {keys:?}: {w} px");
             }
+        }
+    }
+
+    #[test]
+    fn every_reward_card_line_fits_its_panel() {
+        for a in Ability::ALL {
+            let w = whey_art::canvas::text_width(a.blurb());
+            assert!(110 + w <= 574, "{a:?}: {w} px");
+        }
+        for n in [4, 9, 10, 11] {
+            let s = whey_sim::ability::reward_intro(&format!("{n:02}_x"));
+            assert!(whey_art::canvas::text_width(s) <= 510, "{s}");
         }
     }
 }

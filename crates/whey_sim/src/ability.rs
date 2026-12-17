@@ -1,0 +1,152 @@
+//! Abilities learned along the campaign (docs/PUZZLES.md §2).
+//!
+//! Everything not listed here is known from the start. A learned ability is known in every
+//! room after the one that teaches it, by room number (the `NN_` prefix of the room key).
+//! Rooms without a number (tests, sandboxes) know everything.
+
+use serde::Serialize;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize)]
+pub enum Ability {
+    ChalkBullet,
+    SleepingGas,
+    ProtectSheet,
+    FreezePanes,
+    MlmPitch,
+    /// Announced after Logan; first used in Zone 2.
+    Meathooks,
+}
+
+impl Ability {
+    pub const ALL: [Ability; 6] = [
+        Ability::ChalkBullet,
+        Ability::SleepingGas,
+        Ability::ProtectSheet,
+        Ability::FreezePanes,
+        Ability::MlmPitch,
+        Ability::Meathooks,
+    ];
+
+    /// Number of the room whose clear teaches it.
+    pub fn taught_by(self) -> u32 {
+        match self {
+            Ability::ChalkBullet | Ability::SleepingGas | Ability::ProtectSheet => 4,
+            Ability::FreezePanes => 9,
+            Ability::MlmPitch => 10,
+            Ability::Meathooks => 11,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Ability::ChalkBullet => "CHALK BULLET",
+            Ability::SleepingGas => "SLEEPING GAS",
+            Ability::ProtectSheet => "PROTECT SHEET",
+            Ability::FreezePanes => "FREEZE PANES",
+            Ability::MlmPitch => "MLM PITCH",
+            Ability::Meathooks => "LOGAN'S MEATHOOKS",
+        }
+    }
+
+    /// Who learns it (hero index: Uruk, Andead, Felyna, Otto).
+    pub fn hero(self) -> usize {
+        match self {
+            Ability::ChalkBullet | Ability::MlmPitch => 0,
+            Ability::Meathooks => 1,
+            Ability::SleepingGas => 2,
+            Ability::ProtectSheet | Ability::FreezePanes => 3,
+        }
+    }
+
+    /// Where the campaign teaches it, for a locked row on the help page.
+    pub fn taught_at(self) -> &'static str {
+        match self {
+            Ability::ChalkBullet | Ability::SleepingGas | Ability::ProtectSheet => "DOD'S FINAL EXAM",
+            Ability::FreezePanes => "SALMONLEENA",
+            Ability::MlmPitch => "TRENT'S MEET",
+            Ability::Meathooks => "LOGAN THE BROSERKER",
+        }
+    }
+
+    /// The reward card's line.
+    pub fn blurb(self) -> &'static str {
+        match self {
+            Ability::ChalkBullet => "URUK: A FASTBALL OF CHALK. KNOCKS A RAT OUT COLD. 1 SWOLL.",
+            Ability::SleepingGas => "FELYNA: OUT THE BACK. A CLOUD THAT PUTS ENEMIES TO SLEEP. 1 GAS.",
+            Ability::ProtectSheet => "OTTO: A BUBBLE ON A FRIEND THAT BLOCKS ONE HIT. 1 BATTERY.",
+            Ability::FreezePanes => "OTTO: FREEZES A THING IN PLACE, EVEN MID-AIR. 1 BATTERY.",
+            Ability::MlmPitch => "URUK, HOLD: \"HAVE YOU HEARD ABOUT UPLINK?\" GYM RATS STOP TO LISTEN.",
+            Ability::Meathooks => "ANDEAD: HOOK, DRAG AND PUSH HEAVY THINGS. COMING IN ZONE 2.",
+        }
+    }
+
+    fn bit(self) -> u8 {
+        1 << self as u8
+    }
+}
+
+/// The `NN` of a room key like `04_exam`.
+pub fn room_number(key: &str) -> Option<u32> {
+    let digits: String = key.chars().take_while(|c| c.is_ascii_digit()).collect();
+    if digits.is_empty() || !key[digits.len()..].starts_with('_') {
+        return None;
+    }
+    digits.parse().ok()
+}
+
+/// Bitmask of the learned abilities known in room `key`.
+pub fn known_in(key: &str) -> Known {
+    match room_number(key) {
+        None => Known::ALL,
+        Some(n) => Known(Ability::ALL.iter().filter(|a| a.taught_by() < n).fold(0, |m, a| m | a.bit())),
+    }
+}
+
+/// What clearing room `key` teaches.
+pub fn rewards(key: &str) -> Vec<Ability> {
+    let n = room_number(key);
+    Ability::ALL.iter().copied().filter(|a| Some(a.taught_by()) == n).collect()
+}
+
+/// Who hands out room `key`'s rewards, for the top of the reward card.
+pub fn reward_intro(key: &str) -> &'static str {
+    match room_number(key) {
+        Some(4) => "DOD'S VOUCHER WORKS! THE VENDING MACHINE DISPENSES:",
+        Some(9) => "SALMONLEENA HANDS OTTO A SCROLL: \"I LOVE A FROZEN HEADER ROW.\"",
+        Some(10) => "TRENT AWARDS EVERYBODY GOLD, AND URUK A STARTER KIT:",
+        Some(11) => "LOGAN, NAPPING AND REDEEMED, LETS ANDEAD KEEP HIS MEATHOOKS.",
+        _ => "NEW ABILITY:",
+    }
+}
+
+/// A set of learned abilities.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub struct Known(pub u8);
+
+impl Known {
+    pub const ALL: Known = Known(u8::MAX);
+
+    pub fn has(self, a: Ability) -> bool {
+        self.0 & a.bit() != 0
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn abilities_unlock_after_the_room_that_teaches_them() {
+        assert!(!known_in("02_workshop").has(Ability::ChalkBullet));
+        assert!(!known_in("04_exam").has(Ability::ProtectSheet), "learned by clearing it");
+        assert!(known_in("05_rerack").has(Ability::ProtectSheet));
+        assert!(!known_in("08_fastball").has(Ability::FreezePanes));
+        assert!(known_in("10_trent").has(Ability::FreezePanes));
+        assert!(!known_in("10_trent").has(Ability::MlmPitch));
+        assert!(known_in("11_logan").has(Ability::MlmPitch));
+        assert!(known_in("sandbox").has(Ability::MlmPitch), "unnumbered rooms know everything");
+        assert_eq!(rewards("04_exam"), [Ability::ChalkBullet, Ability::SleepingGas, Ability::ProtectSheet]);
+        assert_eq!(rewards("11_logan"), [Ability::Meathooks]);
+        assert!(rewards("05_rerack").is_empty());
+    }
+}

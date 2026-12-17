@@ -1,9 +1,9 @@
 room: 06_mirror
 ticks: 2262
-hash: 3d77bf0300bf6bbc
-check: 600 c9be4347cba242a2
-check: 1200 0622443a700a561e
-check: 1800 9babf13817edb6fc
+hash: fb948368b6baf38f
+check: 600 d855431b195888b5
+check: 1200 6b39726bf51087df
+check: 1800 b89ba3babb0d917f
 ---
 0 U R
 92 U .

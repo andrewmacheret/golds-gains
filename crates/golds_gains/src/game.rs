@@ -897,7 +897,9 @@ impl Game {
         }
         let k = self.menu_keys(inp);
         let skip = t >= CLEARED_MIN_TICKS && (k.ok || k.back);
-        if t >= CLEARED_TICKS || skip {
+        // A reward card waits for a button: nobody should miss what they just learned.
+        let auto = whey_sim::ability::rewards(&self.def.key).is_empty() && t >= CLEARED_TICKS;
+        if auto || skip {
             self.next_room();
         } else {
             self.screen = Screen::Cleared { t };
@@ -969,7 +971,7 @@ impl Game {
                         let shown = &self.def.hints[..hints.min(self.def.hints.len())];
                         ui::pause(c, art, &self.def, &ui::PauseMenu { items: &items, sel, hints: shown, device: md });
                     }
-                    PauseView::Help => ui::help_overlay(c, art, self.frame, self.settings.help_page, md),
+                    PauseView::Help => ui::help_overlay(c, art, self.frame, self.settings.help_page, md, &self.world),
                     PauseView::Players => ui::players_menu(c, art, &slots, md),
                 }
                 draw_toast(c, art, &hud, 330);
