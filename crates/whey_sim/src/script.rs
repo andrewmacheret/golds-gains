@@ -14,6 +14,7 @@
 //! as otto
 //! cast bubble felyna
 //! expect gate door open
+//! bench andead        # leave-one-out tests: Andead sits this one out
 //! ```
 
 use crate::body::{FIRST_ENTITY, HeroId, Kind};
@@ -301,6 +302,8 @@ impl Runner {
                 self.cur = Some(hero_arg(args.first().ok_or("as <hero>")?)?);
                 self.held = Buttons::NONE;
             }
+            // Leave a hero out of the room (leave-one-out tests): parked, frozen, not needed at the exit.
+            "bench" => self.w.bench(hero_arg(args.first().ok_or("bench <hero>")?)?),
             "also" => self.also[hero_arg(args.first().ok_or("also <hero>")?)?] = true,
             "drop" => self.also[hero_arg(args.first().ok_or("drop <hero>")?)?] = false,
             "wait" => {
