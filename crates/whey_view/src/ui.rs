@@ -101,9 +101,6 @@ pub fn hero_cards(c: &mut Canvas, art: &Art, w: &World, hud: &Hud) {
 
 fn hero_status(art: &Art, w: &World, h: usize, claimed: bool) -> (String, Rgba) {
     let hs = &w.heroes[h];
-    if hs.downed && h == URUK {
-        return (format!("DOWN {}", (hs.rest + 59) / 60), art.color("red"));
-    }
     if hs.downed {
         return ("DOWN".into(), art.color("red"));
     }
@@ -111,6 +108,7 @@ fn hero_status(art: &Art, w: &World, h: usize, claimed: bool) -> (String, Rgba) 
         URUK if hs.crashed => ("CRASH".into(), art.color("red")),
         URUK if hs.haste > 0 => (format!("PRE x{}", hs.haste), art.color("gold")),
         ANDEAD if hs.charge != Charge::Idle => ("CHARGE!".into(), art.color("red")),
+        ANDEAD if hs.hauling => ("HAULING".into(), art.color("gold")),
         ANDEAD if hs.braced => ("BRACED".into(), art.color("gold")),
         ANDEAD if !claimed && !hs.anchored => ("FOLLOW".into(), art.color("grey_light")),
         FELYNA if hs.familiar => ("JIMOTHY".into(), art.color("gas")),
@@ -134,6 +132,8 @@ mod keys {
         &[(Attack, "CHALK", true), (A1, "AURA", true), (A2, "COMMAND", false), (Interact, "SPOT ME", false)];
     pub const BRACED: &[Key] = &[(A1, "STAND UP", false)];
     pub const ANDEAD: &[Key] = &[(Attack, "SMASH", true), (A1, "BACK DAY", false), (Interact, "LEVER", false)];
+    pub const HAUL: &[Key] = &[(Interact, "HAUL URUK", false), (Attack, "SMASH", true), (A1, "BACK DAY", false)];
+    pub const HAULING: &[Key] = &[(LeftRight, "DRAG TO HIS REFILL", false), (Interact, "LET GO", false)];
     pub const DOWNED: &[Key] = &[(Jump, "HOLD: BACK TO START", false)];
     pub const JIMOTHY: &[Key] = &[(Move, "JIMOTHY", false), (Interact, "USE", false), (A3, "RECALL", false)];
     pub const ELF: &[Key] = &[
@@ -149,15 +149,31 @@ mod keys {
     pub const OTTO: &[Key] =
         &[(Attack, "SLICER", false), (A1, "SHEET", true), (A2, "FREEZE", true), (A3, "CLIPPY", true)];
     #[cfg(test)]
-    pub const ALL: [&[Key]; 14] =
-        [SET_DOWN, CARRY, CLIMB, URUK, BRACED, ANDEAD, DOWNED, JIMOTHY, ELF, PANTHER, CLIPPY, AIM, OTTO, &[]];
+    pub const ALL: [&[Key]; 16] = [
+        SET_DOWN,
+        CARRY,
+        CLIMB,
+        URUK,
+        BRACED,
+        ANDEAD,
+        HAUL,
+        HAULING,
+        DOWNED,
+        JIMOTHY,
+        ELF,
+        PANTHER,
+        CLIPPY,
+        AIM,
+        OTTO,
+        &[],
+    ];
 }
 
 /// What a hero can do right now, for the bottom row. Follows the hero's state: carrying,
-/// climbing, braced, Felyna's form, a familiar out, or Otto aiming.
+/// climbing, braced, hauling, Felyna's form, a familiar out, or Otto aiming.
 pub fn hero_keys(w: &World, h: usize) -> &'static [Key] {
     let (hs, b) = (&w.heroes[h], &w.bodies[h]);
-    if hs.downed && h != URUK {
+    if hs.downed && b.carried_by.is_none() {
         return keys::DOWNED;
     }
     if hs.downed || b.carried_by.is_some() {
@@ -175,6 +191,8 @@ pub fn hero_keys(w: &World, h: usize) -> &'static [Key] {
     match h {
         URUK => keys::URUK,
         ANDEAD if hs.braced => keys::BRACED,
+        ANDEAD if hs.hauling => keys::HAULING,
+        ANDEAD if whey_sim::heroes::can_haul(w) => keys::HAUL,
         ANDEAD => keys::ANDEAD,
         FELYNA if hs.familiar => keys::JIMOTHY,
         FELYNA => match hs.form {
@@ -473,6 +491,32 @@ pub fn pause(c: &mut Canvas, art: &Art, def: &RoomDef, m: &PauseMenu) {
         y += 3;
     }
     hint_centred(c, art, 346, &[(Act::UpDown, "CHOOSE"), (Act::Jump, "OK"), (Act::Pause, "RESUME")], m.device, gold);
+}
+
+pub const REST_DAY_ITEMS: [&str; 2] = ["RESTART ROOM", "CANCEL"];
+
+/// Uruk and Andead are both down: nobody is left to get anyone up.
+pub fn rest_day(c: &mut Canvas, art: &Art, sel: usize, device: DeviceKind) {
+    let ink = art.color("ink");
+    let (gold, cream, grey) = (art.color("gold"), art.color("cream"), art.color("grey_light"));
+    let (mx, my, mw, mh) = (150, 104, 340, 112);
+    c.fill_rect_a(mx, my, mw, mh, ink, 225);
+    c.rect(mx, my, mw, mh, art.color("gold_dark"));
+    big_text(c, 320 - big_width("REST DAY?", 2) / 2, my + 8, "REST DAY?", 2, gold, ink);
+    centred(c, my + 30, "URUK AND ANDEAD ARE BOTH DOWN.", cream, ink);
+    centred(c, my + 41, "NOBODY'S LEFT TO GET ANYONE UP.", grey, ink);
+    let (row, iw) = (16, 150);
+    for (k, item) in REST_DAY_ITEMS.iter().enumerate() {
+        let y = my + 58 + k as i32 * row;
+        let tw = whey_art::canvas::text_width(item);
+        if k == sel {
+            c.panel(320 - iw / 2, y, iw, row - 2, gold, ink);
+            c.text(320 - tw / 2, y + 3, item, ink);
+        } else {
+            c.text(320 - tw / 2, y + 3, item, cream);
+        }
+    }
+    hint_centred(c, art, 346, &[(Act::UpDown, "CHOOSE"), (Act::Jump, "OK"), (Act::Pause, "CANCEL")], device, gold);
 }
 
 /// Join or drop out mid-game.

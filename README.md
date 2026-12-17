@@ -122,11 +122,16 @@ pit puts a hero back at the start.
 
 - A downed friend stays down (DOWN on their card) until Uruk's Swoll Aura stands them back up on
   the spot, for 1 Swoll. Pips and progress are kept.
-- Uruk can't spot himself, so he walks it off after 5 seconds.
-- Down somewhere Uruk can't reach? Hold Jump for a second to be helped back to your room-start
-  spot, still down, where Uruk can get to you. Felyna comes back as an elf.
+- Nobody gets up on their own. Uruk can't spot himself, so **Andead hauls him**: stand Andead
+  next to a downed Uruk and press Grab, then drag him along the floor (no jumping or ladders)
+  onto any refill that charges Uruk. He gets up the moment he touches it. Grab again lets go.
+- Andead is still Andead: if he sees an awake enemy mid-haul, he drops Uruk and charges.
+- Down somewhere awkward? Hold Jump for a second to be helped back to your room-start spot,
+  still down, where Uruk (or Andead, for Uruk) can get to you. Felyna comes back as an elf.
+- If Uruk and Andead are both down, nobody is left to help, so the game asks "Rest day? Restart
+  room". Cancel leaves everything as it is.
 
-Any room with a rat also has a Swoll refill, so nothing ever forces a room restart.
+Any room with a rat also has a Swoll refill that Andead can drag Uruk to from Uruk's start.
 
 **Enemies** are never killed, only knocked out: a beaten rat or archer falls asleep. Uruk can
 carry and throw a sleeper like any napping enemy, and noise (a SMASH, Felyna's toot) wakes them
@@ -144,8 +149,9 @@ Rooms have return paths, so nobody gets stranded on the wrong side of a wall.
   - Jumping off a braced Andead's back is a super-jump. Only Uruk has the legs for it.
   - Rusted, stiff levers need Uruk or Andead. Familiars (Clippy, Jimothy) can't budge them.
   - *Flaw:* pre-workout gives 3 big jumps, then the crash.
-- **Andead**, the strongman (320 lb): braces, smashes and charges, but never lifts or throws.
-  - Grab pulls levers, even rusted stiff ones.
+- **Andead**, the strongman (320 lb): braces, smashes and charges, but never lifts or throws
+  (hauling a downed Uruk is the one exception).
+  - Grab pulls levers, even rusted stiff ones, and hauls a downed Uruk along the floor.
   - Attack: SMASH (1 Rage) knocks enemies out, flips levers (the heavy ones need it) and breaks
     cracked walls.
   - 1: Back Day. He braces so others can stand on him, and Uruk super-jumps off his back.

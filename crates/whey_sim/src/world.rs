@@ -114,10 +114,6 @@ pub struct Aim {
 /// who runs dry can always walk back for more.
 pub const PIP_MAX: u8 = 1;
 
-/// A downed hero stays down until Uruk's Swoll Aura gets them up. Uruk can't spot himself:
-/// he lies there this long (5 s), then walks it off on the spot.
-pub const REST_TICKS: i32 = 300;
-
 /// Holding Jump this long while downed taps out: the hero is helped back to the room start,
 /// still down, to wait for a spot there. Never needed in a clean run.
 pub const TAP_OUT_TICKS: i32 = 60;
@@ -127,8 +123,6 @@ pub const TAP_OUT_TICKS: i32 = 60;
 pub struct HeroState {
     pub claimed: bool,
     pub downed: bool,
-    /// Ticks until a downed Uruk walks it off.
-    pub rest: i32,
     /// Ticks Jump has been held while downed (see [`TAP_OUT_TICKS`]).
     pub tap_out: i32,
     pub cooldown: i32,
@@ -149,6 +143,8 @@ pub struct HeroState {
     pub climbing: bool,
     // Andead
     pub braced: bool,
+    /// Dragging a downed Uruk along the floor.
+    pub hauling: bool,
     pub charge: Charge,
     pub calm: i32,
     /// "ANDEAD! HERE!" destination (x in sub-pixels).
@@ -172,7 +168,6 @@ impl HeroState {
         HeroState {
             claimed: false,
             downed: false,
-            rest: 0,
             tap_out: 0,
             cooldown: 0,
             invuln: 0,
@@ -187,6 +182,7 @@ impl HeroState {
             crashed: false,
             climbing: false,
             braced: false,
+            hauling: false,
             charge: Charge::Idle,
             calm: 0,
             goto: None,
@@ -533,8 +529,8 @@ impl World {
         self.speech.retain(|s| s.ttl > 0);
     }
 
-    /// The room is cleared once every hero stands in the exit. There's no fail state: downed
-    /// heroes always get back up, so the only way back to the start is Restart room.
+    /// The room is cleared once every hero stands in the exit. There's no fail state; the one
+    /// dead end is [`World::rest_day`].
     fn check_end(&mut self) {
         if self.cleared {
             return;
@@ -548,6 +544,12 @@ impl World {
             let (x, y) = (to_px(self.exit.0), to_px(self.exit.1));
             self.emit(Ev::Clear, x, y);
         }
+    }
+
+    /// Uruk and Andead are both down. Uruk is the only one who revives anyone else, and only
+    /// Andead can haul Uruk to a refill, so nobody is left to get anyone up: time to restart.
+    pub fn rest_day(&self) -> bool {
+        self.heroes[heroes::URUK].downed && self.heroes[heroes::ANDEAD].downed
     }
 
     pub fn hash(&self) -> u64 {

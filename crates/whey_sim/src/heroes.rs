@@ -29,6 +29,7 @@ const URUK_THROWS: [(i32, i32); 4] = [(0, 0), (32, -48), (48, -64), (56, -88)];
 fn speed(w: &World, i: usize) -> i32 {
     match i {
         URUK => pxf(24),
+        ANDEAD if w.heroes[ANDEAD].hauling => pxf(12),
         ANDEAD => pxf(18),
         FELYNA => match w.heroes[FELYNA].form {
             Form::Elf => pxf(22),
@@ -268,13 +269,15 @@ fn toggle_lever(w: &mut World, li: usize) {
     w.emit(Ev::Lever(on), x, y);
 }
 
-/// Knock a hero down. They stay down until Uruk's Swoll Aura gets them up on the spot. Uruk
-/// can't spot himself, so he walks it off after [`REST_TICKS`]. Nothing is lost: pips and
-/// progress stay.
+/// Knock a hero down. Nobody gets up on their own. Uruk's Swoll Aura gets the others up on the
+/// spot; Uruk can't spot himself, so Andead hauls him to a refill that charges him. Nothing is
+/// lost: pips and progress stay.
 pub fn down(w: &mut World, hi: usize) {
     w.heroes[hi].downed = true;
-    w.heroes[hi].rest = REST_TICKS;
     w.heroes[hi].tap_out = 0;
+    if hi == URUK || hi == ANDEAD {
+        w.heroes[ANDEAD].hauling = false;
+    }
     w.heroes[hi].climbing = false;
     w.heroes[hi].aim = None;
     w.heroes[hi].charge = Charge::Idle;
@@ -397,16 +400,72 @@ fn tick_timers(w: &mut World) {
     }
 }
 
-/// Back on your feet where you lie: Swoll Aura, or Uruk walking it off.
-fn revive(w: &mut World, i: usize) {
+/// Back on your feet where you lie: Swoll Aura, or Uruk hauled onto one of his refills.
+pub(crate) fn revive(w: &mut World, i: usize) {
     if let Some(c) = w.bodies[i].carried_by {
         w.drop_carried(c as usize);
     }
+    if i == URUK {
+        w.heroes[ANDEAD].hauling = false;
+    }
     let h = &mut w.heroes[i];
     h.downed = false;
-    h.rest = 0;
     h.tap_out = 0;
     h.invuln = 60;
+}
+
+/// Andead can drag a downed Uruk he's standing next to (and nothing else, ever).
+pub fn can_haul(w: &World) -> bool {
+    let (a, u) = (&w.bodies[ANDEAD], &w.bodies[URUK]);
+    let ah = &w.heroes[ANDEAD];
+    w.heroes[URUK].downed
+        && !ah.downed
+        && !ah.hauling
+        && !ah.braced
+        && !ah.climbing
+        && ah.charge == Charge::Idle
+        && a.grounded
+        && !a.frozen
+        && !u.frozen
+        && a.carried_by.is_none()
+        && u.carried_by.is_none()
+        && (u.cx() - a.cx()).abs() <= px(20)
+        && (u.bottom() - a.bottom()).abs() <= px(8)
+}
+
+pub fn stop_haul(w: &mut World, line: Option<&str>) {
+    if !w.heroes[ANDEAD].hauling {
+        return;
+    }
+    w.heroes[ANDEAD].hauling = false;
+    w.bodies[URUK].vx = 0;
+    w.emit_at(Ev::Land(URUK as u16), URUK);
+    if let Some(l) = line {
+        w.say(ANDEAD, l, 50);
+    }
+}
+
+/// Haul: Uruk slides along the floor at Andead's pace. Too far apart (a wall caught Uruk, a
+/// long drop) and Andead loses his grip.
+fn haul(w: &mut World) {
+    if !w.heroes[ANDEAD].hauling {
+        return;
+    }
+    let (a, u) = (&w.bodies[ANDEAD], &w.bodies[URUK]);
+    let ok = w.heroes[URUK].downed
+        && !w.heroes[ANDEAD].downed
+        && !a.frozen
+        && !u.frozen
+        && a.carried_by.is_none()
+        && u.carried_by.is_none()
+        && a.flight.is_none()
+        && (u.cx() - a.cx()).abs() <= tiles(2)
+        && (u.bottom() - a.bottom()).abs() <= tiles(4);
+    if !ok {
+        stop_haul(w, Some("...slipped."));
+        return;
+    }
+    w.bodies[URUK].vx = w.bodies[ANDEAD].vx;
 }
 
 /// Tapping out: a downed hero is helped back to where they started the room, still down, to
@@ -437,20 +496,15 @@ fn tap_out(w: &mut World, i: usize) {
         h.charge = Charge::Idle;
         h.goto = None;
     }
+    if i == URUK || i == ANDEAD {
+        w.heroes[ANDEAD].hauling = false;
+    }
     w.emit_at(Ev::GetUp(i as u16), i);
     w.say(i, "(helped back to the start)", 90);
 }
 
 pub fn update(w: &mut World) {
     tick_timers(w);
-    if w.heroes[URUK].downed && !w.bodies[URUK].frozen {
-        w.heroes[URUK].rest -= 1;
-        if w.heroes[URUK].rest <= 0 {
-            revive(w, URUK);
-            w.emit_at(Ev::GetUp(URUK as u16), URUK);
-            w.say(URUK, "Walk it off. WALK IT OFF.", 90);
-        }
-    }
     for i in 0..4 {
         control(w, i);
     }
@@ -461,6 +515,7 @@ pub fn update(w: &mut World) {
         familiar(w, CLIPPY, OTTO);
     }
     andead_ai(w);
+    haul(w);
     otto_flee(w);
     darts(w);
 }
@@ -468,7 +523,7 @@ pub fn update(w: &mut World) {
 fn control(w: &mut World, i: usize) {
     if w.heroes[i].downed {
         brake(w, i);
-        if i != URUK && w.heroes[i].claimed && w.held(i, Buttons::JUMP) && !w.bodies[i].frozen {
+        if w.heroes[i].claimed && w.held(i, Buttons::JUMP) && !w.bodies[i].frozen {
             w.heroes[i].tap_out += 1;
             if w.heroes[i].tap_out >= TAP_OUT_TICKS {
                 tap_out(w, i);
@@ -546,7 +601,8 @@ fn control(w: &mut World, i: usize) {
         climb(w, i);
         return;
     }
-    if w.held(i, Buttons::UP) && w.bodies[i].carrying.is_none() && can_climb_here(w, i) {
+    let hauling = i == ANDEAD && w.heroes[ANDEAD].hauling;
+    if w.held(i, Buttons::UP) && w.bodies[i].carrying.is_none() && !hauling && can_climb_here(w, i) {
         w.heroes[i].climbing = true;
         w.bodies[i].fly = true;
         w.bodies[i].vx = 0;
@@ -602,7 +658,8 @@ fn jump(w: &mut World, i: usize) {
             return;
         }
         let mut v = jump_velocity(i);
-        if v == 0 {
+        if v == 0 || (i == ANDEAD && w.heroes[ANDEAD].hauling) {
+            w.heroes[i].jump_buffer = 0;
             return;
         }
         if i == URUK && w.heroes[URUK].crashed {
@@ -836,13 +893,26 @@ fn toggle_brace(w: &mut World) {
     w.emit_at(Ev::Pickup(ANDEAD as u16), ANDEAD);
 }
 
-/// Andead doesn't lift or throw (Uruk does): his {INTERACT} only pulls levers, stiff ones too.
-/// Rage powers SMASH.
+/// Andead doesn't lift or throw (Uruk does): his {INTERACT} pulls levers, stiff ones too, and
+/// hauls a downed Uruk. Rage powers SMASH.
 fn andead_actions(w: &mut World) {
-    if w.pressed(ANDEAD, Buttons::INTERACT)
-        && let Some(l) = lever_at(w, ANDEAD)
-    {
-        pull(w, ANDEAD, l);
+    if w.pressed(ANDEAD, Buttons::INTERACT) {
+        if w.heroes[ANDEAD].hauling {
+            stop_haul(w, None);
+            return;
+        }
+        if can_haul(w) {
+            w.heroes[ANDEAD].hauling = true;
+            w.emit_at(Ev::Pickup(ANDEAD as u16), URUK);
+            w.say(ANDEAD, "hrrng. GAINS.", 50);
+            return;
+        }
+        if let Some(l) = lever_at(w, ANDEAD) {
+            pull(w, ANDEAD, l);
+        }
+    }
+    if w.heroes[ANDEAD].hauling {
+        return;
     }
     if w.pressed(ANDEAD, Buttons::A1) && w.bodies[ANDEAD].grounded {
         toggle_brace(w);
@@ -1462,6 +1532,8 @@ fn andead_ai(w: &mut World) {
                 w.heroes[a].anchored = false;
                 w.bodies[a].facing = if dir == 0 { w.bodies[a].facing } else { dir };
                 w.drop_carried(a);
+                // Mid-haul he drops Uruk like a bad habit.
+                stop_haul(w, None);
                 w.emit_at(Ev::ChargeAlert, a);
                 w.say(a, "!", 40);
                 return;

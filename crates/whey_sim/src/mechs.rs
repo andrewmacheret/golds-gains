@@ -187,6 +187,16 @@ pub fn contacts(w: &mut World) {
         let r = static_rect(&w.statics[s]);
         match w.statics[s].kind {
             StaticKind::Refill(item) => {
+                // Uruk can't spot himself: hauled (or dropped) onto one of his refills, he gets up.
+                if item.charges(URUK)
+                    && w.heroes[URUK].downed
+                    && !w.bodies[URUK].frozen
+                    && w.bodies[URUK].overlaps_rect(r)
+                {
+                    crate::heroes::revive(w, URUK);
+                    w.emit_at(Ev::Revive(URUK as u16), URUK);
+                    w.say(URUK, "PROTEIN! I LIVE! ...thanks, buddy.", 90);
+                }
                 for &h in item.heroes() {
                     if !w.heroes[h].downed && w.heroes[h].pips < PIP_MAX && w.bodies[h].overlaps_rect(r) {
                         w.heroes[h].pips = PIP_MAX;

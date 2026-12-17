@@ -10,7 +10,9 @@
 
 use std::collections::VecDeque;
 
-use whey_sim::heroes::{self, jump_velocity};
+use whey_sim::Buttons;
+use whey_sim::fixed::{px, tiles};
+use whey_sim::heroes::{self, ANDEAD, URUK, jump_velocity};
 use whey_sim::physics::GRAVITY;
 use whey_sim::room::{EntityDef, RoomDef, assets_dir, load_room, room_files};
 use whey_sim::tiles::{Tile, TileGrid};
@@ -306,16 +308,67 @@ fn every_spot_has_a_way_home() {
 
 #[test]
 fn a_room_that_can_down_a_hero_can_revive_them() {
-    // Only a rat's bite downs a hero (arrows and blasts knock them off ledges instead), and
-    // only Uruk's Swoll Aura gets them up. So any room with a rat needs a refill Uruk can use.
+    // Only a rat's bite downs a hero (arrows and blasts knock them off ledges instead). Uruk's
+    // Swoll Aura gets the others up; Uruk can't spot himself, so Andead hauls him along the
+    // floor (no jumps, no ladders) onto one of his refills. Check that drag from Uruk's start.
+    let mut checked = 0;
     for p in room_files(&assets_dir()) {
         let key = p.file_stem().unwrap().to_string_lossy().into_owned();
         let def = load_room(&assets_dir(), &key).unwrap();
-        let rats = def.entities.iter().any(|e| matches!(e, EntityDef::Rat { .. }));
-        let swoll =
-            def.entities.iter().any(|e| matches!(e, EntityDef::Refill { item, .. } if item.charges(heroes::URUK)));
-        assert!(!rats || swoll, "{key}: a rat can down a hero, but nothing refills Uruk's Swoll");
+        if !def.entities.iter().any(|e| matches!(e, EntityDef::Rat { .. })) {
+            continue;
+        }
+        let refills: Vec<i32> = def
+            .entities
+            .iter()
+            .filter_map(|e| match e {
+                EntityDef::Refill { at, item } if item.charges(URUK) => def.anchor(*at),
+                _ => None,
+            })
+            .map(|(x, _)| tiles(x) + tiles(1) / 2)
+            .collect();
+        assert!(!refills.is_empty(), "{key}: a rat can down a hero, but nothing refills Uruk's Swoll");
+        // A quiet room: nobody awake for Andead to charge at.
+        let mut quiet = def.clone();
+        quiet.entities.retain(|e| !matches!(e, EntityDef::Rat { .. } | EntityDef::Archer { .. }));
+        let mut w = World::new(&quiet);
+        let idle = [Some(Buttons::NONE); 4];
+        for _ in 0..10 {
+            w.step(&idle);
+        }
+        heroes::down(&mut w, URUK);
+        for _ in 0..5 {
+            w.step(&idle);
+        }
+        assert!(w.heroes[URUK].downed, "{key}: Uruk mustn't start on his own refill");
+        let ux = w.bodies[URUK].cx();
+        let goal = *refills.iter().min_by_key(|&&x| (x - ux).abs()).unwrap();
+        let (dir, b) = if goal > ux { (1, Buttons::RIGHT) } else { (-1, Buttons::LEFT) };
+        let bottom = w.bodies[URUK].bottom();
+        let a = &mut w.bodies[ANDEAD];
+        a.x = ux - px(a.w) / 2 + dir * px(8);
+        a.y = bottom - px(a.h);
+        a.vx = 0;
+        for _ in 0..5 {
+            w.step(&idle);
+        }
+        let mut t = idle;
+        t[ANDEAD] = Some(Buttons::INTERACT);
+        w.step(&t);
+        assert!(w.heroes[ANDEAD].hauling, "{key}: Andead grabs Uruk at his start");
+        t[ANDEAD] = Some(b);
+        let mut up = false;
+        for _ in 0..1800 {
+            w.step(&t);
+            if !w.heroes[URUK].downed {
+                up = true;
+                break;
+            }
+        }
+        assert!(up, "{key}: Andead can't haul Uruk along the floor from his start to a refill");
+        checked += 1;
     }
+    assert!(checked > 0, "no room downs a hero? then this test is checking nothing");
 }
 
 #[test]

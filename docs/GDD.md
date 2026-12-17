@@ -94,7 +94,7 @@ All four share **Move, Jump, Interact** (pick up, throw, use) and a basic **Atta
 
 *Revised after the fourth playtest: hero health is gone (one hit downs a hero), beaten enemies are only knocked out, Uruk's Chalk Bullet costs Swoll and commanding Andead is free.*
 
-*Revised for Stage 3 revision 5: Andead no longer throws (Uruk is the only lifter), downed heroes stay down until Swoll Aura, arrows and blasts knock heroes flying instead of downing them, and Felyna's armadillo form is cut (Jimothy, now 10 lb, takes over its jobs).*
+*Revised for Stage 3 revision 5: Andead no longer throws (Uruk is the only lifter), downed heroes stay down until Swoll Aura, arrows and blasts knock heroes flying instead of downing them, and Felyna's armadillo form is cut (Jimothy, now 10 lb, takes over its jobs). Later in revision 5, by the user's choice, nobody gets up on their own: Andead **hauls** a downed Uruk to one of his refills.*
 
 Every hero holds **at most 1 unit** of their own resource (one pip on the HUD), modelled on Felyna's Gas. A special move uses it; moving, jumping, grabbing, throwing and the basic attack are free. **Every hero starts every room empty**, so the first job in a room is getting to a refill.
 
@@ -124,9 +124,12 @@ Every hero holds **at most 1 unit** of their own resource (one pip on the HUD), 
 **Getting hit.** There are no hearts. A Protect Sheet bubble soaks any one hit.
 - **Only a rat's bite downs a hero** ("taking a rest day"). Arrows and blasts knock a hero flying instead: off the ledge, into the chasm, or back toward the start. So a hero can only go down where a rat can reach, which is always somewhere Uruk can reach too.
 - **Downed heroes stay down** until Uruk's **Swoll Aura** (1 Swoll) stands them back up on the spot. It costs nothing if nobody nearby is down. Pips and progress are kept.
-- *Uruk can't spot himself:* a downed Uruk **walks it off after 5 seconds** (a "DOWN 5…1" countdown on his card) and gets up where he fell. So there's always someone left to revive.
-- *Tapping out (no soft-locks):* a downed hero can **hold Jump for a second** to be helped back to their room-start spot, still down, where Uruk can reach them. Felyna comes back as an elf. This covers a hero down somewhere awkward, without a restart prompt.
-- *Rule for rooms:* any room with a rat also has a refill that charges Uruk (checked by a test), so a down always costs a walk, never a restart.
+- **Nobody gets up on their own**, Uruk included.
+- *Uruk can't spot himself, so Andead hauls him.* Andead's Interact next to a downed Uruk grabs him by the ankle and **drags him along the floor** (slowly; no jumping, climbing, bracing or SMASH, and no ladders). The moment a downed Uruk touches **any refill that charges him** (Protein Station, Proffee, Uplink Gainz Bar, Cheat Day Platter) he gets up on the spot, charged. Andead lifts nothing else, ever.
+- *Andead's flaw still wins:* if he sees an awake enemy mid-haul, he **drops Uruk and charges**. Put the enemy to sleep (or call Andead off) before hauling past it.
+- *Rest day:* if **Uruk and Andead are both down**, nobody is left to get anyone up, so the game asks **"Rest day? Restart room"** (Restart / Cancel). Cancel leaves everything as it lies (another down hero may still tap out or the players may want to look around); the prompt comes back only after someone gets up and both go down again.
+- *Tapping out (no soft-locks):* a downed hero, Uruk included, can **hold Jump for a second** to be helped back to their room-start spot, still down, where Uruk (or, for Uruk, Andead) can reach them. Felyna comes back as an elf. This covers a hero down somewhere awkward, without a restart.
+- *Rule for rooms:* any room with a downing hazard also has a refill that charges Uruk, and Andead can drag Uruk along the floor from Uruk's start spot onto it (simulated by a test). Uruk never starts on one of his own refills.
 - Falling into a pit puts a hero back at their start, unhurt.
 - Revives are a puzzle tool: a hero who's bitten while doing their job can be revived *there* instead of walking back from the start.
 
@@ -161,6 +164,7 @@ Every hero holds **at most 1 unit** of their own resource (one pip on the HUD), 
 | *Passive* **Undead** | Doesn't breathe: walks along pool bottoms and through gas clouds. Immune to poison. | Underwater and gas-filled routes |
 | *Passive* **320 lb of Dead Weight** | Lifts nothing and nobody lifts him: Uruk does all the carrying. Weighs down any plate he stands on. | Plates; anchors |
 | **Pull** (Interact) | Pulls levers, even rusted stiff ones that familiars can't budge. | Stiff levers |
+| **Haul** (Interact, next to a downed Uruk) | Drags a downed Uruk along the floor (no ladders, no jumps). Uruk gets up on touching any of his refills. Drops him to charge an awake enemy. | Reviving the reviver |
 | **Back Day** | Crouches into a sturdy platform that anyone can stand on. **Uruk** (only he has the legs) gets a **super jump** off his back. Press again to stand up, even right next to a wall. | Stacks and launches |
 | **SMASH** (1 Rage) | Big overhead swing that breaks cracked walls, flips heavy levers (nothing else moves them) and knocks enemies out. It's loud: the noise wakes nearby sleepers. After DOD: **Hammer of Measure Twice** (shockwave flips and launches objects). | Breakables; heavy levers |
 
@@ -268,8 +272,8 @@ Most puzzles are built from these interactions. More will be found during Stage 
 - **Camera:** the internal resolution is **640×360**, which scales to an exact integer at 720p, 1080p, 1440p and 4K, so pixels stay crisp. Rooms mostly fit 1–2 screens.
   - The camera frames all *claimed* heroes and gently leashes players at the screen edges.
   - Off-screen heroes appear as edge portraits with arrows.
-- **HUD:** each hero's card along the top shows who plays them, their one pip and a status word (DOWN, Uruk's DOWN 3 countdown, BRACED, PANTHER…). The bottom row shows the menu and swap buttons, then a short, state-aware list of what P1's current hero can do (THROW / POWER while carrying, CLIMB on a ladder, each form's moves, HOLD: BACK TO START while downed), drawn as that player's own keycaps; pip-costing moves carry the hero's pip icon.
-- **Downed and failure:** there is no fail state. A downed hero stays down until Swoll Aura revives them; Uruk walks it off after 5 seconds, and anyone downed can hold Jump to be helped back to the start (§4.0). **Reset Room** (hold, or the pause menu) restarts instantly; each room is its own checkpoint.
+- **HUD:** each hero's card along the top shows who plays them, their one pip and a status word (DOWN, BRACED, HAULING, PANTHER…). The bottom row shows the menu and swap buttons, then a short, state-aware list of what P1's current hero can do (THROW / POWER while carrying, CLIMB on a ladder, each form's moves, HAUL URUK when Andead stands next to a downed Uruk, DRAG / LET GO while hauling, HOLD: BACK TO START while downed), drawn as that player's own keycaps; pip-costing moves carry the hero's pip icon.
+- **Downed and failure:** a downed hero stays down until Swoll Aura revives them; a downed Uruk gets up when Andead hauls him onto one of his refills, and anyone downed can hold Jump to be helped back to the start (§4.0). The only dead end is Uruk and Andead both down, which brings up a "Rest day? Restart room" prompt (Restart / Cancel). **Reset Room** (hold, or the pause menu) restarts instantly; each room is its own checkpoint.
 - **Return paths:** every spot a hero can reach has a way back to the start (ladders, climbable chains, drop-through shelves, pits that return you), checked automatically for each hero at every stage of solving each room (every combination of broken walls, burnt webs and opened gates).
 - **Multiplayer mode:** local couch co-op is the core. Online play is an open question; options are in §10. ❓
 

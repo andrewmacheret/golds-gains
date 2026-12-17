@@ -71,6 +71,10 @@ pub enum Screen {
     Cleared {
         t: u32,
     },
+    /// Uruk and Andead are both down: restart (`sel` 0) or cancel (1).
+    RestDay {
+        sel: usize,
+    },
     End,
 }
 
@@ -156,6 +160,8 @@ pub struct Game {
     settings_path: Option<PathBuf>,
     /// Set by the pause menu's QUIT GAME; the shell exits.
     pub quit: bool,
+    /// The rest-day prompt was cancelled; it stays away until someone gets up again.
+    rest_day_dismissed: bool,
 }
 
 /// Find a room by number (`2` matches `02_rerack`, else the 2nd file), file key, or part of the key.
@@ -221,6 +227,7 @@ impl Game {
             settings: Settings::default(),
             settings_path: None,
             quit: false,
+            rest_day_dismissed: false,
         })
     }
 
@@ -272,6 +279,7 @@ impl Game {
         self.view.reset();
         self.since_start = 0;
         self.charging = false;
+        self.rest_day_dismissed = false;
         if self.recording {
             self.recorder = Some(Recorder::new(&self.def.key));
         }
@@ -451,6 +459,7 @@ impl Game {
             Screen::Play => self.play_frame(inp, steps),
             Screen::Pause { sel, view, hints } => self.pause_frame(inp, sel, view, hints),
             Screen::Cleared { t } => self.cleared_frame(inp, t + steps),
+            Screen::RestDay { sel } => self.rest_day_frame(inp, sel),
             Screen::End => self.end_frame(inp),
         }
         self.prev_held = inp.devices.iter().map(|(d, st)| (*d, st.held)).collect();
@@ -693,7 +702,48 @@ impl Game {
             self.save_recording();
             self.watch = None;
             self.screen = Screen::Cleared { t: 0 };
+            return;
         }
+        if !self.world.rest_day() {
+            self.rest_day_dismissed = false;
+        } else if !self.rest_day_dismissed && self.watch.is_none() {
+            self.screen = Screen::RestDay { sel: 0 };
+            self.sounds.push(Sfx::Blip);
+        }
+    }
+
+    /// "Rest day? Restart room": Restart resets, Cancel leaves everything as it lies.
+    fn rest_day_frame(&mut self, inp: &FrameInput, sel: usize) {
+        if self.globals(inp) {
+            return;
+        }
+        let k = self.menu_keys(inp);
+        let n = ui::REST_DAY_ITEMS.len();
+        if k.back {
+            return self.dismiss_rest_day();
+        }
+        if k.up != k.down {
+            let sel = if k.up { (sel + n - 1) % n } else { (sel + 1) % n };
+            self.screen = Screen::RestDay { sel };
+            self.sounds.push(Sfx::Blip);
+            return;
+        }
+        if !k.ok {
+            return;
+        }
+        if sel == 0 {
+            self.screen = Screen::Play;
+            self.reset_room();
+            self.sounds.push(Sfx::Reset);
+            self.players.mask_all();
+        } else {
+            self.dismiss_rest_day();
+        }
+    }
+
+    fn dismiss_rest_day(&mut self) {
+        self.rest_day_dismissed = true;
+        self.resume();
     }
 
     pub fn pause_label(&self, item: PauseItem, hints: usize) -> String {
@@ -924,6 +974,10 @@ impl Game {
                 }
                 draw_toast(c, art, &hud, 330);
             }
+            Screen::RestDay { sel } => {
+                self.view.draw_room(c, &self.def, &self.world, &Hud { toast: None, device: None, ..hud.clone() });
+                ui::rest_day(c, art, sel, md);
+            }
             Screen::Cleared { .. } => {
                 self.view.draw_room(c, &self.def, &self.world, &Hud { device: None, ..hud.clone() });
                 ui::cleared(c, art, &self.def, self.world.tick, self.frame, hud.device.unwrap_or(md));
@@ -1124,6 +1178,45 @@ mod tests {
     }
 
     #[test]
+    fn rest_day_prompt_when_uruk_and_andead_are_both_down() {
+        use whey_sim::heroes::{ANDEAD, URUK, down};
+        let mut g = game(Some("1"));
+        g.start_playing(Device::KeysA);
+        for _ in 0..10 {
+            g.frame(&idle(), 1);
+        }
+        down(&mut g.world, URUK);
+        g.frame(&idle(), 1);
+        assert_eq!(g.screen, Screen::Play, "Andead can still haul him");
+        down(&mut g.world, ANDEAD);
+        g.frame(&idle(), 1);
+        assert_eq!(g.screen, Screen::RestDay { sel: 0 });
+        let tick = g.world.tick;
+        click(&mut g, press(Device::KeysA, Buttons::DOWN));
+        click(&mut g, press(Device::KeysA, Buttons::JUMP));
+        assert_eq!(g.screen, Screen::Play, "cancel");
+        for _ in 0..30 {
+            g.frame(&idle(), 1);
+        }
+        assert!(g.world.tick > tick && g.world.rest_day(), "everything stays as it lies");
+        assert_eq!(g.screen, Screen::Play, "and the prompt stays away");
+        g.world.heroes[ANDEAD].downed = false;
+        g.frame(&idle(), 1);
+        down(&mut g.world, ANDEAD);
+        g.frame(&idle(), 1);
+        assert_eq!(g.screen, Screen::RestDay { sel: 0 }, "back once both are down again");
+        click(&mut g, FrameInput { pause: true, ..idle() });
+        assert_eq!(g.screen, Screen::Play, "Esc cancels too");
+        g.world.heroes[URUK].downed = false;
+        g.frame(&idle(), 1);
+        down(&mut g.world, URUK);
+        g.frame(&idle(), 1);
+        click(&mut g, press(Device::KeysA, Buttons::JUMP));
+        assert_eq!(g.screen, Screen::Play);
+        assert!(g.world.tick <= 1 && !g.world.rest_day(), "restarted");
+    }
+
+    #[test]
     fn pause_resumes_on_escape_and_a_pad_stick_moves_the_cursor() {
         let mut g = game(Some("1"));
         g.start_playing(Device::Pad(0));
@@ -1297,6 +1390,16 @@ mod tests {
         g.settings.help_page = 4;
         g.screen = Screen::pause(PauseView::Help);
         shoot(&g, "help-pad-otto");
+        g.screen = Screen::RestDay { sel: 0 };
+        shoot(&g, "rest-day");
+        g.menu_device = DeviceKind::KeysA;
+        g.screen = Screen::Play;
+        whey_sim::heroes::down(&mut g.world, whey_sim::heroes::URUK);
+        let u = g.world.bodies[whey_sim::heroes::URUK].x;
+        g.world.bodies[whey_sim::heroes::ANDEAD].x = u + whey_sim::fixed::px(8);
+        g.players.swap(0, 1);
+        shoot(&g, "play-haul-prompt");
+        g.players.swap(0, -1);
         g.screen = Screen::Cleared { t: 0 };
         shoot(&g, "cleared");
         g.screen = Screen::End;

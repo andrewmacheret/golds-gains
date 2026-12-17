@@ -611,7 +611,7 @@ fn andead_can_unbrace_with_his_back_to_a_wall() {
 // --- Downing, reviving, Uruk -------------------------------------------------------------
 
 #[test]
-fn a_bite_downs_a_hero_who_stays_down_until_a_spot_but_uruk_walks_it_off() {
+fn a_bite_downs_a_hero_who_stays_down_for_good() {
     let mut w = empty_room(FLAT, "Exit(at: 'e')");
     idle(&mut w, 10);
     for h in 0..4 {
@@ -620,17 +620,100 @@ fn a_bite_downs_a_hero_who_stays_down_until_a_spot_but_uruk_walks_it_off() {
         assert!(w.heroes[h].downed, "hero {h}: one bite is enough");
     }
     let at: Vec<i32> = (0..4).map(|h| w.bodies[h].x).collect();
-    idle(&mut w, world::REST_TICKS as u32 - 5);
-    assert!(w.heroes.iter().all(|h| h.downed), "still down");
-    idle(&mut w, 10);
-    assert!(!w.heroes[URUK].downed, "nobody spots the spotter: Uruk walks it off");
-    assert_eq!(w.bodies[URUK].x, at[URUK], "on the spot");
-    idle(&mut w, 600);
-    for h in [ANDEAD, FELYNA, OTTO] {
-        assert!(w.heroes[h].downed, "hero {h} waits for Swoll Aura, however long it takes");
+    idle(&mut w, 1800);
+    for h in 0..4 {
+        assert!(w.heroes[h].downed, "hero {h}: nobody gets up on their own, Uruk included");
         assert_eq!(w.bodies[h].x, at[h]);
     }
+    assert!(w.rest_day(), "Uruk and Andead both down: nobody left to get anyone up");
     assert!(!w.cleared);
+}
+
+const HAUL: &str = "\
+########################################
+#                                      #
+#                                      #
+#                                      #
+#                                      #
+#                                      #
+#                                      #
+#                                      #
+#                                      #
+#  UA F  Ok  s                   r  e  #
+########################################";
+
+#[test]
+fn andead_hauls_a_downed_uruk_along_the_floor_onto_his_refill() {
+    let mut w = empty_room(
+        HAUL,
+        "Exit(at: 'e'), Refill(at: 's', item: Station), Refill(at: 'k', item: Outlet), Rat(at: 'r', asleep: true)",
+    );
+    idle(&mut w, 10);
+    w.hurt(URUK, 1, None);
+    assert!(w.heroes[URUK].downed && !w.rest_day(), "Andead is still up");
+    assert!(whey_sim::heroes::can_haul(&w));
+    tap(&mut w, ANDEAD, Buttons::INTERACT);
+    assert!(w.heroes[ANDEAD].hauling, "Andead grabs Uruk by the ankle");
+    // No jumping or climbing mid-haul, and letting go is the same button.
+    let y = w.bodies[ANDEAD].y;
+    tap(&mut w, ANDEAD, Buttons::JUMP);
+    idle(&mut w, 5);
+    assert_eq!(w.bodies[ANDEAD].y, y, "no jumping with Uruk in tow");
+    tap(&mut w, ANDEAD, Buttons::INTERACT);
+    assert!(!w.heroes[ANDEAD].hauling, "let go");
+    tap(&mut w, ANDEAD, Buttons::INTERACT);
+    assert!(w.heroes[ANDEAD].hauling, "and grab again");
+    let (u0, a0) = (w.bodies[URUK].x, w.bodies[ANDEAD].x);
+    run(&mut w, 30, inp(ANDEAD, Buttons::RIGHT));
+    let (du, da) = (w.bodies[URUK].x - u0, w.bodies[ANDEAD].x - a0);
+    assert!(du > tiles(1) && du == da, "Uruk slides along at Andead's pace ({du} vs {da})");
+    let mut up = false;
+    for _ in 0..600 {
+        w.step(&inp(ANDEAD, Buttons::RIGHT));
+        if !w.heroes[URUK].downed {
+            up = true;
+            break;
+        }
+    }
+    assert!(up, "dragged onto the protein station, Uruk gets up");
+    assert!(saw(&w, |e| matches!(e, Ev::Revive(0))));
+    assert!(!w.heroes[ANDEAD].hauling);
+    idle(&mut w, 2);
+    assert_eq!(w.heroes[URUK].pips, PIP_MAX, "and the station charges him too");
+}
+
+#[test]
+fn mid_haul_andead_drops_uruk_to_charge_an_awake_enemy() {
+    let mut w = empty_room(
+        HAUL,
+        "Exit(at: 'e'), Refill(at: 's', item: Station), Refill(at: 'k', item: Outlet), Rat(at: 'r', asleep: true)",
+    );
+    idle(&mut w, 10);
+    w.hurt(URUK, 1, None);
+    tap(&mut w, ANDEAD, Buttons::INTERACT);
+    run(&mut w, 20, inp(ANDEAD, Buttons::RIGHT));
+    assert!(w.heroes[ANDEAD].hauling);
+    let rat = FIRST_ENTITY;
+    // Move the rat into view and wake it up.
+    w.bodies[rat].x = w.bodies[ANDEAD].x + tiles(10);
+    enemies::wake(&mut w, rat);
+    idle(&mut w, 2);
+    assert!(!w.heroes[ANDEAD].hauling, "he drops Uruk like a bad habit");
+    assert!(matches!(w.heroes[ANDEAD].charge, Charge::Windup(_) | Charge::Charging), "and charges");
+    assert!(w.heroes[URUK].downed, "Uruk stays where he was dropped");
+}
+
+#[test]
+fn a_downed_uruk_dropped_on_his_refill_gets_up_but_other_refills_do_nothing() {
+    let mut w = empty_room(HAUL, "Exit(at: 'e'), Refill(at: 's', item: Beans), Refill(at: 'k', item: Proffee)");
+    idle(&mut w, 10);
+    w.hurt(URUK, 1, None);
+    w.bodies[URUK].x = tiles(13);
+    idle(&mut w, 30);
+    assert!(w.heroes[URUK].downed, "beans don't charge Uruk, so they don't get him up");
+    w.bodies[URUK].x = tiles(10);
+    idle(&mut w, 2);
+    assert!(!w.heroes[URUK].downed, "Proffee charges Uruk: up he gets");
 }
 
 #[test]
@@ -722,24 +805,19 @@ fn the_chalk_bullet_costs_swoll_and_knocks_out_a_rat() {
 }
 
 #[test]
-fn a_room_with_everyone_down_always_recovers() {
-    let mut w = empty_room(FLAT, "Exit(at: 'e')");
+fn uruk_can_tap_out_too_and_be_hauled_from_the_start() {
+    let mut w = empty_room(HAUL, "Exit(at: 'e'), Refill(at: 's', item: Station), Refill(at: 'k', item: Outlet)");
     idle(&mut w, 10);
-    for h in 0..4 {
-        w.hurt(h, 1, None);
-    }
-    idle(&mut w, world::REST_TICKS as u32 + 5);
-    assert!(!w.heroes[URUK].downed, "Uruk walks it off");
-    // Each friend taps out to the start; Uruk meets them there with a Swoll each.
-    for h in [ANDEAD, FELYNA, OTTO] {
-        run(&mut w, world::TAP_OUT_TICKS as u32 + 1, inp(h, Buttons::JUMP));
-        assert_eq!(w.bodies[h].x, w.bodies[h].spawn.0);
-        w.bodies[URUK].x = w.bodies[h].spawn.0;
-        w.heroes[URUK].pips = 1;
-        idle(&mut w, 5);
-        tap(&mut w, URUK, Buttons::A1);
-        assert!(!w.heroes[h].downed, "hero {h} spotted");
-    }
+    w.bodies[URUK].x += tiles(20);
+    idle(&mut w, 5);
+    w.hurt(URUK, 1, None);
+    run(&mut w, world::TAP_OUT_TICKS as u32 + 1, inp(URUK, Buttons::JUMP));
+    idle(&mut w, 5);
+    assert_eq!(w.bodies[URUK].x, w.bodies[URUK].spawn.0, "helped back to the start");
+    assert!(w.heroes[URUK].downed, "still down");
+    tap(&mut w, ANDEAD, Buttons::INTERACT);
+    run(&mut w, 600, inp(ANDEAD, Buttons::RIGHT));
+    assert!(!w.heroes[URUK].downed, "hauled from his start to the station");
 }
 
 const LADDER: &str = "\
