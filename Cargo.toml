@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/whey_sim", "crates/whey_art", "crates/whey_sfx", "crates/whey_view", "crates/golds_gains"]
+members = ["crates/whey_sim", "crates/whey_art", "crates/whey_sfx", "crates/whey_music", "crates/whey_view", "crates/golds_gains"]
 default-members = ["crates/golds_gains"]
 
 [workspace.package]
@@ -16,6 +16,7 @@ ron = "0.10"
 whey_sim = { path = "crates/whey_sim" }
 whey_art = { path = "crates/whey_art" }
 whey_sfx = { path = "crates/whey_sfx" }
+whey_music = { path = "crates/whey_music" }
 whey_view = { path = "crates/whey_view" }
 
 # Fast-enough dev builds: our code lightly optimised, dependencies (Bevy) fully optimised.
@@ -23,6 +24,10 @@ whey_view = { path = "crates/whey_view" }
 opt-level = 1
 
 [profile.dev.package."*"]
+opt-level = 3
+
+# The music synth runs in real time on the audio thread, so keep it fast in dev builds too.
+[profile.dev.package.whey_music]
 opt-level = 3
 
 [profile.release]

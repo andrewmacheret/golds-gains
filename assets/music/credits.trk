@@ -1,0 +1,62 @@
+title  Cool Down (Credits)
+author Golds Gains soundtrack
+note   A lo-fi reprise of the main theme: verse, chorus, bridge, chorus.
+bpm    100
+steps  4
+swing  0.12
+gain   0.95
+echo   3 0.35
+reverb 0.7 0.5
+
+inst keys    fm ratio=2 index=1.2 idecay=0.4 a=0.003 d=0.8 s=0.35 r=0.3 vol=0.20 echo=0.3 verb=0.25 pan=0.15 gate=0.1
+inst whistle sine a=0.03 d=0.3 s=0.85 r=0.2 vib=0.3 vibrate=5 vibdelay=0.2 glide=0.04 vol=0.24 echo=0.3 verb=0.35 pan=0.15 gate=0.1
+inst ep      fm ratio=1 index=1.0 idecay=0.7 a=0.003 d=1.2 s=0.3 r=0.4 vol=0.11 trem=0.2 tremrate=4 verb=0.3 pan=-0.25 gate=0
+inst bass    tri vol=0.50 a=0.003 d=0.3 s=0.6 r=0.1 gate=0.2
+inst vinyl   noise vol=0.018 cut=4500 a=0.5 d=0.1 s=1 r=0.5 gate=0
+inst drums   kit vol=0.45 verb=0.15
+
+phrase lb    C2~6 . . C2~2 G2~4 . .
+phrase lofi  k . h_ . s . h_ k_ . k h_ . s . h_ .
+phrase lofi2 k . h_ . s . h_ k_ . k h_ . s . o_ .
+
+section intro
+ep     C4:add9~16 F3:add9~16
+bass   C2~16 F1~16
+vinyl  C4~32
+drums  .~16 | .~8 . . h_ . s_ . s .
+
+# A: the verse, on soft keys.
+section a
+keys   E5~4 G5~2 E5~2 D5~2 C5~2 D5~4 | B4~4 D5~2 G5~6 .~4
+keys   C5~2 E5~2 A5~4 G5~2 E5~2 C5~4 | D5~2 C5~2 A4~4 C5~8
+keys   E5~4 G5~2 E5~2 D5~2 C5~2 D5~4 | B4~2 D5~2 G5~4 A5~2 B5~2 G5~4
+keys   A5~4 G5~2 F5~2 G5~2 F5~2 E5~2 D5~2 | C5~12 .~4
+ep     C4:add9~16 G3:7~16 A3:m7~16 F3:add9~16 C4:add9~16 G3:7~16 F3:add9~8 G3:7~8 C4:add9~16
+bass   @lb @lb^-5 @lb^-3 @lb^-7 @lb @lb^-5 F1~6 . . G1~2 G1~4 . . @lb
+vinyl  C4~128
+drums  @lofi*3 @lofi2 @lofi*3 @lofi2
+
+# B: the chorus, whistled.
+section b
+whistle C6~3 A5~3 F5~2 G5~2 A5~2 C6~4 | B5~3 G5~3 D5~2 G5~2 A5~2 B5~4
+whistle G5~3 E5~3 B4~2 E5~2 G5~2 B5~4 | A5~3 E5~3 C5~2 E5~2 A5~2 C6~4
+whistle C6~3 A5~3 F5~2 A5~2 C6~2 F6~4 | D6~3 B5~3 G5~2 B5~2 D6~2 G6~4
+whistle E6~4 D6~2 C6~2 D6~4 E6~4 | C6~12 .~4
+ep     F3:add9~16 G3:7~16 E3:m7~16 A3:m7~16 F3:add9~16 G3:7~16 C4:add9~32
+bass   @lb^-7 @lb^-5 @lb^-8 @lb^-3 @lb^-7 @lb^-5 @lb*2
+vinyl  C4~128
+drums  @lofi*3 @lofi2 @lofi*3 @lofi2
+
+# C: the bridge.
+section c
+keys   A4~2 C5~2 E5~4 D5~2 C5~2 A4~4 | G4~2 B4~2 E5~8 .~4
+keys   F4~2 A4~2 C5~4 C5~2 A4~2 G4~4 | E4~2 G4~2 C5~8 .~4
+keys   A4~2 C5~2 E5~4 G5~2 E5~2 C5~4 | D5~2 E5~2 B4~8 .~4
+keys   A4~4 C5~4 F5~4 A5~4 | G5~2 .~2 G5 . B5 . D6~8
+ep     A3:m7~16 E3:m7~16 F3:add9~16 C4:add9~16 A3:m7~16 E3:m7~16 F3:add9~16 G3:7~16
+bass   @lb^-3 @lb^-8 @lb^-7 @lb @lb^-3 @lb^-8 @lb^-7 @lb^-5
+vinyl  C4~128
+drums  @lofi*3 @lofi2 @lofi*3 k . h_ . s . h_ k_ s_ s_ s s S . . .
+
+intro intro
+loop  a b c b

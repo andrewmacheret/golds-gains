@@ -1,0 +1,57 @@
+title  Max Effort (Boss Battle)
+author Golds Gains soundtrack
+bpm    160
+steps  4
+gain   0.78
+echo   3 0.25
+reverb 0.4 0.5
+
+inst lead  pulse duty=0.25 vol=0.26 drive=0.6 a=0.003 d=0.25 s=0.7 r=0.08 vib=0.22 vibdelay=0.15 echo=0.22 verb=0.1 gate=0.08
+inst gtr   saw voices=2 detune=12 spread=0.6 drive=2.5 cut=1500 res=0.2 fenv=1800 fdecay=0.06 a=0.002 d=0.12 s=0.55 r=0.04 vol=0.16 gate=0.25
+inst pad   saw voices=3 detune=14 spread=0.9 cut=1300 a=0.15 d=0.5 s=0.75 r=0.4 vol=0.08 verb=0.4 gate=0
+inst bass  pulse duty=0.5 vol=0.28 cut=900 res=0.15 fenv=600 fdecay=0.05 a=0.002 d=0.1 s=0.8 r=0.03 gate=0.3
+inst drums kit vol=0.64 verb=0.06
+
+phrase gal   A2:5 . A2:5 A2:5 A2:5 . A2:5 A2:5 A2:5 . A2:5 A2:5 A2:5 . A2:5 A2:5
+phrase bgal  A1 . A1 A1 A2 . A1 A1 A1 . A1 A1 A2 . A1 A1
+phrase pw    A2:5~8 A2:5~2 A2:5~2 A2:5~4
+phrase rush  kh . h k sh . h . kh . h k sh . h k
+phrase rush2 kh . h k sh . h . kh . kh k sh . sh .
+phrase rfill kh . h k sh . h . s s s s S S S S
+phrase brk   k . t . s . t k . k m . s . l .
+
+section intro
+gtr    A2:5~16 | E2:5~8 E2:5~2 E2:5~2 E2:5~4
+bass   A1~16 | E1~8 E1~2 E1~2 E1~4
+drums  kc . . . . . . . kc . . . . . . . | k . . . k . . . s s s s S S S S
+
+# A: the fight is on.
+section a
+lead   A5~2 . A5 C6~2 A5~2 E6~4 D6~2 C6~2 | C6~4 A5~2 F5~2 A5~4 C6~4
+lead   B5~2 . B5 D6~2 B5~2 G6~4 F6~2 D6~2 | E6~4 B5~2 G#5~2 B5~4 E6~4
+lead   A5~2 . A5 C6~2 A5~2 E6~4 G6~2 E6~2 | F6~4 E6~2 C6~2 A5~4 C6~4
+lead   D6~4 B5~2 G5~2 B5~2 D6~2 F6~4 | E6~8 G#5~4 B5~4
+gtr    @gal @gal^-4 @gal^-2 @gal^-5
+bass   @bgal @bgal^-4 @bgal^-2 @bgal^-5
+drums  kc . h k sh . h . kh . h k sh . h k | @rush @rush2 @rush @rush @rush2 @rush @rfill
+
+# B: dig deep.
+section b
+lead   F6~6 E6~2 D6~8 | C6~6 B5~2 A5~8
+lead   D6~4 F6~4 A6~4 G6~2 F6~2 | G#6~8 E6~4 B5~4
+lead   F6~6 E6~2 D6~8 | E6~6 D6~2 C6~8
+lead   D6~4 F6~4 Bb6~4 F6~4 | E6~4 G#6~4 B6~4 G#6~4
+gtr    @pw^5 @pw @pw^5 @pw^-5 @pw^5 @pw @pw^1 @pw^-5
+pad    D4:m~16 A3:m~16 D4:m~16 E4:maj~16 D4:m~16 A3:m~16 Bb3:maj~16 E4:maj~16
+bass   @bgal^5 @bgal @bgal^5 @bgal^-5 @bgal^5 @bgal @bgal^1 @bgal^-5
+drums  kc . h k sh . h . kh . h k sh . h k | @rush @rush2 @rush @rush @rush2 @rush @rfill
+
+# C: catch your breath (but not for long).
+section c
+bass   A1 A1 A2 A1 C2 A1 D2 A1 D#2 A1 E2 A1 G2 A1 E2 A1
+gtr    A2:5~2 .~14 | .~16 | A2:5~2 .~14 | .~8 E2:5~2 . E2:5 E2:5~4
+lead   .~16 | .~16 | .~16 | .~8 E5 F5 G#5 A5 B5 C6 D6 E6
+drums  @brk*3 k . t . s . t k s s s s S S S S
+
+intro intro
+loop  a b a c

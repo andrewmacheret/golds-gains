@@ -1,0 +1,65 @@
+title  The Climb
+author Golds Gains soundtrack
+bpm    132
+steps  4
+gain   0.9
+echo   3 0.3
+reverb 0.6 0.4
+
+inst lead  square vol=0.24 a=0.006 d=0.3 s=0.7 r=0.12 vib=0.2 vibdelay=0.2 echo=0.25 verb=0.15 gate=0.1 cut=3200
+inst arp   pulse duty=0.25 vol=0.10 arp=2 a=0.002 d=0.08 s=0.5 r=0.04 echo=0.2 pan=0.4 gate=0
+inst pad   saw voices=3 detune=14 spread=0.9 cut=1500 res=0.1 a=0.2 d=0.6 s=0.75 r=0.6 vol=0.09 verb=0.5 gate=0
+inst bass  pulse duty=0.5 vol=0.26 cut=1000 fenv=500 fdecay=0.08 a=0.002 d=0.1 s=0.8 r=0.04 gate=0.25
+inst sparkle tri vol=0.16 octave=1 a=0.001 d=0.2 s=0.0 r=0.1 pan=-0.45 echo=0.4 verb=0.3 gate=0
+inst drums kit vol=0.58 verb=0.1
+
+# Driving eighths with a push into each bar.
+phrase drive D2 . D2 . D2 . D3 . D2 . D2 . D3 . D2 D3
+phrase go    k . h . s . h k . k h . s . h .
+phrase go2   k . h . s . h k . k h . s . o .
+phrase roll  k . h . s . h k . k s s m m l l
+
+section intro
+arp    D4:maj~16 C4:maj~16
+bass   D2~16 C2~8 C2 . E2 . F#2 . A2 .
+drums  k . . . h . . . k . . . h . . . | k . . . h . . . s s s s S S S S
+
+# A: the hook, a rope-swinging melody in D mixolydian.
+section a
+lead   F#5~4 A5~2 D6~2 .~2 C6~2 A5~4 | G5~2 A5~2 E5~4 .~2 G5~2 E5~4
+lead   D5~2 E5~2 G5~4 B5~4 D6~2 B5~2 | A5~4 F#5~2 D5~2 E5~8
+lead   F#5~4 A5~2 D6~2 .~2 C6~2 A5~4 | G5~2 A5~2 C6~4 .~2 A5~2 G5~4
+lead   B5~2 A5~2 G5~2 B5~2 A5~4 G5~2 E5~2 | D5~12 .~4
+arp    D4:maj~16 C4:maj~16 G3:maj~16 D4:maj~16
+arp    D4:maj~16 C4:maj~16 G3:maj~16 D4:maj~16
+pad    D4:maj~16 C4:maj~16 G3:maj~16 D4:maj~16
+bass   @drive @drive^-2 @drive^5 @drive @drive @drive^-2 @drive^5 @drive
+drums  @go @go2 @go @go2 @go @go2 @go @roll
+
+# B: a tricky traverse (minor colour, the lead goes higher).
+section b
+lead   F#5~4 D5~4 B4~4 D5~4 | G5~4 B5~4 D6~8
+lead   A5~4 F#5~2 D5~2 F#5~4 A5~4 | C#6~4 A5~4 E5~8
+lead   F#5~4 D5~4 B4~4 D5~4 | G5~4 B5~4 D6~6 C#6~2
+lead   B5~4 G5~2 E5~2 G5~4 B5~4 | A5~16
+arp    B3:m~16 G3:maj~16 D4:maj~16 A3:maj~16 B3:m~16 G3:maj~16 E4:m~16 A3:maj~16
+pad    B3:m~16 G3:maj~16 D4:maj~16 A3:maj~16 B3:m~16 G3:maj~16 E4:m~16 A3:maj~16
+bass   @drive^-3 @drive^5 @drive @drive^7 @drive^-3 @drive^5 @drive^2 @drive^7
+sparkle .~16 | .~8 D6 . B5 . G5 . D5 . | .~16 | .~8 E6 . C#6 . A5 . E5 .
+sparkle .~16 | .~8 D6 . B5 . G5 . D5 . | .~16 | .~4 A5 . C#6 . E6 . A6 . .~4
+drums  @go @go2 @go @go2 @go @go2 @go @roll
+
+# C: the summit. Everything opens up.
+section c
+lead   D6~6 B5~2 A5~4 G5~4 | A5~6 B5~2 C#6~4 A5~4
+lead   F#5~4 A5~4 C#6~4 A5~4 | B5~12 .~4
+lead   G5~4 B5~4 D6~4 E6~4 | F#6~4 E6~4 C#6~4 A5~4
+lead   D6~8 C6~4 A5~4 | D6~12 .~4
+pad    G3:maj~16 A3:maj~16 F#3:m~16 B3:m~16 G3:maj~16 A3:maj~16 D4:maj~16 C4:maj~16
+arp    G3:maj~16 A3:maj~16 F#3:m~16 B3:m~16 G3:maj~16 A3:maj~16 D4:maj~16 C4:maj~16
+bass   @drive^5 @drive^7 @drive^4 @drive^-3 @drive^5 @drive^7 @drive @drive^-2
+sparkle .~16 | .~16 | .~16 | .~16 | .~16 | .~8 A5 . C#6 . E6 . A6 . | D6 . A5 . F#5 . D5 . .~8 | .~8 C6 . G5 . E5 . C5 .
+drums  kc . h . s . h k . k h . s . o . | @go @go2 @go | kc . h . s . h k . k h . s . o . | @go @go2 @roll
+
+intro intro
+loop  a b a c

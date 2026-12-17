@@ -1,0 +1,70 @@
+title  No Whey Out (Main Theme)
+author Golds Gains soundtrack
+bpm    140
+steps  4
+gain   0.72
+echo   3 0.3
+reverb 0.55 0.4
+
+inst lead  pulse duty=0.25 vol=0.30 a=0.004 d=0.25 s=0.6 r=0.12 vib=0.18 vibdelay=0.2 echo=0.22 verb=0.12 gate=0.12
+inst arp   pulse duty=0.125 vol=0.11 arp=1 a=0.002 d=0.09 s=0.45 r=0.05 echo=0.3 pan=-0.35 gate=0
+inst bass  tri vol=0.55 a=0.002 d=0.1 s=0.85 r=0.04 gate=0.4
+inst pad   saw voices=3 detune=16 spread=0.8 cut=1700 res=0.15 a=0.12 d=0.5 s=0.7 r=0.5 vol=0.10 verb=0.45 gate=0
+inst bell  fm octave=-1 ratio=3.5 index=2.2 idecay=0.25 a=0.001 d=0.7 s=0 r=0.4 vol=0.13 pan=0.35 echo=0.35 verb=0.2
+inst drums kit vol=0.6 verb=0.06
+
+# Bass: bouncing octaves, one bar per chord (written on C, transposed).
+phrase bass  C2~2 C3~2 C2~2 C3~2 G2~2 C3~2 C2~2 C3~2
+phrase bassh C2~2 C3~2 C2~2 C3~2
+
+phrase beat  kh . h . sh . h k kh . kh . sh . h h_
+phrase beat2 kH h h h sh h h k kh h kH h sh h o h
+phrase fill  kh . h . sh . h k s s m m l l S S
+
+# ---------------------------------------------------------------- intro
+section intro
+arp    C4:maj~16 G3:maj~16
+bass   C2~2 .~2 C2~2 .~2 C2~2 .~2 C2 C2 C3 C2 | G2~2 .~2 G2~2 .~2 G2 G2 B2 B2 D3 D3 G3 G3
+drums  k . . . k . . . k . . . k . . . | k . . . k . k . s s s s S S S S
+bell   . . . . . . . . . . . . . . . . | . . . . . . . . G5 . B5 . D6 . G6 .
+
+# ---------------------------------------------------------------- A: verse
+section a
+lead   E5~4 G5~2 E5~2 D5~2 C5~2 D5~4 | B4~4 D5~2 G5~6 .~4
+lead   C5~2 E5~2 A5~4 G5~2 E5~2 C5~4 | D5~2 C5~2 A4~4 C5~8
+lead   E5~4 G5~2 E5~2 D5~2 C5~2 D5~4 | B4~2 D5~2 G5~4 A5~2 B5~2 G5~4
+lead   A5~4 G5~2 F5~2 G5~2 F5~2 E5~2 D5~2 | C5~12 .~4
+arp    C4:maj~16 G3:maj~16 A3:m~16 F3:maj~16
+arp    C4:maj~16 G3:maj~16 F3:maj~8 G3:maj~8 C4:maj~16
+bass   @bass @bass^7 @bass^9 @bass^5 @bass @bass^7 @bassh^5 @bassh^7 @bass
+drums  @beat*7 @fill
+
+# ---------------------------------------------------------------- B: chorus (tresillo hook)
+section b
+lead   C6~3 A5~3 F5~2 G5~2 A5~2 C6~4 | B5~3 G5~3 D5~2 G5~2 A5~2 B5~4
+lead   G5~3 E5~3 B4~2 E5~2 G5~2 B5~4 | A5~3 E5~3 C5~2 E5~2 A5~2 C6~4
+lead   C6~3 A5~3 F5~2 A5~2 C6~2 F6~4 | D6~3 B5~3 G5~2 B5~2 D6~2 G6~4
+lead   E6~4 D6~2 C6~2 D6~4 E6~4 | C6~12 .~4
+pad    F4:maj~16 G4:maj~16 E4:m~16 A3:m~16 F4:maj~16 G4:maj~16 C4:maj~32
+arp    F4:maj~16 G4:maj~16 E4:m~16 A4:m~16 F4:maj~16 G4:maj~16 C5:maj~32
+bass   @bass^5 @bass^7 @bass^4 @bass^9 @bass^5 @bass^7 @bass @bass
+bell   F6~16 D6~16 B5~16 C6~16 | A6~16 B6~16 G6~8 E6~8 C6~16
+drums  kc h h h sh h h k kh h kH h sh h o h | @beat2*6 | @fill
+
+# ---------------------------------------------------------------- C: bridge
+section c
+lead   A4~2 C5~2 E5~4 D5~2 C5~2 A4~4 | G4~2 B4~2 E5~8 .~4
+lead   F4~2 A4~2 C5~4 C5~2 A4~2 G4~4 | E4~2 G4~2 C5~8 .~4
+lead   A4~2 C5~2 E5~4 G5~2 E5~2 C5~4 | D5~2 E5~2 B4~8 .~4
+lead   A4~4 C5~4 F5~4 A5~4 | G5~2 .~2 G5 . B5 . D6~8
+pad    A3:m~16 E3:m~16 F3:maj~16 C4:maj~16 A3:m~16 E3:m~16 F3:maj~16 G3:maj~16
+arp    A3:m~16 E3:m~16 F3:maj~16 C4:maj~16 A3:m~16 E3:m~16 F3:maj~16 G3:maj~16
+bass   A2~8 A2~4 G2~4 | E2~8 E2~4 G2~4 | F2~8 F2~4 G2~4 | C2~8 C2~4 D2~4
+bass   A2~8 A2~4 G2~4 | E2~8 E2~4 G2~4 | F2~8 F2~4 A2~4 | G2~2 G2~2 G2~2 G2~2 G2 G2 G2 G2 B2 B2 D3 D3
+drums  k . h . s . h . k . h . s . h . | k . h . s . h . k . h k s . h .
+drums  k . h . s . h . k . h . s . h . | k . h . s . h . k . h k s . h .
+drums  k . h . s . h . k . h . s . h . | k . h . s . h . k . h k s . h .
+drums  k . h . s . h . k . h . s . h . | s . s . s . s . s s s s S S S S
+
+intro intro
+loop  a b c b

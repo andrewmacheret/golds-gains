@@ -1,0 +1,74 @@
+title  Feel the Burn (Barbarella x Rogre)
+author Golds Gains soundtrack
+note   An 80s power ballad duet. Barbarella sings lead; Rogre answers an octave down.
+bpm    76
+steps  4
+gain   0.9
+echo   4 0.35
+reverb 0.85 0.3
+
+inst lead  saw cut=2300 res=0.3 fenv=900 fdecay=0.25 a=0.03 d=0.4 s=0.8 r=0.25 vib=0.3 vibrate=5.5 vibdelay=0.3 glide=0.05 vol=0.21 echo=0.3 verb=0.35 pan=0.15 gate=0.08
+inst rogre square octave=-1 cut=1500 res=0.2 a=0.03 d=0.4 s=0.8 r=0.25 vib=0.25 vibrate=5 vibdelay=0.3 glide=0.05 vol=0.20 echo=0.2 verb=0.35 pan=-0.25 gate=0.08
+inst ep    fm ratio=1 index=1.1 idecay=0.6 arp=1 a=0.002 d=0.5 s=0.4 r=0.3 vol=0.12 pan=-0.35 echo=0.3 verb=0.3 gate=0
+inst pad   saw voices=3 detune=18 spread=1 cut=1400 res=0.1 a=0.4 d=0.8 s=0.8 r=0.8 vol=0.09 verb=0.55 gate=0
+inst bass  saw cut=500 res=0.2 fenv=400 fdecay=0.1 a=0.003 d=0.2 s=0.8 r=0.08 vol=0.32 gate=0.2
+inst drums kit vol=0.62 verb=0.45
+
+phrase b8     C2~2 C2~2 C2~2 C2~2 C2~2 C2~2 C2~2 C2~2
+phrase soft   k . h . s . h . k . h k s . h .
+phrase big    kh . h . Sh . h . kh . kh . Sh . h .
+phrase toms   kh . h . Sh . h . l l m m t t T T
+
+section intro
+ep     C4:maj~16 G3:maj~16
+pad    C4:maj~16 G3:maj~16
+bass   C2~16 G1~16
+drums  .~16 | .~8 l l m m t t T T
+
+# Verse: Barbarella alone.
+section verse
+lead   E5~6 D5~2 C5~4 D5~4 | E5~6 G5~2 E5~8
+lead   F5~6 E5~2 D5~4 C5~4 | D5~12 .~4
+lead   E5~6 D5~2 C5~4 G5~4 | A5~6 G5~2 E5~4 C5~4
+lead   F5~4 A5~4 C6~4 A5~4 | G5~8 B4~4 D5~4
+ep     C4:maj~16 A3:m~16 F3:maj~16 G3:maj~16
+bass   C2~16 A1~16 F1~16 G1~16
+drums  @soft*7 @toms
+
+# Chorus: the hook.
+section chorus
+lead   C6~4 A5~4 C6~6 D6~2 | D6~8 B5~4 G5~4
+lead   E6~6 D6~2 C6~4 A5~4 | A5~8 .~4 C6~2 D6~2
+lead   E6~6 D6~2 C6~4 G6~4 | G6~6 F6~2 D6~4 B5~4
+lead   C6~4 A5~4 F6~4 C6~4 | D6~12 .~4
+ep     F4:maj~16 G4:maj~16 A3:m~16 F4:maj~16 C4:maj~16 G3:maj~16 F4:maj~16 G4:maj~16
+pad    F4:maj~16 G4:maj~16 A3:m~16 F4:maj~16 C4:maj~16 G3:maj~16 F4:maj~16 G4:maj~16
+bass   @b8^5 @b8^7 @b8^-3 @b8^5 @b8 @b8^-5 @b8^5 @b8^7
+drums  kc . h . Sh . h . kh . kh . Sh . h . | @big*6 | @toms
+
+# The duet (played a semitone up): Rogre, then Barbarella, then both.
+section duet
+rogre  C6~4 A5~4 C6~6 D6~2 | D6~8 B5~4 G5~4
+lead   .~16 | .~16
+lead   E6~6 D6~2 C6~4 A5~4 | A5~8 .~4 C6~2 D6~2
+rogre  .~16 | .~16
+lead   E6~6 D6~2 C6~4 G6~4 | G6~6 F6~2 D6~4 B5~4
+lead   C6~4 A5~4 F6~4 C6~4 | D6~12 .~4
+rogre  E6~6 D6~2 C6~4 G6~4 | G6~6 F6~2 D6~4 B5~4
+rogre  C6~4 A5~4 F6~4 C6~4 | D6~12 .~4
+ep     F4:maj~16 G4:maj~16 A3:m~16 F4:maj~16 C4:maj~16 G3:maj~16 F4:maj~16 G4:maj~16
+pad    F4:maj~16 G4:maj~16 A3:m~16 F4:maj~16 C4:maj~16 G3:maj~16 F4:maj~16 G4:maj~16
+bass   @b8^5 @b8^7 @b8^-3 @b8^5 @b8 @b8^-5 @b8^5 @b8^7
+drums  kc . h . Sh . h . kh . kh . Sh . h . | @big*6 | @toms
+
+# Tag: Ab to G, and home to C for the next verse.
+section tag
+lead   C6~8 Eb6~4 C6~4 | D6~4 B5~4 G5~8
+rogre  C6~8 Eb6~4 C6~4 | D6~4 B5~4 G5~8
+ep     Ab3:maj~16 G3:maj~16
+pad    Ab3:maj~16 G3:maj~16
+bass   Ab1~16 G1~8 G1~2 G1~2 A1~2 B1~2
+drums  kc . . . S . . . k . k . S . . . | k . . . S . . . l l m m t t T T
+
+intro intro
+loop  verse chorus duet^1 tag

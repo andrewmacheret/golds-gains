@@ -1,0 +1,64 @@
+title  DOD's Workshop
+author Golds Gains soundtrack
+bpm    112
+steps  4
+swing  0.18
+gain   0.95
+echo   3 0.25
+reverb 0.45 0.5
+
+inst clar   pulse duty=0.5 vol=0.26 cut=2600 res=0.1 a=0.01 d=0.2 s=0.7 r=0.08 vib=0.15 vibdelay=0.25 echo=0.15 verb=0.15 gate=0.35
+inst pizz   pulse duty=0.125 vol=0.14 a=0.001 d=0.12 s=0.0 r=0.05 pan=-0.3 gate=0
+inst tuba   pulse duty=0.5 vol=0.34 cut=600 res=0.2 fenv=500 fdecay=0.08 a=0.005 d=0.15 s=0.6 r=0.05 gate=0.4
+inst celes  fm ratio=4 index=1.6 idecay=0.2 a=0.001 d=0.6 s=0 r=0.3 vol=0.16 pan=0.35 echo=0.35 verb=0.25
+inst drums  kit vol=0.5 verb=0.08
+
+# Oom (tuba) and pah (pizzicato chords on the off-beats), written on C.
+phrase tuba  C2~3 . G2~3 . C2~3 . G2~3 .
+phrase tubah C2~3 . G2~3 .
+phrase uM    .~2 C4:maj~2
+phrase um    .~2 C4:m~2
+phrase u7    .~2 C4:7~2
+phrase um7   .~2 C4:m7~2
+
+phrase tick  k . w . s_ . w . k . w . s_ . w w_
+phrase tock  k . w . s_ . w . k . w . p . b b
+
+section intro
+celes  C6 . A5 . F5 . C5 . .~8 | .~8 C5 D5 E5 F5 G5 A5 Bb5 B5
+drums  w . . . b . . . w . . . b . . . | w . . . b . . . w . w . b b b b
+tuba   .~16 | .~8 C2~2 .~2 C2~2 .~2
+
+section a
+clar   C5 . A4 . F4 . A4 . C5 . D5 . C5~4 | D5 . F5 . A5~2 F5~2 D5~2 A4~2 .~4
+clar   Bb4 . D5 . F5~2 D5~2 C5~2 Bb4~2 A4~2 G4~2 | E4~2 G4~2 Bb4~2 C5~2 E5~4 C5~4
+clar   C5 . A4 . F4 . A4 . C5 . D5 . C5~4 | F#5 . D5 . A4 . D5 . F#5~2 A5~2 C6~4
+clar   Bb5~2 A5~2 G5~4 E5~2 G5~2 Bb5~2 G5~2 | F5~2 .~2 C5 . A4 . F4~8
+pizz   @uM^-7*4 @um^2*4 @um7^-5*4 @u7*4 @uM^-7*4 @u7^2*4 @um7^-5*2 @u7*2 @uM^-7*4
+tuba   @tuba^5 @tuba^2 @tuba^7 @tuba @tuba^5 @tuba^2 @tubah^7 @tubah @tuba^5
+drums  @tick*3 @tock @tick*3 @tock
+
+section b
+clar   D5~2 F5~2 Bb5~4 A5~2 F5~2 D5~4 | Db5~2 F5~2 Bb5~4 Ab5~2 F5~2 Db5~4
+clar   C5~2 F5~2 A5~8 .~4 | A5 . F#5 . D5 . F#5 . A5~2 C6~2 A5~4
+clar   G5~2 Bb5~2 D6~4 C6~2 Bb5~2 A5~2 G5~2 | E5~2 G5~2 C6~4 Bb5~2 G5~2 E5~4
+clar   F5~2 A5~2 C6~4 A5~2 F5~2 C5~4 | C5 . D5 . E5 . G5 . Bb5 . G5 . E5 . C5 .
+pizz   @uM^-2*4 @um^-2*4 @uM^-7*4 @u7^2*4 @um^-5*4 @u7*4 @uM^-7*4 @u7*4
+tuba   @tuba^-2 @tuba^-2 @tuba^5 @tuba^2 @tuba^7 @tuba @tuba^5 @tuba
+celes  .~12 F6~4 | .~12 F6~4 | .~12 C6~4 | .~12 D6~4 | .~12 D6~4 | .~12 E6~4 | .~12 C6~4 | .~16
+drums  @tick*7 @tock
+
+# A again, with the celesta answering the clarinet.
+section a2
+clar   C5 . A4 . F4 . A4 . C5 . D5 . C5~4 | D5 . F5 . A5~2 F5~2 D5~2 A4~2 .~4
+clar   Bb4 . D5 . F5~2 D5~2 C5~2 Bb4~2 A4~2 G4~2 | E4~2 G4~2 Bb4~2 C5~2 E5~4 C5~4
+clar   C5 . A4 . F4 . A4 . C5 . D5 . C5~4 | F#5 . D5 . A4 . D5 . F#5~2 A5~2 C6~4
+clar   Bb5~2 A5~2 G5~4 E5~2 G5~2 Bb5~2 G5~2 | F5~2 .~2 C5 . A4 . F4~8
+celes  .~12 A5 C6 F6~2 | .~12 F5 A5 D6~2 | .~12 D6 F6 Bb6~2 | .~12 G5 Bb5 C6~2
+celes  .~12 A5 C6 F6~2 | .~12 A5 C6 D6~2 | .~8 D6~4 C6~4 | C6 . A5 . F5~2 . . .~8
+pizz   @uM^-7*4 @um^2*4 @um7^-5*4 @u7*4 @uM^-7*4 @u7^2*4 @um7^-5*2 @u7*2 @uM^-7*4
+tuba   @tuba^5 @tuba^2 @tuba^7 @tuba @tuba^5 @tuba^2 @tubah^7 @tubah @tuba^5
+drums  @tick*3 @tock @tick*3 @tock
+
+intro intro
+loop  a b a2

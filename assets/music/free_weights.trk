@@ -1,0 +1,70 @@
+title  Free Weights Pump-Up
+author Golds Gains soundtrack
+bpm    150
+steps  4
+gain   0.8
+echo   3 0.25
+reverb 0.4 0.5
+
+inst gtr   saw voices=2 detune=12 spread=0.6 drive=2.5 cut=1400 res=0.2 fenv=1800 fdecay=0.07 a=0.002 d=0.12 s=0.55 r=0.04 vol=0.17 gate=0.25
+inst lead  pulse duty=0.25 vol=0.27 drive=0.8 a=0.004 d=0.3 s=0.7 r=0.1 vib=0.22 vibdelay=0.18 echo=0.25 verb=0.12 gate=0.08
+inst harm  pulse duty=0.5 vol=0.12 a=0.004 d=0.3 s=0.6 r=0.1 pan=0.4 gate=0.08 octave=-1
+inst bass  pulse duty=0.5 vol=0.30 cut=900 res=0.15 fenv=600 fdecay=0.06 a=0.002 d=0.1 s=0.8 r=0.03 gate=0.3
+inst drums kit vol=0.66 verb=0.07
+
+# The riff: chug-chug on E, answered by G-A, then D-C-B.
+phrase riff1 E3:5 . E3:5 E3:5 . E3:5 E3:5 . G3:5~2 . E3:5 A3:5~2 G3:5~2
+phrase riff2 E3:5 . E3:5 E3:5 . E3:5 E3:5 . D3:5~2 . D3:5 C3:5~2 B2:5~2
+phrase bass1 E2 . E2 E2 . E2 E2 . G2~2 . E2 A2~2 G2~2
+phrase bass2 E2 . E2 E2 . E2 E2 . D2~2 . D2 C2~2 B1~2
+phrase ch    C3:5~2
+phrase b8    C2 C2
+
+phrase rock  kh . h . sh . h . kh . kh . sh . h .
+phrase rock2 kh . h k sh . h . kh . kh . sh . h k
+phrase lift  kc . h . sh . h . kh . kh . sh . h .
+phrase fill  kh . h . sh . h . s s m m l l S S
+
+section count
+drums  h . . . h . . . h . . . h h h h
+
+section riff
+gtr    @riff1 @riff2 @riff1 @riff2
+bass   @bass1 @bass2 @bass1 @bass2
+drums  @lift @rock @rock2 @fill
+
+section a
+lead   B4~4 E5~4 G5~2 F#5~2 E5~4 | D5~2 E5~2 F#5~4 D5~4 E5~2 B4~2
+lead   B4~4 E5~4 G5~2 A5~2 B5~4 | A5~2 G5~2 F#5~4 D5~4 .~4
+lead   E5~2 E5~2 G5~2 E5~2 B5~4 A5~2 G5~2 | F#5~2 G5~2 A5~4 F#5~4 D5~4
+lead   E5~2 F#5~2 G5~6 E5~2 D5~2 B4~2 | E5~12 .~4
+gtr    @riff1 @riff2
+bass   @bass1 @bass2
+drums  @lift @rock @rock2 @rock @rock @rock2 @rock @fill
+
+section b
+lead   G5~4 E5~4 G5~4 C6~4 | A5~6 F#5~2 D5~4 A5~4
+lead   B5~8 G5~4 E5~4 | F#5~2 G5~2 A5~2 G5~2 F#5~4 E5~4
+lead   G5~4 E5~4 G5~4 C6~4 | D6~6 C6~2 B5~4 A5~4
+lead   B5~4 A5~4 G#5~4 F#5~4 | D#5~8 F#5~4 B5~4
+harm   E5~4 C5~4 E5~4 G5~4 | F#5~6 D5~2 A4~4 F#5~4
+harm   G5~8 E5~4 B4~4 | D5~2 E5~2 F#5~2 E5~2 D5~4 B4~4
+harm   E5~4 C5~4 E5~4 G5~4 | B5~6 A5~2 G5~4 F#5~4
+harm   F#5~4 F#5~4 D#5~4 D#5~4 | B4~8 D#5~4 F#5~4
+gtr    @ch*8 @ch^2*8 @ch^4*8 @ch^4*8 @ch*8 @ch^2*8 @ch^-1*8 @ch^-1*8
+bass   @b8*8 @b8^2*8 @b8^4*8 @b8^4*8 @b8*8 @b8^2*8 @b8^-1*8 @b8^-1*8
+drums  @lift @rock*2 @rock2 @lift @rock @rock2 @fill
+
+section c
+lead   A4~2 C5~2 E5~4 A5~8 | G5~2 F#5~2 E5~4 B4~8
+lead   A4~2 C5~2 E5~4 A5~4 C6~4 | B5~8 A5~4 F#5~4
+lead   A4~2 C5~2 E5~4 A5~8 | G5~2 F#5~2 E5~4 B4~8
+lead   A5~2 B5~2 C6~4 E6~8 | D#6~4 B5~4 F#5~4 D#5~4
+gtr    A2:5~8 .~8 | E3:5~8 .~8 | A2:5~8 .~8 | B2:5~8 B2:5~4 B2:5~4
+bass   A1~2 . A1 A2~2 . A1 A1~2 . A1 A2~2 G2~2 | E2~2 . E2 E2~2 . E2 E2~2 . E2 B1~2 D2~2
+bass   A1~2 . A1 A2~2 . A1 A1~2 . A1 A2~2 G2~2 | B1~2 . B1 B1~2 . B1 B1 B1 D#2 D#2 F#2 F#2 B2 A2
+drums  k . . . S . . . k . k . S . . . | k . . . S . . . k . k . S . h h
+drums  k . . . S . . . k . k . S . . . | k . . . S . . . k k k k S S S S
+
+intro count
+loop  riff a b c b

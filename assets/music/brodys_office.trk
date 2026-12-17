@@ -1,0 +1,60 @@
+title  Brody's Spooky Office
+author Golds Gains soundtrack
+bpm    96
+steps  4
+swing  0.12
+gain   1.0
+echo   4 0.4
+reverb 0.8 0.35
+
+inst ghost  sine vol=0.30 a=0.06 d=0.3 s=0.85 r=0.35 vib=0.35 vibrate=5.2 vibdelay=0.1 glide=0.14 echo=0.3 verb=0.45 gate=0
+inst harpsi pulse duty=0.125 vol=0.16 a=0.001 d=0.18 s=0.0 r=0.08 pan=0.3 echo=0.2 verb=0.2 gate=0
+inst organ  organ bars=4,0,6,4,0,2,0,0,0 vol=0.16 a=0.08 d=0.4 s=0.8 r=0.4 trem=0.25 tremrate=5.5 verb=0.4 pan=-0.25 gate=0
+inst pluck  tri vol=0.50 a=0.002 d=0.2 s=0.0 r=0.05 gate=0
+inst drums  kit vol=0.5 verb=0.25
+
+phrase tiptoe C2 . . . C2 . . . C2 . . C2 . C2 . .
+phrase creep  k . h_ . . . h_ . p . h_ . . k h_ .
+phrase creep2 k . h_ . . . h_ . p . h_ . l_ m_ t_ .
+
+section intro
+ghost  A4~4 /D5~4 /A5~8 | /G#5~4 /A5~4 .~8
+organ  D3:m~32
+drums  .~16 | .~8 l . m . t . . .
+
+# A: the line cliché (D, C#, C, B in the bass), with the theremin.
+section a
+ghost  A4~4 /D5~4 F5~6 E5~2 | D5~12 .~4
+ghost  A4~4 /D5~4 F5~4 A5~4 | G5~4 F5~4 E5~4 D5~4
+ghost  D5~4 F5~4 Bb5~8 | A5~4 G5~4 /D5~8
+ghost  E5~4 G5~4 C#5~4 E5~4 | A4~12 .~4
+organ  D4:m~64 Bb3:maj~16 G3:m~16 A3:7~32
+pluck  @tiptoe^2 @tiptoe^1 @tiptoe @tiptoe^-1 @tiptoe^-2 @tiptoe^-5 @tiptoe^-3 @tiptoe^-3
+harpsi .~4 D5 . F5 . .~4 A5  . .~2 | .~4 C#5 . F5 . .~4 A5  . .~2
+harpsi .~4 C5 . F5 . .~4 A5  . .~2 | .~4 B4 . F5 . .~4 A5  . .~2
+harpsi .~4 Bb4 . D5 . .~4 F5  . .~2 | .~4 Bb4 . D5 . .~4 G5  . .~2
+harpsi .~4 C#5 . E5 . .~4 G5  . .~2 | .~4 C#5 . E5 . .~2 A5 G5 E5 C#5 . .
+drums  @creep*7 @creep2
+
+# B: the ghosts dance (harpsichord tune, theremin answers).
+section b
+harpsi G5 . Bb5 . D6 . Bb5 . G5 . D5 . G5~4 | F5 . A5 . D6 . A5 . F5 . D5 . F5~4
+harpsi G5 . Bb5 . D6 . C6 . Bb5 . A5 . G5~4 | A5 . G5 . E5 . C#5 . E5 . G5 . A5~4
+harpsi G5 . Bb5 . D6 . Bb5 . G5 . D5 . G5~4 | F5 . A5 . D6 . F6 . E6 . D6 . A5~4
+harpsi Ab5 . F5 . D5 . F5 . Ab5 . Bb5 . Ab5~4 | G5 . E5 . C#5 . A4 . C#5~2 E5~2 A5~4
+ghost  .~8 D5~4 /G5~4 | .~8 /A5~8 | .~8 Bb5~4 /G5~4 | .~8 /C#5~8
+ghost  .~8 D5~4 /G5~4 | .~8 /F5~8 | .~8 Ab5~4 /F5~4 | /E5~16
+organ  G3:m~16 D4:m~16 G3:m~16 A3:7~16 G3:m~16 D4:m~16 Bb3:7~16 A3:7~16
+pluck  @tiptoe^7 @tiptoe^2 @tiptoe^7 @tiptoe^9 @tiptoe^7 @tiptoe^2 @tiptoe^10 @tiptoe^9
+drums  @creep*3 @creep2 @creep*3 @creep2
+
+# C: Brody raises the dead. Low organ, heartbeat kick, toms.
+section c
+organ  D3:m~16 Eb3:maj~16 D3:m~16 A2:7~16
+ghost  D6~8 /C#6~8 | /D6~4 /Eb6~4 /D6~8 | A5~8 /Bb5~8 | /A5~12 .~4
+pluck  D2~4 .~4 D2 D2 .~6 | Eb2~4 .~4 Eb2 Eb2 .~6 | D2~4 .~4 D2 D2 .~6 | A1~4 .~4 A1 A1 C#2 E2 G2 A2 . .
+drums  k . . k . . . . k . . k . . . . | k . . k . . . . k . . k l . m .
+drums  k . . k . . . . k . . k . . . . | k . . k . . . . l l m m t t T .
+
+intro intro
+loop  a b c

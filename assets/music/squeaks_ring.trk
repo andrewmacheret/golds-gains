@@ -1,0 +1,60 @@
+title  Squeak's Circus Ring
+author Golds Gains soundtrack
+bpm    160
+steps  4
+gain   0.86
+echo   3 0.2
+reverb 0.45 0.45
+
+inst calli  pulse duty=0.25 vol=0.26 a=0.003 d=0.2 s=0.75 r=0.06 vib=0.3 vibrate=6.5 vibdelay=0.08 echo=0.15 verb=0.15 gate=0.12
+inst brass  saw voices=2 detune=10 spread=0.5 cut=1600 res=0.15 fenv=2200 fdecay=0.09 a=0.012 d=0.2 s=0.6 r=0.07 vol=0.20 verb=0.15 pan=-0.2 gate=0.15
+inst pah    pulse duty=0.5 vol=0.10 a=0.002 d=0.09 s=0.0 r=0.04 pan=0.3 gate=0
+inst tuba   tri vol=0.55 a=0.003 d=0.25 s=0.3 r=0.05 gate=0.2
+inst glock  sine vol=0.13 a=0.001 d=0.35 s=0.0 r=0.2 octave=1 pan=0.45 echo=0.3 verb=0.2 gate=0
+inst drums  kit vol=0.6 verb=0.12
+
+phrase oom   C2~2 .~6 G1~2 .~6
+phrase oom7  G1~2 .~6 D2~2 .~6
+phrase pahC  .~4 C4:maj~2 .~6 C4:maj~2 .~2
+phrase pah7  .~4 G3:7~2 .~6 G3:7~2 .~2
+phrase march k . . . s . . . k . . . s . s .
+phrase march2 k . . . s . . . k . k . s s S s
+phrase stab  C4:maj . . C4:maj . . C4:maj . .~4 C4:maj~2 . .
+
+section intro
+brass  G3:7~2 . G3:7 G3:7~2 . G3:7 G3:7~8
+drums  k . . s k . . s . s s s S S S S
+
+# A: the calliope tiptoes up chromatically.
+section a
+calli  E5~2 D#5~2 E5~2 F5~2 F#5~2 G5~2 A5~2 G5~2 | E5~2 C5~2 G4~4 C5~2 E5~2 G5~4
+calli  F5~2 E5~2 F5~2 F#5~2 G5~2 A5~2 B5~2 A5~2 | G5~2 F5~2 D5~4 B4~4 G4~4
+calli  D5~2 C#5~2 D5~2 F5~2 B5~4 A5~4 | G5~2 F5~2 D5~2 F5~2 G5~4 B4~4
+calli  C5~2 E5~2 G5~2 C6~2 E6~4 D6~2 C6~2 | G5~4 C6~4 C5~4 .~4
+tuba   @oom*2 @oom7*4 @oom*2
+pah    @pahC*2 @pah7*4 @pahC*2
+glock  .~12 G5 . E5 . | .~16 | .~12 B5 . G5 . | .~16 | .~16 | .~12 F5 . D5 . | .~16 | .~4 C6 . G5 . E5 . C5 . .~4
+drums  @march*7 @march2
+
+# B: the brass band takes over.
+section b
+brass  A4~4 C5~4 A4~2 F4~2 C4~4 | D4~2 E4~2 F4~2 G4~2 A4~8
+brass  G4~4 E4~4 G4~2 E4~2 C4~4 | D4~2 E4~2 F4~2 F#4~2 G4~8
+brass  F#4~4 A4~4 C5~4 A4~4 | B4~4 G4~4 D4~4 F4~4
+brass  E4~2 G4~2 C5~4 B4~2 C5~2 E5~4 | D5~4 B4~4 G4~4 F4~4
+calli  .~16 | .~8 A5 . G5 . F5 . C5 . | .~16 | .~6 G5 . F#5 . G5 . A5 . B5 .
+calli  .~16 | .~16 | .~16 | .~16
+tuba   F1~2 .~6 C2~2 .~6 | F1~2 .~6 C2~2 . . A1 . B1 . | @oom*2
+tuba   D2~2 .~6 A1~2 .~6 | @oom7 | @oom | G1~2 . A1 . B1 . . . D2 . F2 . G2 . .
+pah    @pahC^5*2 @pahC*2 .~4 D4:7~2 .~6 D4:7~2 .~2 @pah7 @pahC @pah7
+drums  @march*3 @march2 @march*3 @march2
+
+# The bout: ding ding! Stabs on every punch.
+section bout
+brass  @stab @stab^3 @stab^5 G3:7 . . G3:7 . . G3:7 . G3:7~8
+tuba   C2 . . C2 . . C2 . .~8 | Eb2 . . Eb2 . . Eb2 . .~8 | F2 . . F2 . . F2 . .~8 | G1 . . G1 . . G1 . G1~8
+drums  KB . . K . . KB . s s S . KB . s . | K . . K . . K . s s S . K . s .
+drums  K . . K . . K . s s S . K . s . | KC . . K . . K . l l m m t t S S
+
+intro intro
+loop  a b a^2 b^2 bout

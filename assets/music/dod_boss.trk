@@ -1,0 +1,63 @@
+title  DOD Unleashed
+author Golds Gains soundtrack
+note   DOD's workshop tune turned minor and fast.
+bpm    168
+steps  4
+gain   0.8
+echo   3 0.25
+reverb 0.55 0.45
+
+inst lead  saw voices=2 detune=10 spread=0.4 drive=1.2 cut=2800 res=0.25 fenv=1500 fdecay=0.1 a=0.003 d=0.25 s=0.7 r=0.08 vib=0.2 vibdelay=0.15 vol=0.19 echo=0.2 verb=0.12 gate=0.08
+inst clar  pulse duty=0.5 vol=0.24 cut=2600 res=0.1 a=0.01 d=0.2 s=0.7 r=0.08 vib=0.15 vibdelay=0.25 echo=0.2 verb=0.15 pan=0.3 gate=0.35
+inst organ organ bars=8,6,8,0,4,0,2,0,3 vol=0.13 a=0.01 d=0.3 s=0.9 r=0.2 trem=0.15 tremrate=6 verb=0.45 pan=-0.2 gate=0.05
+inst gtr   saw voices=2 detune=12 spread=0.6 drive=2.5 cut=1500 res=0.2 fenv=1800 fdecay=0.06 a=0.002 d=0.12 s=0.55 r=0.04 vol=0.15 gate=0.25
+inst bass  pulse duty=0.5 vol=0.28 cut=900 res=0.15 fenv=600 fdecay=0.05 a=0.002 d=0.1 s=0.8 r=0.03 gate=0.3
+inst drums kit vol=0.64 verb=0.08
+
+phrase chug  C3:5 . C3:5 . C3:5 C3:5 . C3:5 . C3:5 C3:5 . C3:5 . C3:5 C3:5
+phrase bc    C2 C2 C3 C2 C2 C2 C3 C2 C2 C2 C3 C2 C2 C3 C2 C3
+phrase pw    C3:5~8 C3:5~4 C3:5~4
+phrase beat  kh . h k sh . h . kh . h k sh . h k
+phrase beat2 kh . h k sh . h . kh . kh . sh . sh S
+phrase half  k . . k . . . . S . . . . . k . 
+phrase halfc kc . . k . . . . S . . . . . k .
+phrase hfill k . . k . . . . S . . . l l m m
+
+section intro
+organ  C4:m~16 G3:maj~16
+bass   C2~16 G1~16
+drums  kc . . . . . . . . . . . . . . . | k . . . k . . . l l m m t t T T
+
+# A: the workshop motif, in a very bad mood.
+section a
+lead   G5 . Eb5 . C5 . Eb5 . G5 . Ab5 . G5~4 | Ab5 . Eb5 . C5 . Eb5 . Ab5 . Bb5 . C6~4
+lead   C6~2 Ab5~2 F5~4 Ab5~2 C6~2 F6~4 | F6~2 Eb6~2 D6~4 B5~4 G5~4
+lead   G5 . Eb5 . C5 . Eb5 . G5 . Ab5 . G5~4 | Ab5 . C6 . Eb6 . C6 . Ab5 . G5 . Ab5~4
+lead   F5~2 Ab5~2 C6~2 F6~2 Eb6~4 C6~4 | B5~4 D6~4 G6~8
+gtr    @chug @chug^-4 @chug^-7 @chug^-5
+bass   @bc @bc^-4 @bc^-7 @bc^-5
+drums  kc . h k sh . h . kh . h k sh . h k | @beat @beat2 @beat @beat @beat2 @beat @beat2
+
+# B: the organ chorale. DOD monologues.
+section b
+lead   G6~8 F6~4 Eb6~4 | D6~12 F6~4
+lead   Eb6~8 C6~4 G5~4 | Ab5~8 C6~4 Eb6~4
+lead   F6~8 Eb6~4 C6~4 | G6~8 Eb6~4 C6~4
+lead   F#5~4 A5~4 C6~4 D6~4 | B5~4 D6~4 G6~8
+organ  Eb4:maj~16 Bb3:maj~16 C4:m~16 Ab3:maj~16 F3:m~16 C4:m~16 D4:7~16 G3:maj~16
+gtr    @pw^3 @pw^-2 @pw @pw^-4 @pw^-7 @pw @pw^2 @pw^-5
+bass   Eb2~8 Eb2~8 | Bb1~8 Bb1~8 | C2~8 C2~8 | Ab1~8 Ab1~8
+bass   F1~8 F1~8 | C2~8 C2~8 | D2~8 D2~8 | G1~8 G1~4 B1~4
+drums  @halfc @half*2 @hfill @halfc @half*2 @hfill
+
+# C: he remembers the good old days (for four bars).
+section c
+clar   Bb5 . G5 . Eb5 . G5 . Bb5 . C6 . Bb5~4 | C6 . Eb6 . G6 . Eb6 . C6~2 Bb5~2 G5~4
+clar   Ab5~4 C6~4 Eb6~4 C6~4 | B5 . D6 . G6 . D6 . B5 . G5 . D5 . B4 .
+organ  Eb4:maj~16 C4:m~16 Ab3:maj~16 G3:maj~16
+bass   Eb2~4 .~4 Eb2~4 .~4 | C2~4 .~4 C2~4 .~4 | Ab1~4 .~4 Ab1~4 .~4 | G1 G1 G1 G1 G1 G1 G1 G1 G1 G1 G1 G1 G1 G1 G1 G1
+drums  k . . . s . . . k . k . s . . . | k . . . s . . . k . k . s . . .
+drums  k . . . s . . . k . k . s . . . | k . k . s . k . s s s s S S S S
+
+intro intro
+loop  a b a c

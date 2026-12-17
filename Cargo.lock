@@ -5840,6 +5840,10 @@ name = "whey_art"
 version = "0.3.0"
 
 [[package]]
+name = "whey_music"
+version = "0.3.0"
+
+[[package]]
 name = "whey_sfx"
 version = "0.3.0"
 

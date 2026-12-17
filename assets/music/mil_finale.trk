@@ -1,0 +1,58 @@
+title  MIL: Final Set
+author Golds Gains soundtrack
+note   Pipe organ meets synth. The flourish is original (no Bach toccata here).
+bpm    140
+steps  4
+gain   0.92
+echo   3 0.25
+reverb 0.85 0.35
+
+inst pipe  organ bars=8,8,8,6,6,4,4,4,6 vol=0.11 a=0.02 d=0.3 s=0.95 r=0.35 verb=0.55 gate=0.05
+inst solo  organ bars=6,0,8,0,6,0,4,0,4 vol=0.17 a=0.004 d=0.2 s=0.9 r=0.1 verb=0.45 pan=0.2 gate=0.1
+inst toc   organ arp=1 bars=0,0,8,0,6,0,0,0,4 vol=0.11 a=0.003 d=0.1 s=0.8 r=0.05 pan=-0.35 echo=0.25 verb=0.3 gate=0
+inst lead  saw voices=2 detune=10 spread=0.5 cut=3000 res=0.2 fenv=1200 fdecay=0.12 a=0.004 d=0.3 s=0.75 r=0.1 vib=0.25 vibdelay=0.18 glide=0.02 vol=0.19 echo=0.25 verb=0.2 gate=0.08
+inst bass  saw cut=600 res=0.2 fenv=500 fdecay=0.08 a=0.003 d=0.15 s=0.8 r=0.05 vol=0.30 gate=0.25
+inst drums kit vol=0.62 verb=0.2
+
+phrase b8    D2 . D2 . D2 . D3 . D2 . D2 . D3 . D2 D3
+phrase rock  kh . h . sh . h k kh . h . sh . h .
+phrase rock2 kh . h . sh . h k kh . kh . sh . h k
+phrase rfill kh . h . sh . h k s s m m l l S S
+
+section intro
+solo   D3+D4~2 . A3 D4 F4 A4 D5 F5 A5 D6 F6~4 . | E6 C#6 A5 E5 C#5 A4 . . A3+C#4+E4+A4~8
+bass   D2~16 | .~8 A1~8
+drums  c . . . . . . . . . . . . . . . | .~8 l l m m t t T T
+
+# A: the synth hero and the organ toccata.
+section a
+lead   D5~2 F5~2 A5~4 D6~4 C#6~2 D6~2 | F6~4 D6~4 Bb5~4 D6~4
+lead   G5~2 Bb5~2 D6~4 G6~4 F6~2 E6~2 | E6~4 C#6~4 A5~8
+lead   D5~2 F5~2 A5~4 D6~4 E6~2 F6~2 | G6~4 F6~4 D6~4 Bb5~4
+lead   C6~2 E6~2 G6~4 E6~4 C6~4 | C#6~4 E6~4 A6~8
+toc    D4+F4+A4+D5~16 Bb3+D4+F4+Bb4~16 G3+Bb3+D4+G4~16 A3+C#4+E4+A4~16
+toc    D4+F4+A4+D5~16 Bb3+D4+F4+Bb4~16 C4+E4+G4+C5~16 A3+C#4+E4+A4~16
+bass   @b8 @b8^-4 @b8^-7 @b8^-5 @b8 @b8^-4 @b8^-2 @b8^-5
+drums  kc . h . sh . h k kh . h . sh . h . | @rock @rock2 @rock @rock @rock2 @rock @rfill
+
+# B: the organ swells under a big tune.
+section b
+lead   Bb5~6 A5~2 G5~8 | A5~4 C#6~4 E6~8
+lead   F6~6 E6~2 D6~8 | D6~4 F6~4 Bb6~8
+lead   Bb6~6 A6~2 G6~8 | A6~4 E6~4 C#6~4 E6~4
+lead   D6~16 | .~8 A5~2 C6~2 D6~4
+pipe   G3:m~16 A3:maj~16 D4:m~16 Bb3:maj~16 G3:m~16 A3:maj~16 D4:m~32
+toc    G3+Bb3+D4+G4~16 A3+C#4+E4+A4~16 D4+F4+A4+D5~16 Bb3+D4+F4+Bb4~16
+toc    G3+Bb3+D4+G4~16 A3+C#4+E4+A4~16 D4+F4+A4+D5~32
+bass   @b8^-7 @b8^-5 @b8 @b8^-4 @b8^-7 @b8^-5 @b8*2
+drums  kc . h . sh . h k kh . h . sh . h . | @rock @rock2 @rock @rock @rock2 @rock @rfill
+
+# C: organ solo over the pedal.
+section c
+solo   D5 A4 F4 A4 D5 A4 F4 A4 E5 A4 F4 A4 F5 A4 F4 A4 | F5 D5 Bb4 D5 F5 D5 Bb4 D5 G5 D5 Bb4 D5 A5 D5 Bb4 D5
+solo   G5 D5 Bb4 D5 G5 D5 Bb4 D5 A5 D5 Bb4 D5 Bb5 D5 Bb4 D5 | A5 E5 C#5 E5 A5 E5 C#5 E5 C#6 A5 E5 C#5 A4 E4 C#4 A3
+bass   D2~16 Bb1~16 G1~16 A1~16
+drums  .~16 | .~16 | .~16 | .~8 s s s s S S S S
+
+intro intro
+loop  a b c a b

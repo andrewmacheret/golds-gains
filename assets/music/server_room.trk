@@ -1,0 +1,60 @@
+title  Server Room
+author Golds Gains soundtrack
+bpm    124
+steps  4
+gain   0.95
+echo   3 0.4
+reverb 0.6 0.5
+
+inst lead  square cut=2400 res=0.2 a=0.004 d=0.25 s=0.6 r=0.1 vib=0.15 vibdelay=0.2 vol=0.20 echo=0.3 verb=0.2 pan=0.1 gate=0.12
+inst arp   pulse duty=0.25 arp=1 cut=900 res=0.55 fenv=2200 fdecay=0.07 a=0.001 d=0.1 s=0.4 r=0.04 vol=0.12 pan=-0.3 echo=0.35 gate=0
+inst bass  saw cut=550 res=0.45 fenv=900 fdecay=0.06 a=0.002 d=0.12 s=0.5 r=0.03 vol=0.28 gate=0.3
+inst pad   saw voices=3 detune=15 spread=1 cut=1100 res=0.1 a=0.5 d=0.8 s=0.8 r=0.8 vol=0.09 verb=0.6 gate=0
+inst data  tri octave=1 a=0.001 d=0.06 s=0.0 r=0.03 vol=0.12 pan=0.5 echo=0.4 gate=0
+inst drums kit vol=0.62 verb=0.08
+
+phrase rb    . F#1 F#2 F#1 . F#1 F#2 F#1 . F#1 F#2 F#1 . F#1 F#2 F#1
+phrase chat  .~2 F#5 . .~3 C#5 .~4 F#5 . C#5 .
+phrase four  k z o z kp z o z k z o z kp z o z
+phrase four2 k z o z kp z o z k z o k kp z o z
+phrase ffill k z o z kp z o z k . s s S S S S
+
+section intro
+arp    F#3+A3+C#4+F#4~32
+drums  .~16 | . . o . . . o . . . o . s s S S
+
+# A: the hook over the humming racks.
+section a
+lead   C#5~3 F#5~3 A5~2 C#6~3 A5~3 F#5~2 | E5~3 F#5~3 C#5~10
+lead   D5~3 F#5~3 A5~2 D6~3 A5~3 F#5~2 | E5~3 G#5~3 B5~2 E6~8
+lead   C#5~3 F#5~3 A5~2 C#6~3 A5~3 F#5~2 | E5~3 F#5~3 A5~3 C#6~3 E6~4
+lead   F#6~6 E6~2 D6~4 A5~4 | G#5~6 B5~2 E6~8
+arp    F#3+A3+C#4+F#4~32 D3+F#3+A3+D4~16 E3+G#3+B3+E4~16
+bass   @rb*2 @rb^-4 @rb^-2
+data   @chat*2 @chat^-4 @chat^-2
+drums  @four @four2 @four @four2 @four @four2 @four @ffill
+
+# B: up a level.
+section b
+lead   D6~4 F#6~4 B5~8 | A5~4 F#5~4 D5~8
+lead   C#6~4 A5~4 F#5~4 A5~4 | G#5~4 F5~4 C#5~4 B4~4
+lead   D6~4 F#6~4 B5~8 | A5~4 D6~4 F#6~8
+lead   E6~4 C#6~4 A5~4 F#5~4 | G#5~8 F5~4 G#5~4
+arp    B2+D3+F#3+B3~16 D3+F#3+A3+D4~16 F#3+A3+C#4+F#4~16 C#3+F3+G#3+B3~16
+pad    B3:m~16 D4:maj~16 F#3:m~16 C#4:7~16
+bass   @rb^-7 @rb^-4 @rb @rb^-5
+drums  @four @four2 @four @four2 @four @four2 @four @ffill
+
+# C: breakdown. The fans spin down... and back up.
+section c
+pad    F#3:m~32 D3:maj~32 B2:m~32 C#3:7~32
+arp    .~32 D3+F#3+A3+D4~32 B2+D3+F#3+B3~32 C#3+F3+G#3+B3~32
+lead   C#6~16 | .~16 | A5~16 | .~16 | B5~16 | .~16 | G#5~16 | .~8 G#5 . B5 . C#6 . F5 .
+bass   .~64 | @rb^-7*2 @rb^-5*2
+drums  . . o . . . o . . . o . p . o . | . . o . . . o . . . o . p . o .
+drums  . . o . . . o . . . o . p . o . | . . o . . . o . . . o . p . o .
+drums  k . o . p . o . k . o . p . o . | k . o . p . o . k . o . p . o .
+drums  s . s . s . s . s s s s s s s s | S s S s S S S S S S S S S S S S
+
+intro intro
+loop  a b c a b

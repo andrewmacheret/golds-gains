@@ -1,0 +1,10 @@
+[package]
+name = "whey_music"
+description = "Text-tracker chiptune music synth for Golds Gains: No Whey Out"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
