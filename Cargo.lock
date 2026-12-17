@@ -2880,6 +2880,7 @@ dependencies = [
  "ron 0.10.1",
  "serde",
  "whey_art",
+ "whey_music",
  "whey_sfx",
  "whey_sim",
  "whey_view",

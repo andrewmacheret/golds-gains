@@ -354,6 +354,11 @@ impl Game {
         self.watch.is_some()
     }
 
+    /// What a bark says, for its voice.
+    pub fn bark_line(&self, b: BarkStart) -> Option<&str> {
+        self.barks.line(b.hero, b.thing)
+    }
+
     pub fn toast(&mut self, s: impl Into<String>) {
         self.toast = Some((clip(&s.into(), 100), TOAST_TICKS));
     }

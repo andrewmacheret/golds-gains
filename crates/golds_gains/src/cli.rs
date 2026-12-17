@@ -29,8 +29,8 @@ KEYS:
   These are the defaults; Options > Controls remaps them. Pick New game, Continue or
   a slot from the title menu, then press Jump on your device to join (Attack leaves),
   and Jump again or Enter to start. One player can control all four heroes with Swap.
-  Esc menu and help, F1 hint (in the menu), Backspace (hold) reset room, F9 record
-  replay, F10 watch solution, PageUp/PageDown change room
+  Esc menu and help, F1 hint (in the menu), Backspace (hold) reset room, F8 mute,
+  F9 record replay, F10 watch solution, PageUp/PageDown change room
 ";
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

@@ -1,25 +1,28 @@
 //! Golds Gains: No Whey Out - Bevy shell. The sim, art, renderer and sounds live in the
 //! `whey_*` crates; this draws the 640x360 CPU canvas into a window, runs the fixed
-//! 60 Hz step, maps devices to heroes and plays sounds.
+//! 60 Hz step, maps devices to heroes and plays sounds, voices and music.
 
 // Release builds on Windows open no console window behind the game.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod audio;
 mod bindings;
 mod cli;
 mod controls;
 mod game;
 mod hotreload;
+mod music;
 mod players;
 mod saves;
 mod settings;
 mod sfx;
+mod voices;
 
 use std::collections::HashMap;
 use std::sync::Arc;
 
 use bevy::asset::RenderAssetUsages;
-use bevy::audio::Volume;
+use bevy::audio::{AddAudioSource, Volume};
 use bevy::image::ImageSampler;
 use bevy::input::gamepad::Gamepad;
 use bevy::prelude::*;
@@ -30,6 +33,7 @@ use whey_art::{Art, Canvas};
 use whey_sfx::Sfx;
 use whey_view::{H, W};
 
+use crate::audio::{MusicStream, Sound};
 use crate::controls::PadSlots;
 use crate::game::Game;
 use crate::players::Device;
@@ -96,6 +100,8 @@ fn main() -> AppExit {
 
     let shot = opts.shot.is_some();
     let scale = game.settings.window_scale.max(1) as u32;
+    // Screenshot runs stay quiet apart from sound effects.
+    let sound = Sound::new(&assets, opts.mute, !shot);
     let window = Window {
         title: "Golds Gains: No Whey Out".into(),
         resolution: (W as u32 * scale, H as u32 * scale).into(),
@@ -110,9 +116,11 @@ fn main() -> AppExit {
             .set(WindowPlugin { primary_window: Some(window), ..default() })
             .set(ImagePlugin::default_nearest()),
     )
+    .add_audio_source::<MusicStream>()
     .insert_resource(ClearColor(Color::BLACK))
     .init_resource::<PadSlots>()
     .insert_resource(maps)
+    .insert_resource(sound)
     .insert_resource(Shell {
         game,
         canvas: Canvas::new(W, H),
@@ -122,8 +130,11 @@ fn main() -> AppExit {
         image: Handle::default(),
         sounds: HashMap::new(),
     })
-    .add_systems(Startup, setup)
-    .add_systems(Update, (run_frame, present, play_sounds, apply_window).chain());
+    .add_systems(Startup, (setup, audio::start_music))
+    .add_systems(
+        Update,
+        (audio::toggle_mute, run_frame, present, play_sounds, audio::update_music, apply_window).chain(),
+    );
     if shot {
         app.insert_resource(WinitSettings {
             focused_mode: UpdateMode::Continuous,
@@ -133,18 +144,21 @@ fn main() -> AppExit {
     app.run()
 }
 
-/// `--check`: the art compiles, the barks load and every room's golden solution replay still
-/// clears it.
+/// `--check`: the art compiles, the barks, music and voice recordings load, every room has
+/// a track and every room's golden solution replay still clears it.
 fn check(assets: &std::path::Path) -> Result<usize, String> {
     Art::load(assets).map_err(|e| format!("art: {e}"))?;
     whey_sim::barks::Barks::load(assets)?;
+    audio::check_recordings(assets)?;
     let rooms = whey_sim::room_files(assets);
     if rooms.is_empty() {
         return Err("no rooms found".into());
     }
+    let mut defs = Vec::new();
     for path in &rooms {
         let key = path.file_stem().unwrap_or_default().to_string_lossy();
         let def = whey_sim::load_room(assets, &key).map_err(|e| format!("{key}: {e}"))?;
+        defs.push(def.clone());
         let replay = assets.join("solutions").join(format!("{key}.replay"));
         let text = std::fs::read_to_string(&replay).map_err(|e| format!("{}: {e}", replay.display()))?;
         let replay = whey_sim::Replay::parse(&text).map_err(|e| format!("{key}: {e}"))?;
@@ -153,6 +167,7 @@ fn check(assets: &std::path::Path) -> Result<usize, String> {
             return Err(format!("{key}: solution replay failed: {v:?}"));
         }
     }
+    music::check(assets, &defs)?;
     Ok(rooms.len())
 }
 
@@ -260,18 +275,28 @@ fn present(
     }
 }
 
-fn play_sounds(mut commands: Commands, mut shell: ResMut<Shell>) {
+fn play_sounds(
+    mut commands: Commands,
+    mut shell: ResMut<Shell>,
+    mut sound: ResMut<Sound>,
+    mut clips: ResMut<Assets<AudioSource>>,
+) {
+    let shell = &mut *shell;
     let mut sounds = std::mem::take(&mut shell.game.sounds);
     sounds.sort();
     sounds.dedup();
+    let gain = sound.sfx_gain(&shell.game);
     for s in sounds {
-        if let Some(h) = shell.sounds.get(&s) {
-            let gain = s.gain() * shell.game.settings.sfx_volume as f32 / settings::VOLUME_MAX as f32;
-            commands.spawn((AudioPlayer::new(h.clone()), PlaybackSettings::DESPAWN.with_volume(Volume::Linear(gain))));
+        if let Some(h) = shell.sounds.get(&s)
+            && gain > 0.0
+        {
+            commands.spawn((
+                AudioPlayer::new(h.clone()),
+                PlaybackSettings::DESPAWN.with_volume(Volume::Linear(s.gain() * gain)),
+            ));
         }
     }
-    // Barks are text-only for now: hero voices (Andead's grunts, babble) will play from here.
-    shell.game.voices.clear();
+    sound.speak(&mut commands, &mut shell.game, &mut clips);
 }
 
 fn window_mode(fullscreen: bool) -> WindowMode {

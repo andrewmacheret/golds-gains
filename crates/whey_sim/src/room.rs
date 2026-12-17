@@ -361,6 +361,9 @@ struct RoomFile {
     bg: String,
     #[serde(default)]
     entities: Vec<EntityDef>,
+    /// Music track id (`assets/music/<id>.trk`); by default the room's zone picks it.
+    #[serde(default)]
+    music: Option<String>,
 }
 
 /// A parsed room, ready to build a `World` from.
@@ -378,6 +381,8 @@ pub struct RoomDef {
     pub heroes: [(i32, i32); 4],
     pub anchors: Vec<(char, i32, i32)>,
     pub entities: Vec<EntityDef>,
+    /// Music track override (cosmetic: the sim never reads it).
+    pub music: Option<String>,
 }
 
 impl RoomDef {
@@ -471,6 +476,7 @@ impl RoomDef {
             heroes: hero_tiles,
             anchors,
             entities: file.entities,
+            music: file.music,
         })
     }
 

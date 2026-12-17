@@ -20,6 +20,7 @@ dev = ["bevy/dynamic_linking"]
 whey_sim.workspace = true
 whey_art.workspace = true
 whey_sfx.workspace = true
+whey_music.workspace = true
 whey_view.workspace = true
 serde.workspace = true
 ron.workspace = true
