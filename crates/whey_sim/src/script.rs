@@ -91,7 +91,6 @@ impl Runner {
         Ok(match head {
             "not" => !self.cond(rest)?,
             "cleared" => w.cleared,
-            "failed" => w.failed,
             "tick" => w.tick >= num::<u32>(rest.first(), "tick")?,
             "gate" | "lever" | "button" => {
                 let id = *rest.first().ok_or("missing id")?;
@@ -123,8 +122,6 @@ impl Runner {
                 match *rest.get(1).ok_or("missing enemy state")? {
                     "asleep" => b.alive && b.asleep,
                     "awake" => b.alive && !b.asleep,
-                    "dead" => !b.alive,
-                    "alive" => b.alive,
                     "frozen" => b.frozen,
                     "past" => b.cx() >= px((num::<f32>(rest.get(2), "tile x")? * 16.0) as i32 + 8),
                     "before" => b.cx() <= px((num::<f32>(rest.get(2), "tile x")? * 16.0) as i32 + 8),
@@ -291,7 +288,6 @@ impl Runner {
                     ("rat", Kind::Rat(_))
                         | ("archer", Kind::Archer(_))
                         | ("plate", Kind::Plate)
-                        | ("corpse", Kind::Corpse)
                         | ("jimothy", Kind::Jimothy)
                 )
             }

@@ -18,6 +18,8 @@ pub enum Tile {
     Grate,
     /// Climbing holds (Uruk only). Not solid.
     Holds,
+    /// Ladder or climbable chain: anyone with hands climbs it (Up). Not solid.
+    Ladder,
     /// Scale pan (solid) belonging to scale index.
     Scale(u8),
     /// Gate cells, by gate index.
@@ -38,6 +40,7 @@ impl Tile {
             'w' => Tile::Web,
             '|' => Tile::Grate,
             'H' => Tile::Holds,
+            'L' => Tile::Ladder,
             _ => return None,
         })
     }

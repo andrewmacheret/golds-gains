@@ -113,7 +113,7 @@ pub enum Sfx {
     Bounce,
     /// Sleeping rat snore (quiet).
     Snore,
-    /// Andead Devours something: big wet crunches.
+    /// Andead eats at a food refill: big wet crunches.
     Chomp,
     /// Otto's laptop recharging: a rising electric arpeggio.
     PowerUp,

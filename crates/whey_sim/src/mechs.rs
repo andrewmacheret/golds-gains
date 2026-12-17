@@ -144,7 +144,7 @@ fn charged(w: &mut World, h: usize, item: Refill) {
             w.say(URUK, line, 60);
         }
         ANDEAD => {
-            w.emit_at(Ev::Devour, ANDEAD);
+            w.emit_at(Ev::Chomp, ANDEAD);
             let line = match item {
                 Refill::Drumstick => "NOM. RAGE!",
                 Refill::Burrito => "BURRITO. RAGE!",

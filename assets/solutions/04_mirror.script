@@ -47,7 +47,7 @@ wait 6
 tap D3                     # back to elf... *TOOT*
 expect elf
 until enemy 0 awake within 5
-until enemy 0 dead within 150   # Andead charges straight through the glass
+until enemy 0 asleep within 150 # Andead charges straight through the glass: Kyle is out cold
 
 walk_to 36
 as otto

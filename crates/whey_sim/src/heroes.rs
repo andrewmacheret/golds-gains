@@ -87,7 +87,6 @@ fn can_lift(w: &World, carrier: usize, j: usize) -> bool {
     let fam = carrier == JIMOTHY || carrier == CLIPPY;
     let ok_kind = match &o.kind {
         Kind::Plate => o.weight <= if fam { 50 } else { limit },
-        Kind::Corpse => false,
         Kind::Hero(_) | Kind::Jimothy => !fam && carrier < 4,
         Kind::Rat(_) | Kind::Archer(_) => carrier == ANDEAD && !o.is_armored() && (o.asleep || o.stun > 0),
         Kind::Dummy => carrier == ANDEAD,
@@ -159,11 +158,18 @@ fn pick_up(w: &mut World, carrier: usize, j: usize) {
     physics::position_carried(w);
 }
 
+/// The throw power a release would use. Plates are always set down, never thrown: always
+/// rerack your weights. That also keeps every 45 on the floor, where Andead can reach it.
+pub fn release_power(w: &World, carrier: usize) -> u8 {
+    let plate = w.bodies[carrier].carrying.is_some_and(|c| matches!(w.bodies[c as usize].kind, Kind::Plate));
+    if carrier >= 4 || plate { 0 } else { w.heroes[carrier].power }
+}
+
 /// Let go of the carried body: power 0 sets it down in front, 1..=3 throws it.
 pub fn throw(w: &mut World, carrier: usize) {
     let Some(c) = w.bodies[carrier].carrying else { return };
     let c = c as usize;
-    let power = if carrier < 4 { w.heroes[carrier].power } else { 0 } as usize;
+    let power = release_power(w, carrier) as usize;
     w.bodies[carrier].carrying = None;
     w.bodies[c].carried_by = None;
     if carrier < 4 {
@@ -276,8 +282,11 @@ fn toggle_lever(w: &mut World, li: usize) {
     w.emit(Ev::Lever(on), x, y);
 }
 
+/// Knock a hero down. They rest for [`REST_TICKS`], then get up at the room start, unless Uruk's
+/// Swoll Aura gets them up on the spot first. Nothing is lost: pips and progress stay.
 pub fn down(w: &mut World, hi: usize) {
     w.heroes[hi].downed = true;
+    w.heroes[hi].rest = REST_TICKS;
     w.heroes[hi].climbing = false;
     w.heroes[hi].aim = None;
     w.heroes[hi].charge = Charge::Idle;
@@ -397,8 +406,48 @@ fn tick_timers(w: &mut World) {
     }
 }
 
+/// A rested hero gets up where they started the room. Felyna comes back as an elf.
+fn get_up(w: &mut World, i: usize) {
+    if let Some(c) = w.bodies[i].carried_by {
+        w.drop_carried(c as usize);
+    }
+    if w.heroes[OTTO].frozen == Some(Target::Body(i as u16)) {
+        unfreeze(w);
+    }
+    if i == FELYNA && w.heroes[FELYNA].form != Form::Elf {
+        let (nw, nh) = Form::Elf.size();
+        w.heroes[FELYNA].form = Form::Elf;
+        w.bodies[FELYNA].resize_feet(nw, nh);
+        w.bodies[FELYNA].weight = Form::Elf.weight();
+    }
+    let b = &mut w.bodies[i];
+    (b.x, b.y) = b.spawn;
+    b.vx = 0;
+    b.vy = 0;
+    b.flight = None;
+    b.primed = false;
+    b.stun = 0;
+    let h = &mut w.heroes[i];
+    h.downed = false;
+    h.rest = 0;
+    h.invuln = 60;
+    if i == ANDEAD {
+        h.charge = Charge::Idle;
+        h.goto = None;
+    }
+    w.emit_at(Ev::GetUp(i as u16), i);
+}
+
 pub fn update(w: &mut World) {
     tick_timers(w);
+    for i in 0..4 {
+        if w.heroes[i].downed {
+            w.heroes[i].rest -= 1;
+            if w.heroes[i].rest <= 0 {
+                get_up(w, i);
+            }
+        }
+    }
     for i in 0..4 {
         control(w, i);
     }
@@ -456,9 +505,9 @@ fn control(w: &mut World, i: usize) {
         if i != ANDEAD {
             brake(w, i);
         }
-        if i == URUK && w.heroes[URUK].climbing {
-            w.bodies[URUK].vx = 0;
-            w.bodies[URUK].vy = 0;
+        if w.heroes[i].climbing {
+            w.bodies[i].vx = 0;
+            w.bodies[i].vy = 0;
         }
         return;
     }
@@ -482,8 +531,15 @@ fn control(w: &mut World, i: usize) {
         }
         return;
     }
-    if i == URUK && w.heroes[URUK].climbing {
-        climb(w);
+    if w.heroes[i].climbing {
+        climb(w, i);
+        return;
+    }
+    if w.held(i, Buttons::UP) && w.bodies[i].carrying.is_none() && can_climb_here(w, i) {
+        w.heroes[i].climbing = true;
+        w.bodies[i].fly = true;
+        w.bodies[i].vx = 0;
+        w.bodies[i].vy = 0;
         return;
     }
     if i == FELYNA && w.heroes[FELYNA].action > 0 && w.heroes[FELYNA].form == Form::Panther {
@@ -530,6 +586,14 @@ fn jump(w: &mut World, i: usize) {
         w.heroes[i].jump_buffer = 6;
     }
     let carrying_down = w.bodies[i].carrying.is_some() && (i == URUK || i == ANDEAD);
+    // Andead holds his load overhead with both arms: he can't jump with it. Only Uruk jump-throws.
+    if i == ANDEAD && w.bodies[ANDEAD].carrying.is_some() {
+        if pressed {
+            w.heroes[i].jump_buffer = 0;
+            w.say(ANDEAD, "(too heavy to jump)", 30);
+        }
+        return;
+    }
     if w.heroes[i].jump_buffer > 0 && w.heroes[i].coyote > 0 {
         if w.held(i, Buttons::DOWN) && !carrying_down && on_one_way(w, i) {
             w.heroes[i].jump_buffer = 0;
@@ -598,17 +662,17 @@ fn jump(w: &mut World, i: usize) {
     }
 }
 
-fn climb(w: &mut World) {
-    let input = w.cur[URUK];
-    if w.pressed(URUK, Buttons::JUMP) {
-        w.heroes[URUK].climbing = false;
-        w.bodies[URUK].fly = false;
-        w.bodies[URUK].vy = -1200;
-        w.bodies[URUK].vx = input.dx() * pxf(24);
-        w.emit_at(Ev::Jump(URUK as u16), URUK);
+fn climb(w: &mut World, i: usize) {
+    let input = w.cur[i];
+    if w.pressed(i, Buttons::JUMP) {
+        w.heroes[i].climbing = false;
+        w.bodies[i].fly = false;
+        w.bodies[i].vy = -1200;
+        w.bodies[i].vx = input.dx() * pxf(24);
+        w.emit_at(Ev::Jump(i as u16), i);
         return;
     }
-    let b = &mut w.bodies[URUK];
+    let b = &mut w.bodies[i];
     b.vx = input.dx() * px(1);
     b.vy = input.dy() * px(1);
     if input.dx() != 0 {
@@ -616,19 +680,33 @@ fn climb(w: &mut World) {
     }
 }
 
-fn overlaps_holds(w: &World, i: usize) -> bool {
+/// Ladders are for everyone with hands (not the panther or the armadillo); climbing holds are
+/// Uruk's alone.
+fn climbable(w: &World, i: usize, t: crate::tiles::Tile) -> bool {
+    use crate::tiles::Tile;
+    match t {
+        Tile::Ladder => {
+            !(i == FELYNA && w.heroes[FELYNA].form != Form::Elf) && !(i == ANDEAD && w.heroes[ANDEAD].braced)
+        }
+        Tile::Holds => i == URUK,
+        _ => false,
+    }
+}
+
+fn can_climb_here(w: &World, i: usize) -> bool {
     let b = &w.bodies[i];
     let (cx, cy) = (b.cx(), b.cy());
-    w.grid.get(to_tile(cx), to_tile(cy)) == crate::tiles::Tile::Holds
-        || w.grid.get(to_tile(cx), to_tile(b.y + px(2))) == crate::tiles::Tile::Holds
+    climbable(w, i, w.grid.get(to_tile(cx), to_tile(cy)))
+        || climbable(w, i, w.grid.get(to_tile(cx), to_tile(b.y + px(2))))
 }
 
 fn interact_carry(w: &mut World, i: usize) {
     if w.bodies[i].carrying.is_some() {
-        if i == ANDEAD && w.heroes[ANDEAD].power == 3 && !spend(w, ANDEAD) {
+        let power = release_power(w, i);
+        if i == ANDEAD && power == 3 && !spend(w, ANDEAD) {
             return;
         }
-        if i == URUK && !w.bodies[i].grounded && w.bodies[i].vy < 0 && w.heroes[i].power > 0 {
+        if i == URUK && !w.bodies[i].grounded && w.bodies[i].vy < 0 && power > 0 {
             w.heroes[i].auto_release = true;
         } else {
             throw(w, i);
@@ -645,16 +723,11 @@ fn interact_carry(w: &mut World, i: usize) {
 }
 
 fn uruk_actions(w: &mut World) {
-    if w.held(URUK, Buttons::UP) && w.bodies[URUK].carrying.is_none() && overlaps_holds(w, URUK) {
-        w.heroes[URUK].climbing = true;
-        w.bodies[URUK].fly = true;
-        w.bodies[URUK].vy = 0;
-        return;
-    }
     if w.pressed(URUK, Buttons::INTERACT) {
         interact_carry(w, URUK);
     }
-    if w.pressed(URUK, Buttons::ATTACK) && w.heroes[URUK].cooldown == 0 {
+    // Chalk Bullet: a fistful of chalk, thrown hard. Knocks a rat out cold; costs 1 Swoll.
+    if w.pressed(URUK, Buttons::ATTACK) && w.heroes[URUK].cooldown == 0 && spend(w, URUK) {
         w.heroes[URUK].cooldown = 20;
         let b = &w.bodies[URUK];
         let (x, y, f) = (b.cx() + b.facing * px(8), b.y + px(8), b.facing);
@@ -683,43 +756,38 @@ fn uruk_actions(w: &mut World) {
     }
 }
 
+/// Swoll Aura: every downed hero in range gets up on the spot, for 1 Swoll.
 fn swoll_aura(w: &mut World) {
-    if w.heroes[URUK].pips == 0 {
-        out_of_pips(w, URUK);
+    let (ux, uy) = (w.bodies[URUK].cx(), w.bodies[URUK].cy());
+    let in_range: Vec<usize> = (0..4)
+        .filter(|&h| {
+            let b = &w.bodies[h];
+            let (dx, dy) = ((b.cx() - ux) as i64, (b.cy() - uy) as i64);
+            w.heroes[h].downed && !b.frozen && dx * dx + dy * dy <= (AURA_RANGE as i64).pow(2)
+        })
+        .collect();
+    if in_range.is_empty() {
+        w.say(URUK, "Nobody needs a spot.", 60);
         return;
     }
-    let (ux, uy) = (w.bodies[URUK].cx(), w.bodies[URUK].cy());
-    let mut did = false;
-    for h in 0..4 {
-        let b = &w.bodies[h];
-        let (dx, dy) = ((b.cx() - ux) as i64, (b.cy() - uy) as i64);
-        if dx * dx + dy * dy > (AURA_RANGE as i64).pow(2) || b.frozen {
-            continue;
-        }
-        if w.heroes[h].downed {
-            w.heroes[h].downed = false;
-            w.bodies[h].hp = 2.min(w.bodies[h].max_hp);
-            w.heroes[h].invuln = 60;
-            w.emit_at(Ev::Revive(h as u16), h);
-            did = true;
-        } else if w.bodies[h].hp < w.bodies[h].max_hp {
-            w.bodies[h].hp = (w.bodies[h].hp + 2).min(w.bodies[h].max_hp);
-            did = true;
-        }
-    }
-    if did {
-        w.heroes[URUK].pips -= 1;
-        w.emit_at(Ev::Heal, URUK);
-        w.say(URUK, "FEEL THE SWOLL!", 60);
-    } else {
-        w.say(URUK, "Everyone's already swole.", 60);
-    }
-}
-
-fn command(w: &mut World) {
     if !spend(w, URUK) {
         return;
     }
+    for h in in_range {
+        if let Some(c) = w.bodies[h].carried_by {
+            w.drop_carried(c as usize);
+        }
+        w.heroes[h].downed = false;
+        w.heroes[h].rest = 0;
+        w.heroes[h].invuln = 60;
+        w.emit_at(Ev::Revive(h as u16), h);
+    }
+    w.emit_at(Ev::Heal, URUK);
+    w.say(URUK, "FEEL THE SWOLL!", 60);
+}
+
+/// "ANDEAD! STOP! / HERE! / HEEL!" Free: Uruk just yells.
+fn command(w: &mut World) {
     w.emit_at(Ev::Command, URUK);
     let a = &mut w.heroes[ANDEAD];
     if a.charge != Charge::Idle {
@@ -786,10 +854,6 @@ fn andead_actions(w: &mut World) {
         toggle_brace(w);
         return;
     }
-    if w.pressed(ANDEAD, Buttons::A2) {
-        devour(w);
-        return;
-    }
     if w.pressed(ANDEAD, Buttons::ATTACK)
         && w.heroes[ANDEAD].cooldown == 0
         && w.bodies[ANDEAD].carrying.is_none()
@@ -805,32 +869,6 @@ fn andead_actions(w: &mut World) {
     if w.heroes[ANDEAD].action > 0 {
         w.bodies[ANDEAD].vx = 0;
     }
-}
-
-fn edible(w: &World, j: usize) -> bool {
-    let b = &w.bodies[j];
-    b.alive && !b.frozen && matches!(b.kind, Kind::Corpse)
-}
-
-/// Gnaw a defeated enemy's remains within reach: full Rage, +2 hearts. There's always more
-/// meat on the bone, so the remains stay put for next time.
-fn devour(w: &mut World) {
-    let b = &w.bodies[ANDEAD];
-    let reach = (b.x - px(10), b.y, b.right() + px(10), b.bottom() + px(2));
-    if !(FIRST_ENTITY..w.bodies.len()).any(|j| edible(w, j) && w.bodies[j].overlaps_rect(reach)) {
-        w.say(ANDEAD, "hrm? (nothing to eat)", 40);
-        return;
-    }
-    let a = &w.bodies[ANDEAD];
-    if w.heroes[ANDEAD].pips == PIP_MAX && a.hp >= a.max_hp {
-        w.say(ANDEAD, "(full)", 40);
-        return;
-    }
-    w.heroes[ANDEAD].pips = PIP_MAX;
-    let a = &mut w.bodies[ANDEAD];
-    a.hp = (a.hp + 2).min(a.max_hp);
-    w.emit_at(Ev::Devour, ANDEAD);
-    w.say(ANDEAD, "NOM NOM NOM. RAGE!", 60);
 }
 
 fn smash(w: &mut World) {
@@ -1621,26 +1659,14 @@ pub fn post_physics(w: &mut World) {
             pit(w, i);
         }
     }
-    // Safe ground for pit respawns.
+    // Climbing ends at the top or bottom of the ladder (or the holds), with a little hop up.
     for i in 0..4 {
-        let b = &w.bodies[i];
-        if b.grounded
-            && b.flight.is_none()
-            && matches!(b.support, Support::Tile(..))
-            && !w.heroes[i].downed
-            && ground_ahead(w, i, 1)
-            && ground_ahead(w, i, -1)
-        {
-            let b = &mut w.bodies[i];
-            b.safe = (b.x, b.y);
-        }
-    }
-    // Uruk climbing ends when he leaves the holds.
-    if w.heroes[URUK].climbing && !overlaps_holds(w, URUK) {
-        w.heroes[URUK].climbing = false;
-        w.bodies[URUK].fly = false;
-        if w.bodies[URUK].vy < 0 {
-            w.bodies[URUK].vy = -px(3);
+        if w.heroes[i].climbing && !can_climb_here(w, i) {
+            w.heroes[i].climbing = false;
+            w.bodies[i].fly = false;
+            if w.bodies[i].vy < 0 {
+                w.bodies[i].vy = -px(3);
+            }
         }
     }
     // Andead's charge ends at the first thing he hits.
@@ -1723,51 +1749,34 @@ pub fn post_physics(w: &mut World) {
     }
 }
 
+/// Fell off the bottom of the room. Heroes, plates and the rest go back to where they started
+/// the room, unhurt; enemies come back there asleep. Familiars just vanish.
 pub fn pit(w: &mut World, i: usize) {
     let (x, y) = (to_px(w.bodies[i].cx()), tiles(w.grid.h) / SUB - 8);
     w.emit(Ev::Pit(i as u16), x, y);
     w.drop_carried(i);
-    if i < 4 {
-        let b = &mut w.bodies[i];
-        b.x = b.safe.0;
-        b.y = b.safe.1;
-        b.vx = 0;
-        b.vy = 0;
-        b.flight = None;
-        b.primed = false;
-        if i == ANDEAD {
-            w.heroes[ANDEAD].charge = Charge::Idle;
-        }
-        if w.bodies[i].bubble {
-            w.pop_bubble(i);
-        } else if !w.heroes[i].downed {
-            w.bodies[i].hp -= 1;
-            w.heroes[i].invuln = 60;
-            w.emit_at(Ev::Hurt(i as u16), i);
-            if w.bodies[i].hp <= 0 {
-                w.bodies[i].hp = 0;
-                down(w, i);
-            }
-        }
+    if matches!(w.bodies[i].kind, Kind::Jimothy | Kind::Clippy) {
+        dismiss_familiar(w, i);
         return;
     }
-    match w.bodies[i].kind {
-        Kind::Jimothy | Kind::Clippy => dismiss_familiar(w, i),
-        Kind::Rat(_) | Kind::Archer(_) => {
-            w.bodies[i].alive = false;
-            w.emit(Ev::Defeat(i as u16), x, y);
+    let b = &mut w.bodies[i];
+    (b.x, b.y) = b.spawn;
+    b.vx = 0;
+    b.vy = 0;
+    b.flight = None;
+    b.primed = false;
+    if w.heroes[OTTO].frozen == Some(Target::Body(i as u16)) {
+        w.heroes[OTTO].frozen = None;
+    }
+    if i < 4 {
+        w.heroes[i].climbing = false;
+        w.bodies[i].fly = false;
+        if i == ANDEAD {
+            w.heroes[ANDEAD].charge = Charge::Idle;
+            w.heroes[ANDEAD].goto = None;
         }
-        _ => {
-            let b = &mut w.bodies[i];
-            b.x = b.spawn.0;
-            b.y = b.spawn.1;
-            b.vx = 0;
-            b.vy = 0;
-            b.flight = None;
-            b.primed = false;
-            if w.heroes[OTTO].frozen == Some(Target::Body(i as u16)) {
-                w.heroes[OTTO].frozen = None;
-            }
-        }
+    } else if w.bodies[i].is_enemy() {
+        w.bodies[i].hp = w.bodies[i].max_hp;
+        crate::enemies::put_to_sleep(w, i);
     }
 }

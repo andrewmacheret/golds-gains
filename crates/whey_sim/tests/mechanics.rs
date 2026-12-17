@@ -98,7 +98,7 @@ fn jump_heights_match_the_design() {
 }
 
 #[test]
-fn walking_into_a_pit_respawns_with_damage() {
+fn walking_into_a_pit_returns_a_hero_to_the_start_unhurt() {
     let tiles_ = "\
 ##############
 #           e#
@@ -117,13 +117,13 @@ fn walking_into_a_pit_respawns_with_damage() {
     }
     assert!(fell);
     idle(&mut w, 30);
-    assert_eq!(w.bodies[URUK].hp, 5);
+    assert!(!w.heroes[URUK].downed, "a pit isn't a hit");
     assert!(w.bodies[URUK].grounded);
-    assert!(w.bodies[URUK].right() <= tiles(7));
+    assert_eq!(w.bodies[URUK].x, w.bodies[URUK].spawn.0, "back where he started");
 }
 
 #[test]
-fn andead_carries_and_throws_a_plate() {
+fn andead_carries_a_plate_and_always_sets_it_down() {
     let tiles_ = "\
 ########################################
 #                                      #
@@ -141,11 +141,17 @@ fn andead_carries_and_throws_a_plate() {
     assert_eq!(w.bodies[ANDEAD].carrying, Some(plate as u16));
     idle(&mut w, 2);
     assert!(w.bodies[plate].bottom() <= w.bodies[ANDEAD].y + px(1));
+    // Always rerack your weights: even a full-power heave just sets the plate down in front.
+    w.heroes[ANDEAD].power = 3;
+    w.heroes[ANDEAD].pips = 1;
     tap(&mut w, ANDEAD, Buttons::INTERACT);
     assert_eq!(w.bodies[ANDEAD].carrying, None);
+    assert_eq!(w.heroes[ANDEAD].pips, 1, "no Rage spent on a plate");
     idle(&mut w, 120);
-    assert!(w.bodies[plate].grounded);
-    assert!(w.bodies[plate].x > x0 + tiles(3), "thrown {} px", to_px(w.bodies[plate].x - x0));
+    assert!(w.bodies[plate].grounded && w.bodies[plate].bottom() == w.bodies[ANDEAD].bottom());
+    let gap = w.bodies[plate].x - w.bodies[ANDEAD].right();
+    assert!(gap.abs() <= px(1), "set down {} px from his front", to_px(gap));
+    assert!((w.bodies[plate].x - x0).abs() < tiles(1));
 }
 
 const SCALE_ROOM: &str = "\
@@ -343,7 +349,7 @@ fn andead_charges_an_awake_rat_through_a_mirror() {
     idle(&mut w, 120);
     assert_eq!(w.grid.get(15, 3), Tile::Empty, "mirror shattered");
     assert_eq!(w.grid.get(15, 4), Tile::Empty);
-    assert!(!w.bodies[rat].alive, "rat flattened");
+    assert!(w.bodies[rat].alive && w.bodies[rat].asleep, "rat knocked out cold");
     assert_eq!(w.heroes[ANDEAD].charge, Charge::Idle);
 }
 
@@ -379,7 +385,6 @@ fn a_cornered_otto_goes_down_to_one_punch() {
         downed |= w.heroes[OTTO].downed;
     }
     assert!(downed);
-    assert!(!w.failed, "losing Otto alone doesn't fail the room");
 }
 
 #[test]
@@ -509,54 +514,22 @@ fn outlets_recharge_otto_every_time() {
 }
 
 #[test]
-fn andead_gnaws_a_defeated_rat_for_rage_and_health_again_and_again() {
-    let mut w = empty_room(&FLAT.replace("A  ", "Ar "), "Exit(at: 'e'), Rat(at: 'r', asleep: true)");
-    idle(&mut w, 5);
-    let rat = (FIRST_ENTITY..w.bodies.len()).find(|&j| w.bodies[j].is_enemy()).unwrap();
-    w.bodies[ANDEAD].hp = 3;
-    w.hurt(rat, 9, None);
-    assert!(!w.bodies[rat].alive);
-    let corpse = w.bodies.len() - 1;
-    assert!(matches!(w.bodies[corpse].kind, Kind::Corpse));
-    assert_eq!(w.bodies[corpse].weight, 0, "remains never weigh down a plate");
-    idle(&mut w, 20);
-    tap(&mut w, ANDEAD, Buttons::ATTACK);
-    assert_eq!(w.heroes[ANDEAD].pips, 0);
-    for round in 0..2 {
-        tap(&mut w, ANDEAD, Buttons::A2);
-        assert!(w.bodies[corpse].alive, "round {round}: the corpse stays put");
-        assert_eq!(w.heroes[ANDEAD].pips, 1);
-        idle(&mut w, 70);
-        tap(&mut w, ANDEAD, Buttons::ATTACK);
-        assert_eq!(w.heroes[ANDEAD].pips, 0, "round {round}: SMASH spends the Rage");
-        idle(&mut w, 70);
-    }
-    assert_eq!(w.bodies[ANDEAD].hp, 7);
-}
-
-#[test]
-fn nobody_can_move_a_corpse() {
+fn a_knocked_out_rat_naps_can_be_heaved_and_wakes_on_noise() {
     let mut w = room(&FLAT.replace("A  ", "Ar "), "Exit(at: 'e'), Rat(at: 'r', asleep: true)");
     idle(&mut w, 5);
     let rat = (FIRST_ENTITY..w.bodies.len()).find(|&j| w.bodies[j].is_enemy()).unwrap();
+    w.bodies[rat].asleep = false;
     w.hurt(rat, 9, None);
-    let corpse = w.bodies.len() - 1;
+    assert!(saw(&w, |e| matches!(e, Ev::Defeat(_))));
+    let r = &w.bodies[rat];
+    assert!(r.alive && r.asleep, "knocked out, not killed");
+    assert_eq!(r.hp, r.max_hp, "and fully rested for next time");
     idle(&mut w, 20);
-    let at = (w.bodies[corpse].x, w.bodies[corpse].y);
-    for h in [URUK, ANDEAD] {
-        w.bodies[h].x = w.bodies[corpse].x;
-        idle(&mut w, 2);
-        tap(&mut w, h, Buttons::INTERACT);
-        idle(&mut w, 5);
-        assert_ne!(w.bodies[h].carrying, Some(corpse as u16), "hero {h} can't lift the remains");
-    }
-    // Felyna belches right at it.
-    w.bodies[FELYNA].x = w.bodies[corpse].x - tiles(2);
-    w.bodies[FELYNA].facing = 1;
+    tap(&mut w, ANDEAD, Buttons::INTERACT);
+    assert_eq!(w.bodies[ANDEAD].carrying, Some(rat as u16), "Andead heaves the napping rat");
+    w.noise(w.bodies[rat].cx(), w.bodies[rat].cy(), 4);
     idle(&mut w, 2);
-    tap(&mut w, FELYNA, Buttons::ATTACK);
-    idle(&mut w, 30);
-    assert_eq!((w.bodies[corpse].x, w.bodies[corpse].y), at, "the remains stay where they fell");
+    assert!(!w.bodies[rat].asleep, "a toot wakes a knocked-out rat like any sleeper");
 }
 
 #[test]
@@ -603,4 +576,171 @@ fn andead_can_unbrace_with_his_back_to_a_wall() {
         assert!(!w.heroes[ANDEAD].braced, "{name}: stands back up next to the wall");
         assert!(!w.rect_blocked(w.bodies[ANDEAD].rect(), false), "{name}: not stuck in the wall");
     }
+}
+
+// --- Downing, reviving, Uruk -------------------------------------------------------------
+
+#[test]
+fn one_hit_downs_any_hero_who_gets_up_at_the_start_after_a_rest() {
+    let mut w = empty_room(FLAT, "Exit(at: 'e')");
+    idle(&mut w, 10);
+    for h in 0..4 {
+        w.bodies[h].x += tiles(2);
+        w.hurt(h, 1, None);
+        assert!(w.heroes[h].downed, "hero {h}: one hit is enough");
+    }
+    idle(&mut w, world::REST_TICKS as u32 - 5);
+    assert!(w.heroes.iter().all(|h| h.downed), "still resting");
+    idle(&mut w, 10);
+    for h in 0..4 {
+        assert!(!w.heroes[h].downed, "hero {h} walked it off");
+        assert_eq!(w.bodies[h].x, w.bodies[h].spawn.0, "hero {h} back at the start");
+    }
+    assert!(!w.cleared);
+}
+
+#[test]
+fn swoll_aura_revives_on_the_spot_for_one_swoll() {
+    let mut w = empty_room(&FLAT.replace("U     A     F", "U F   A      "), "Exit(at: 'e')");
+    idle(&mut w, 10);
+    tap(&mut w, URUK, Buttons::A1);
+    assert_eq!(w.heroes[URUK].pips, 0);
+    assert!(!saw(&w, |e| matches!(e, Ev::Heal)), "nothing to do, nothing spent");
+    w.heroes[URUK].pips = 1;
+    tap(&mut w, URUK, Buttons::A1);
+    assert_eq!(w.heroes[URUK].pips, 1, "nobody is down: the Swoll is kept");
+    w.hurt(FELYNA, 1, None);
+    let at = w.bodies[FELYNA].x;
+    w.heroes[URUK].pips = 0;
+    tap(&mut w, URUK, Buttons::A1);
+    assert!(w.heroes[FELYNA].downed, "no Swoll, no revive");
+    w.heroes[URUK].pips = 1;
+    tap(&mut w, URUK, Buttons::A1);
+    assert!(!w.heroes[FELYNA].downed, "up on the spot");
+    assert_eq!(w.bodies[FELYNA].x, at);
+    assert_eq!(w.heroes[URUK].pips, 0);
+}
+
+#[test]
+fn commanding_andead_is_free() {
+    let mut w = empty_room(FLAT, "Exit(at: 'e')");
+    idle(&mut w, 10);
+    w.step(&inp(URUK, Buttons::A2));
+    assert!(saw(&w, |e| matches!(e, Ev::Command)));
+    assert!(w.heroes[ANDEAD].goto.is_some(), "ANDEAD! HERE!");
+    assert_eq!(w.heroes[URUK].pips, 0);
+}
+
+#[test]
+fn the_chalk_bullet_costs_swoll_and_knocks_out_a_rat() {
+    let mut w = empty_room(&FLAT.replace("U     A", "U   r A"), "Exit(at: 'e'), Rat(at: 'r', asleep: true)");
+    idle(&mut w, 10);
+    let rat = (FIRST_ENTITY..w.bodies.len()).find(|&j| w.bodies[j].is_enemy()).unwrap();
+    w.bodies[URUK].facing = 1;
+    tap(&mut w, URUK, Buttons::ATTACK);
+    assert!(!saw(&w, |e| matches!(e, Ev::Chalk)), "no Swoll, no bullet");
+    w.heroes[URUK].pips = 1;
+    let mut ko = false;
+    w.step(&inp(URUK, Buttons::ATTACK));
+    assert!(saw(&w, |e| matches!(e, Ev::Chalk)));
+    assert_eq!(w.heroes[URUK].pips, 0);
+    for _ in 0..30 {
+        idle(&mut w, 1);
+        ko |= saw(&w, |e| matches!(e, Ev::Defeat(_)));
+    }
+    assert!(ko, "one bullet is enough");
+    assert!(w.bodies[rat].alive && w.bodies[rat].asleep);
+}
+
+#[test]
+fn a_room_with_everyone_down_recovers_on_its_own() {
+    let mut w = empty_room(FLAT, "Exit(at: 'e')");
+    idle(&mut w, 10);
+    for h in 0..4 {
+        w.hurt(h, 1, None);
+    }
+    idle(&mut w, world::REST_TICKS as u32 + 5);
+    assert!(w.heroes.iter().all(|h| !h.downed));
+}
+
+#[test]
+fn andead_is_too_heavy_to_jump_while_carrying() {
+    let mut w = room(&FLAT.replace("A     F", "AF     "), "Exit(at: 'e')");
+    idle(&mut w, 10);
+    tap(&mut w, ANDEAD, Buttons::INTERACT);
+    assert_eq!(w.bodies[ANDEAD].carrying, Some(FELYNA as u16));
+    let y = w.bodies[ANDEAD].y;
+    for _ in 0..20 {
+        tap(&mut w, ANDEAD, Buttons::JUMP);
+        assert_eq!(w.bodies[ANDEAD].y, y);
+    }
+    tap(&mut w, ANDEAD, Buttons::DOWN);
+    tap(&mut w, ANDEAD, Buttons::DOWN);
+    tap(&mut w, ANDEAD, Buttons::DOWN);
+    tap(&mut w, ANDEAD, Buttons::INTERACT);
+    idle(&mut w, 30);
+    assert!(w.bodies[ANDEAD].carrying.is_none());
+    w.step(&inp(ANDEAD, Buttons::JUMP));
+    idle(&mut w, 5);
+    assert!(w.bodies[ANDEAD].y < y, "free hands, free jumps");
+}
+
+const LADDER: &str = "\
+############
+#          #
+#          #
+#          #
+#   L====e #
+#   L      #
+#   L      #
+#   L      #
+#UAFO      #
+############";
+
+/// Climb the ladder at column 4 and step right onto the ledge.
+fn climb_up(w: &mut World, h: usize) {
+    stand_on(w, h, 4);
+    idle(w, 5);
+    run(w, 150, inp(h, Buttons::UP));
+    run(w, 30, inp(h, Buttons::UP | Buttons::RIGHT));
+    idle(w, 30);
+}
+
+#[test]
+fn everyone_with_hands_climbs_a_ladder() {
+    for h in 0..4 {
+        let mut w = room(LADDER, "Exit(at: 'e')");
+        idle(&mut w, 10);
+        climb_up(&mut w, h);
+        let b = &w.bodies[h];
+        assert!(b.grounded && b.bottom() == tiles(4), "hero {h} made it up (feet at {})", to_px(b.bottom()));
+    }
+}
+
+#[test]
+fn an_armadillo_cant_climb_a_ladder_and_a_panther_neither() {
+    for presses in [1, 2] {
+        let mut w = room(LADDER, "Exit(at: 'e')");
+        idle(&mut w, 10);
+        for _ in 0..presses {
+            tap(&mut w, FELYNA, Buttons::A3);
+            idle(&mut w, 10);
+        }
+        assert_ne!(w.heroes[FELYNA].form, Form::Elf);
+        climb_up(&mut w, FELYNA);
+        assert_eq!(w.bodies[FELYNA].bottom(), tiles(9), "form {:?} stays on the floor", w.heroes[FELYNA].form);
+    }
+}
+
+#[test]
+fn jimothy_weighs_something_and_the_panther_less_than_the_elf() {
+    let mut w = room(FLAT, "Exit(at: 'e')");
+    idle(&mut w, 10);
+    let elf = w.bodies[FELYNA].weight;
+    tap(&mut w, FELYNA, Buttons::A3);
+    idle(&mut w, 10);
+    assert_eq!(w.heroes[FELYNA].form, Form::Panther);
+    assert!(w.bodies[FELYNA].weight < elf, "panther {} vs elf {elf}", w.bodies[FELYNA].weight);
+    assert_eq!(w.bodies[body::JIMOTHY].weight, world::JIMOTHY_WEIGHT);
+    assert!(w.bodies[body::JIMOTHY].weight > 0);
 }

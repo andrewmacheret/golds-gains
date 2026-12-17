@@ -1,9 +1,9 @@
 room: 03_fastball
-ticks: 1865
-hash: da74a26b4e2a8bb4
-check: 600 0d9e157833d2f2de
-check: 1200 c2295415e1af6841
-check: 1800 aa90b92b495478ef
+ticks: 1868
+hash: c79240f7467d7d6f
+check: 600 55b7d4f7b4a44f51
+check: 1200 7ab0ea10357e9071
+check: 1800 53384b5d352aaba6
 ---
 0 F R
 82 F .
@@ -42,28 +42,28 @@ check: 1800 aa90b92b495478ef
 686 U .
 689 U I
 690 U .
-790 U ~
-790 F R
-840 F .
-843 F 3
-844 F .
-845 F R
-869 F .
-875 F I
-876 F .
-877 F RJ
-878 F R
-903 F .
-949 F R
-993 F .
-999 F ~
-999 O R
-1332 O .
-1337 U R
-1337 O ~
-1558 U .
-1564 U ~
-1564 A 1
-1565 A .
-1566 A R
-1850 A .
+789 U ~
+789 F R
+843 F .
+846 F 3
+847 F .
+848 F R
+872 F .
+878 F I
+879 F .
+880 F RJ
+881 F R
+906 F .
+952 F R
+996 F .
+1002 F ~
+1002 O R
+1335 O .
+1340 U R
+1340 O ~
+1561 U .
+1567 U ~
+1567 A 1
+1568 A .
+1569 A R
+1853 A .

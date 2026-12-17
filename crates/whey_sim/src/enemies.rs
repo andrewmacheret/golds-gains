@@ -55,6 +55,16 @@ pub fn put_to_sleep(w: &mut World, i: usize) {
     w.emit_at(Ev::Sleep(i as u16), i);
 }
 
+/// "Killing" an enemy only knocks it out: it falls asleep with its hp back, so it can be heaved
+/// like any sleeper, and noise wakes it up again like any sleeper.
+pub fn knock_out(w: &mut World, i: usize) {
+    let b = &mut w.bodies[i];
+    b.hp = b.max_hp;
+    b.stun = 0;
+    put_to_sleep(w, i);
+    w.say(i, "@_@ ...zzz", 60);
+}
+
 fn hero_target_ok(w: &World, j: usize) -> bool {
     j < 4 && w.bodies[j].alive && !w.heroes[j].downed && !w.bodies[j].frozen
 }
@@ -68,7 +78,7 @@ pub fn update(w: &mut World) {
         match b.kind {
             Kind::Rat(_) => rat(w, i),
             Kind::Archer(_) => archer(w, i),
-            Kind::Dummy | Kind::Plate | Kind::Corpse if w.bodies[i].grounded && w.bodies[i].flight.is_none() => {
+            Kind::Dummy | Kind::Plate if w.bodies[i].grounded && w.bodies[i].flight.is_none() => {
                 let b = &mut w.bodies[i];
                 b.vx = approach(b.vx, 0, 48);
             }
@@ -201,8 +211,7 @@ fn rat(w: &mut World, i: usize) {
             w.emit_at(Ev::Smash, i);
             for j in 0..4 {
                 if hero_target_ok(w, j) && w.bodies[j].overlaps_rect(hit) {
-                    let dmg = if j == OTTO { 2 } else { 1 };
-                    w.hurt(j, dmg, Some((f * pxf(40), -pxf(40))));
+                    w.hurt(j, 1, Some((f * pxf(40), -pxf(40))));
                 }
             }
         }
@@ -402,9 +411,18 @@ fn arrow(w: &mut World, k: usize) {
     {
         let p = &w.projectiles[k];
         let (dvx, dvy) = aim_vec(p.x, p.y, tx, ty, ARROW_SPEED);
+        // Arrows after something thrown chase it hard: the archer never misses a fastball.
+        let thrown = matches!(t, Target::Body(j) if w.bodies[j as usize].flight.is_some_and(|f| !f.pushed));
+        let (dvx, dvy) = if thrown {
+            let (bx, by) = target_pos(w, t).unwrap_or((tx, ty));
+            aim_vec(p.x, p.y, bx, by, ARROW_SPEED)
+        } else {
+            (dvx, dvy)
+        };
+        let k6 = if thrown { 2 } else { 6 };
         let p = &mut w.projectiles[k];
-        p.vx += (dvx - p.vx) / 6;
-        p.vy += (dvy - p.vy) / 6;
+        p.vx += (dvx - p.vx) / k6;
+        p.vy += (dvy - p.vy) / k6;
     }
     if !step_proj(w, k) {
         return;
@@ -418,9 +436,6 @@ fn arrow(w: &mut World, k: usize) {
             continue;
         }
         if j < 4 && w.heroes[j].downed {
-            continue;
-        }
-        if matches!(b.kind, Kind::Corpse) {
             continue;
         }
         w.projectiles[k].alive = false;
@@ -491,7 +506,8 @@ fn chalk(w: &mut World, k: usize) {
         if b.alive && (b.is_enemy() || matches!(b.kind, Kind::Dummy)) && b.overlaps_rect(r) {
             w.projectiles[k].alive = false;
             let dir = w.projectiles[k].vx.signum();
-            w.hurt(j, 1, Some((dir * px(1), -px(1))));
+            // A Chalk Bullet knocks a rat out in one shot.
+            w.hurt(j, 2, Some((dir * px(1), -px(1))));
             return;
         }
     }

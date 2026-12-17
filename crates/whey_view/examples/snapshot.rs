@@ -111,5 +111,5 @@ fn summary(w: &World) {
     }
     let gates: Vec<String> = w.gates.iter().map(|g| format!("{}={}", g.id, g.open as u8)).collect();
     let scales: Vec<String> = w.scales.iter().map(|s| format!("{}={}", s.id, s.reading as f32 / 10.0)).collect();
-    println!("  gates [{}] scales [{}] cleared={} failed={}", gates.join(" "), scales.join(" "), w.cleared, w.failed);
+    println!("  gates [{}] scales [{}] cleared={}", gates.join(" "), scales.join(" "), w.cleared);
 }

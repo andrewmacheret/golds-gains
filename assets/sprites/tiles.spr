@@ -100,26 +100,150 @@ kNNNNNNknNNNNNkN
 kkkkkkkkkkkkkkkk
 end
 
-# gym mirror pane: bolted steel frame, glass with shine streaks (reflects darts / lasers)
+# gym mirror (one tile tall): chrome frame, gold bolts, silver glass, shine
 sprite tile.mirror
 origin 0 0
 frame 8
 kkkkkkkkkkkkkkkk
-kyllllllllllllyk
-klkkkkkkkkkkkkNk
-klkllllllwwlwkNk
-klkuwuuuwwuwukNk
-klkuuuuwwuwuukNk
-klkuuuwwuwuuukNk
-klkuuwwuwuuulkNk
-klkuwwuwuuulukNk
-klkwwuwuuuluukNk
-klkwuwuuuluuukNk
-klkUwUUUlUUUUkNk
-klkwUUUlUUUUUkNk
-klkkkkkkkkkkkkNk
-kyNNNNNNNNNNNNyk
+kwwwwwwwwwwwwwlk
+klyllllllllllyNk
+klnnnnnnnnnnnnNk
+klKKKKKKKKKKKKNk
+klKnnnnnnnwlnKNk
+klKnnnnnnwlnnKNk
+klKnnnnnwlnnnKNk
+klKnnnnwlnnnnKNk
+klKnnnwlnnnnnKNk
+klKnnwlnnnnnnKNk
+klKKKKKKKKKKKKNk
+kwwwwwwwwwwwwwlk
+klyllllllllllyNk
+kNNNNNNNNNNNNNNk
 kkkkkkkkkkkkkkkk
+end
+
+# gym mirror panel, top: chrome rail and bolts; the glass catches the light up here
+sprite tile.mirror.top
+origin 0 0
+frame 8
+kkkkkkkkkkkkkkkk
+kwwwwwwwwwwwwwlk
+klyllllllllllyNk
+klnnnnnnnnnnnnNk
+klKKKKKKKKKKKKNk
+klKlllllllwlnKNk
+klKllllllwlnnKNk
+klKlllllwlnnnKNk
+klKllllwlnnnnKNk
+klKlllwlnnnnnKNk
+klKllwlnnnnnnKNk
+klKlwlnnnnnnnKNk
+klKwlnnnnnnnnKNk
+klKlnnnnnnnnnKNk
+klKnnnnnnnnnnKNk
+klKnnnnnnnnnwKNk
+end
+
+# gym mirror panel, middle: shine streaks, a greasy handprint, and a reflected double-bicep flex
+sprite tile.mirror.mid
+origin 0 0
+frame 8
+klKnnnnnnnnwlKNk
+klKnnnnnnnwlnKNk
+klKnnnnnnwlnnKNk
+klKnnnnnwlnnnKNk
+klKnnnnwlnnnnKNk
+klKnnnwlnnnnnKNk
+klKnnwlnnnnnnKNk
+klKnwlnnnnnnnKNk
+klKwlnnnnnnnnKNk
+klKlnnnnnnnnnKNk
+klKnnnnnnnnnnKNk
+klKnnnnnlnlnnKNk
+klKnnnnlllnnnKNk
+klKnnnnlllnnnKNk
+klKnnnnnnnnnnKNk
+klKnnnnnnnnnwKNk
+end
+frame 8
+klKnnnnnnnnnlKNk
+klKnnNnnnnNnnKNk
+klKnnNnNNnNnnKNk
+klKnNNnNNnNNnKNk
+klKnNNNNNNNNnKNk
+klKnnnNNNNnnnKNk
+klKnnnNNNNnnnKNk
+klKnnnnNNnnnnKNk
+klKnnnNNNNnnnKNk
+klKnnnNnnNnnnKNk
+klKnnnNnnNnnnKNk
+klKnnnNnnNnnnKNk
+klKnnNNnnNNnnKNk
+klKnnnnnnnnnnKNk
+klKnnnnnnnnwlKNk
+klKnnnnnnnwlnKNk
+end
+frame 8
+klKnnnnnnwlnnKNk
+klKnnnnnwlnnnKNk
+klKnnnnwlnnnnKNk
+klKnnnwlnnnnnKNk
+klKnnwlnnnnnnKNk
+klKnwlnnnnnnnKNk
+klKwlnnnnnnnnKNk
+klKlnnnnnnnnnKNk
+klKnnnnnnnnnnKNk
+klKnnnnnnnnnnKNk
+klKnnnnnnnnnnKNk
+klKnnnnnnnnnnKNk
+klKnnlnnnnnnnKNk
+klKnlnnnnnnnnKNk
+klKnnnnnnnnnnKNk
+klKnnnnnnnnnwKNk
+end
+
+# gym mirror panel, bottom: chrome rail and bolts
+sprite tile.mirror.bot
+origin 0 0
+frame 8
+klKnnnnnnnnwlKNk
+klKnnnnnnnwlnKNk
+klKnnnnnnwlnnKNk
+klKnnnnnwlnnnKNk
+klKnnnnwlnnnnKNk
+klKnnnwlnnnnnKNk
+klKnnwlnnnnnnKNk
+klKnwlnnnnnnnKNk
+klKwlnnnnnnnnKNk
+klKlnnnnnnnnnKNk
+klKnnnnnnnnnnKNk
+klKKKKKKKKKKKKNk
+kwwwwwwwwwwwwwlk
+klyllllllllllyNk
+kNNNNNNNNNNNNNNk
+kkkkkkkkkkkkkkkk
+end
+
+# wooden ladder: brown rails and rungs, see-through between
+sprite tile.ladder
+origin 0 0
+frame 8
+..kbk......kBk..
+..kbk......kBk..
+..kbkkkkkkkkBk..
+..kbbbbbbbbbBk..
+..kbBBBBBBBBBk..
+..kbkkkkkkkkBk..
+..kbk......kBk..
+..kbk......kBk..
+..kbk......kBk..
+..kbk......kBk..
+..kbkkkkkkkkBk..
+..kbbbbbbbbbBk..
+..kbBBBBBBBBBk..
+..kbkkkkkkkkBk..
+..kbk......kBk..
+..kbk......kBk..
 end
 
 # dense blocking cobweb (burned by flame)

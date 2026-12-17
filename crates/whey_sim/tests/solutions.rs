@@ -71,17 +71,16 @@ fn after(src: &str, marker: &str, insert: &str) -> String {
     format!("{head}\n{insert}{tail}\n")
 }
 
-/// Every refill (fixed refills and defeated enemies) is still in the room.
-fn refills(w: &World) -> (usize, usize) {
-    let corpses = w.bodies.iter().filter(|b| b.alive && matches!(b.kind, Kind::Corpse)).count();
-    (corpses, w.statics.len())
+/// Every refill is still in the room.
+fn refills(w: &World) -> usize {
+    w.statics.len()
 }
 
 fn assert_clears_and_keeps_refills(key: &str, src: &str) {
     let start = refills(&World::new(&def(key)));
     let w = play(key, src);
     assert!(w.cleared, "{key}: didn't clear after recovering");
-    assert!(refills(&w).0 >= start.0 && refills(&w).1 == start.1, "{key}: a refill was used up");
+    assert_eq!(refills(&w), start, "{key}: a refill was used up");
 }
 
 fn hero_y_tile(w: &World, h: usize) -> i32 {
@@ -93,7 +92,6 @@ fn every_room_has_a_solution_that_clears_it() {
     for key in keys() {
         let w = play(&key, &solution(&key));
         assert!(w.cleared, "{key}: solution script ran but the room isn't cleared");
-        assert!(!w.failed, "{key}: room failed");
     }
 }
 
@@ -287,6 +285,66 @@ fn rerack_otto_cant_reach_the_proffee_on_his_own() {
 }
 
 #[test]
+fn rerack_only_the_armadillo_makes_135() {
+    // Every way to load the pan, in tenths of a pound: any set of plates, any of the other three
+    // heroes, and Felyna as elf (with or without Jimothy beside her), panther, armadillo, or just
+    // Jimothy on his own. Jimothy only exists while she is an elf. The one answer is the intended
+    // one: the armadillo and 125 lb of plates.
+    use whey_sim::body::Form;
+    use whey_sim::room::EntityDef;
+    use whey_sim::world::{HERO_WEIGHTS, JIMOTHY_WEIGHT};
+    let plates: Vec<i32> = def("02_rerack")
+        .entities
+        .iter()
+        .filter_map(|e| match e {
+            EntityDef::Plate { lb, .. } => Some((lb * 10.0).round() as i32),
+            _ => None,
+        })
+        .collect();
+    let (elf, jim) = (Form::Elf.weight(), JIMOTHY_WEIGHT);
+    let felyna = [
+        ("nobody", 0),
+        ("elf", elf),
+        ("elf + jimothy", elf + jim),
+        ("jimothy", jim),
+        ("panther", Form::Panther.weight()),
+        ("armadillo", Form::Armadillo.weight()),
+    ];
+    let others = [HERO_WEIGHTS[heroes::URUK], HERO_WEIGHTS[heroes::ANDEAD], HERO_WEIGHTS[heroes::OTTO]];
+    let mut hits = Vec::new();
+    for pm in 0..1u32 << plates.len() {
+        let p: i32 = (0..plates.len()).filter(|k| pm >> k & 1 == 1).map(|k| plates[k]).sum();
+        for om in 0..1u32 << others.len() {
+            let o: i32 = (0..others.len()).filter(|k| om >> k & 1 == 1).map(|k| others[k]).sum();
+            for (name, f) in felyna {
+                if p + o + f == 1350 {
+                    hits.push((name, p, o));
+                }
+            }
+        }
+    }
+    assert!(!hits.is_empty() && hits.iter().all(|&h| h == ("armadillo", 1250, 0)), "{hits:?}");
+}
+
+#[test]
+fn rerack_a_45_is_never_thrown_out_of_reach() {
+    // Plates are always set down, never thrown, even at full power with Rage to spare. So a 45
+    // can't end up on the ledge or the shed roof, where only Andead could lift it but never reach.
+    for face in ["left", "right"] {
+        let w = play(
+            "02_rerack",
+            &format!(
+                "as andead\nwalk_to 17\nexpect andead pips 1\nwalk_to 12\nface right\ntap I\nexpect carrying\n\
+                 power 3\nwalk_to 13.5\nface {face}\ntap I\nwait 60\nexpect not carrying\nexpect andead pips 1\n"
+            ),
+        );
+        for b in w.bodies.iter().filter(|b| matches!(b.kind, Kind::Plate) && b.weight == 450) {
+            assert_eq!(to_px(b.bottom()) / 16, 19, "a 45 is off the floor at x={}", to_px(b.cx()) / 16);
+        }
+    }
+}
+
+#[test]
 fn rerack_wrong_weight_keeps_the_door_shut() {
     let sol = solution("02_rerack");
     // Everything but the armadillo: 125 lb on the pan.
@@ -296,6 +354,10 @@ fn rerack_wrong_weight_keeps_the_door_shut() {
     // An elf (140 lb) instead of the armadillo (10 lb).
     let mut src = upto(&sol, "as felyna");
     src += "as felyna\nwalk_to 24.5\nwait 120\nexpect elf\nexpect not gate door open\n";
+    play("02_rerack", &src);
+    // A panther is lighter than the elf, but 95 lb is still far too much.
+    let mut src = upto(&sol, "as felyna");
+    src += "as felyna\nwalk_to 22\ntap 3\nexpect panther\nwalk_to 24.5\nwait 120\nexpect not gate door open\n";
     play("02_rerack", &src);
 }
 
@@ -389,9 +451,10 @@ fn fastball_elf_cannot_reach_the_lever() {
 
 #[test]
 fn fastball_a_misaimed_throw_never_strands_felyna() {
-    // Wherever a sheeted throw goes, Felyna ends up back on the start floor, on the stub left
-    // of the mousehole (an armadillo rolls on through), or past it at the lever. There is no
-    // far floor to strand her on: the whole right side is chasm until the bridge comes out.
+    // Wherever a sheeted throw goes, Felyna ends up back on the start floor, on the long ledge
+    // left of the mousehole (an armadillo rolls on through), past it at the lever, or downed by
+    // the archer (she gets up at the start). There is no far floor to strand her on: the whole
+    // right side is chasm until the bridge comes out.
     for elf in [false, true] {
         for brace in 13..=17 {
             for power in 1..=3 {
@@ -399,9 +462,10 @@ fn fastball_a_misaimed_throw_never_strands_felyna() {
                     let w = fastball_throw(|s| fastball_variant(s, brace, power, drift, elf));
                     let (x, row) = felyna_spot(&w);
                     let home = row == 19 && x < 18.0;
-                    let up = row == 6 && (23.0..=31.0).contains(&x);
+                    let up = row == 6 && (19.0..=31.0).contains(&x);
+                    let down = w.heroes[heroes::FELYNA].downed;
                     assert!(
-                        w.bodies[heroes::FELYNA].grounded && (home || up),
+                        down || w.bodies[heroes::FELYNA].grounded && (home || up),
                         "elf {elf} brace {brace} power {power} drift {drift:?}: felyna stuck at {:?}",
                         (x, row)
                     );
@@ -412,26 +476,35 @@ fn fastball_a_misaimed_throw_never_strands_felyna() {
 }
 
 #[test]
-fn fastball_a_power_2_throw_that_misses_drops_back_to_the_start() {
-    // Regression: braced one tile early, a power-2 throw passes under the shelf. It used to land
-    // Felyna on a far floor with the bridge still up. Now she falls into the chasm, is back on
-    // the start floor, and the retry clears without a reset.
+fn fastball_a_short_throw_drops_back_to_the_start() {
+    // Regression: a misaimed throw used to land Felyna on a far floor with the bridge still up.
+    // Now a throw that falls short either lands back on the start floor or drops into the chasm
+    // and returns her there, and the retry clears without a reset.
     let sol = solution("03_fastball");
-    let botch = fastball_variant(upto(&sol, "expect felyna bubbled"), 15, 2, "", false);
-    let (_, mut w) = script::compile(&def("03_fastball"), &botch).map_err(|e| e.0).unwrap();
-    let mut fell = false;
-    for _ in 0..240 {
-        w.step(&[Some(Buttons::NONE); 4]);
-        fell |= w.events.iter().any(|e| matches!(e.kind, Ev::Pit(f) if f as usize == heroes::FELYNA));
+    for (brace, power, chasm) in [(12, 2, false), (13, 1, true)] {
+        let botch = fastball_variant(upto(&sol, "expect felyna bubbled"), brace, power, "", false);
+        let (_, mut w) = script::compile(&def("03_fastball"), &botch).map_err(|e| e.0).unwrap();
+        let mut fell = false;
+        for _ in 0..240 {
+            w.step(&[Some(Buttons::NONE); 4]);
+            fell |= w.events.iter().any(|e| matches!(e.kind, Ev::Pit(f) if f as usize == heroes::FELYNA));
+        }
+        assert_eq!(fell, chasm, "brace {brace} power {power}: chasm");
+        let (x, row) = felyna_spot(&w);
+        assert!(row == 19 && x < 18.0, "felyna should be back on the start floor, not {:?}", (x, row));
+        // A throw that never reached the archer keeps its Protect Sheet; otherwise Otto recharges.
+        let sheet = if w.bodies[heroes::FELYNA].bubble {
+            "expect felyna bubbled\n"
+        } else {
+            "as otto\nwalk_to 1.5\nexpect otto pips 1\nwalk_to 10\ncast bubble felyna\nexpect otto pips 0\n"
+        };
+        let retry = format!(
+            "release\nwait 240\n\
+             as felyna\nwalk_to 13\nexpect armadillo\n\
+             as andead\ntap 1\nwait 10\nwalk_to 16\nface right\ntap 1\nwait 10\n{sheet}"
+        );
+        assert_clears_and_keeps_refills("03_fastball", &(botch + &retry + &from(&sol, "as uruk")));
     }
-    assert!(fell, "the misaimed throw should end in the chasm");
-    let (x, row) = felyna_spot(&w);
-    assert!(row == 19 && x < 18.0, "felyna should be back on the start floor, not {:?}", (x, row));
-    let retry = "release\nwait 240\nexpect not felyna bubbled\n\
-                 as andead\ntap 1\nwait 10\nwalk_to 16\nface right\ntap 1\nwait 10\n\
-                 as otto\nwalk_to 1.5\nexpect otto pips 1\nwalk_to 10\ncast bubble felyna\nexpect otto pips 0\n\
-                 as felyna\nwalk_to 13\nexpect armadillo\n";
-    assert_clears_and_keeps_refills("03_fastball", &(botch + retry + &from(&sol, "as uruk")));
 }
 
 #[test]
@@ -449,16 +522,35 @@ fn fastball_a_shelf_stub_landing_still_reaches_the_lever() {
 }
 
 #[test]
+fn fastball_any_straight_sheeted_throw_reaches_the_lever() {
+    // The long ledge is forgiving: braced anywhere from 13 to 17, a medium or full-power throw
+    // with no drift lands Felyna on it, and she rolls on through the mousehole to the lever.
+    let sol = solution("03_fastball");
+    for brace in 13..=17 {
+        for power in 2..=3 {
+            let src = fastball_variant(upto(&sol, "expect felyna bubbled"), brace, power, "", false)
+                + "release\nuntil felyna still within 240\nexpect felyna above 6\nas felyna\n"
+                + &from(&sol, "# roll out of the mousehole");
+            assert_clears_and_keeps_refills("03_fastball", &src);
+        }
+    }
+}
+
+#[test]
 fn fastball_a_botched_throw_can_be_retried() {
-    // A weak throw wastes the Protect Sheet. Otto recharges at the same outlet and goes again.
+    // A weak throw lands on the near end of the ledge with the Protect Sheet already popped. The
+    // archer downs her there and she gets up back at the start. Otto recharges and they go again.
     let sol = solution("03_fastball");
     let botch = upto(&sol, "expect felyna bubbled").replace("power 2\n", "power 1\n")
-        + "release\nwait 240\nexpect not felyna bubbled\nexpect otto pips 0\n";
+        + "release\nuntil felyna downed within 300\nexpect not felyna bubbled\nexpect otto pips 0\n\
+           until felyna up within 400\nwait 30\n";
     let w = play("03_fastball", &botch);
     assert!(!on_shelf(&w) && felyna_spot(&w).1 == 19, "felyna should be back on the floor");
-    let retry = "as otto\nwalk_to 1.5\nexpect otto pips 1\nwalk_to 10\ncast bubble felyna\nexpect otto pips 0\n\
-                 as felyna\nwalk_to 13\nexpect armadillo\n";
-    assert_clears_and_keeps_refills("03_fastball", &(botch + retry + &from(&sol, "as uruk")));
+    let retry = format!(
+        "as felyna\nwalk_to 13\n{FASTBALL_SHIFT}\
+         as otto\nwalk_to 1.5\nexpect otto pips 1\nwalk_to 10\ncast bubble felyna\nexpect otto pips 0\n"
+    );
+    assert_clears_and_keeps_refills("03_fastball", &(botch + &retry + &from(&sol, "as uruk")));
 }
 
 #[test]
@@ -505,11 +597,86 @@ fn mirror_heave_needs_rage() {
 }
 
 #[test]
-fn mirror_waking_kyle_on_this_side_wastes_him() {
-    let src = "as uruk\nwalk_to 9\nas felyna\nwalk_to 10\ntap 3\nwait 6\ntap D3\n\
-               until enemy 0 awake within 5\nuntil enemy 0 dead within 200\nwait 60\n";
-    let w = play("04_mirror", src);
+fn mirror_waking_kyle_on_this_side_only_knocks_him_out() {
+    // Andead flattens an awake Kyle on this side: the mirror stays whole, Kyle naps where he
+    // fell, and the plan simply starts over with the same rat.
+    let wake = "as uruk\nwalk_to 9\nas felyna\nwalk_to 10\ntap 3\nwait 6\ntap D3\n\
+                until enemy 0 awake within 5\nuntil enemy 0 asleep within 200\nwait 60\n";
+    let w = play("04_mirror", wake);
     assert_eq!(w.grid.get(26, 17), Tile::Mirror, "the mirror broke without a rat behind it");
+    let kyle = w.bodies.iter().find(|b| b.is_enemy()).unwrap();
+    assert!(kyle.alive && kyle.asleep && kyle.cx() < tiles(26), "Kyle is knocked out on this side");
+    let kx = to_px(kyle.cx()) as f32 / 16.0 - 0.5;
+    let ax = to_px(w.bodies[heroes::ANDEAD].cx()) as f32 / 16.0 - 0.5;
+    let (stand, face) = if ax < kx { (kx - 1.0, "right") } else { (kx + 1.0, "left") };
+    let sol = solution("04_mirror");
+    let retry = format!(
+        "as uruk\nwalk_to 20\nas andead\nwait 60\nwalk_to {stand}\nface {face}\ntap I\nexpect carrying\npower 0\n\
+         walk_to 16\nface right\n"
+    );
+    assert_clears_and_keeps_refills(
+        "04_mirror",
+        &(wake.to_string() + &retry + &from(&sol, "# set him down under the hook")),
+    );
+}
+
+#[test]
+fn mirror_no_throw_without_rage_gets_kyle_past_the_glass() {
+    // Andead can't jump while carrying, there's nothing to stand on but Kyle himself, and a
+    // power 1 or 2 heave from anywhere on this side lands Kyle back on the floor this side.
+    for power in [1, 2] {
+        for x in (30..=50).map(|t| t as f32 / 2.0) {
+            for jump in ["", "tap J\n"] {
+                let src = format!(
+                    "as uruk\nwalk_to 4\nas andead\nwalk_to 11\nface right\ntap I\nexpect carrying\npower {power}\n\
+                     walk_to {x}\nface right\n{jump}tap I\nwait 150\n"
+                );
+                let w = play("04_mirror", &src);
+                let kyle = w.bodies.iter().find(|b| b.is_enemy()).unwrap();
+                assert!(
+                    kyle.cx() < tiles(26) && kyle.bottom() == tiles(19),
+                    "power {power} from {x} {jump:?}: Kyle at ({}, {})",
+                    to_px(kyle.cx()),
+                    to_px(kyle.bottom())
+                );
+            }
+        }
+    }
+}
+
+/// A room's text with every hero marker moved: `moves` is (marker, new column), all on `row`.
+fn moved_heroes(key: &str, row: usize, moves: &[(char, usize)]) -> RoomDef {
+    let path = assets_dir().join("rooms").join(format!("{key}.ron"));
+    let text = std::fs::read_to_string(path).unwrap();
+    let start = text.find("tiles: r#\"\n").unwrap() + "tiles: r#\"\n".len();
+    let mut lines: Vec<String> = text[start..].lines().map(String::from).collect();
+    for (m, _) in moves {
+        for l in lines.iter_mut().take(30) {
+            *l = l.replace(*m, ".");
+        }
+    }
+    let mut chars: Vec<char> = lines[row].chars().collect();
+    for &(m, col) in moves {
+        assert_eq!(chars[col], '.', "column {col} on row {row} isn't free");
+        chars[col] = m;
+    }
+    lines[row] = chars.into_iter().collect();
+    RoomDef::parse(&(text[..start].to_string() + &lines.join("\n")), key).unwrap()
+}
+
+#[test]
+fn mirror_anyone_over_the_glass_can_climb_back() {
+    // However they got over (a hop off Kyle, a super-jump, a throw), the locker-room ladder
+    // takes them up onto the mirror's top edge and they drop home again.
+    let def = moved_heroes("04_mirror", 18, &[('U', 29), ('A', 30), ('F', 31), ('O', 32)]);
+    for hero in ["uruk", "andead", "felyna", "otto"] {
+        let src = format!(
+            "as {hero}\nwalk_to 27\nhold U 150\npress L\nhold U 40\nrelease\nuntil grounded\nwalk_to 20\nexpect before 21\n"
+        );
+        if let Err(e) = script::compile(&def, &src) {
+            panic!("{hero}: {}", e.0);
+        }
+    }
 }
 
 #[test]
@@ -530,7 +697,7 @@ fn mirror_kyle_landing_on_top_of_the_mirror_still_works() {
         let src = sol
             .replacen("walk_to 21.75", &format!("walk_to {x}"), 1)
             .replace("until enemy 0 past 27 within 90\n", "wait 90\n")
-            .replace("dead within 150", "dead within 400");
+            .replace("asleep within 150", "asleep within 400");
         assert_clears_and_keeps_refills("04_mirror", &src);
     }
 }

@@ -238,6 +238,10 @@ impl Fx {
                     self.shake = self.shake.max(10);
                 }
                 Ev::Pit(_) => self.burst(x, y, 10, cream, 16, 30),
+                Ev::GetUp(_) => {
+                    self.parts.push(Part::new("fx.dust", x, y, 24));
+                    self.burst(x, y, 8, cream, 14, 24);
+                }
                 Ev::Bubble(i) => {
                     let b = &w.bodies[*i as usize];
                     self.ring(b.cx() / 256, b.cy() / 256, 2, 16, 14, art.color("teal"));

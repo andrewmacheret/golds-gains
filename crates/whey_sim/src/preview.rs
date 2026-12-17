@@ -10,10 +10,10 @@ use crate::world::World;
 pub const MAX_TICKS: u32 = 150;
 
 /// Pixel-space centre points of the carried body's flight, one every `every` ticks.
-/// Empty when `carrier` isn't carrying anything or throw power is 0.
+/// Empty when `carrier` isn't carrying anything or would set it down (power 0, or a plate).
 pub fn throw_arc(w: &World, carrier: usize, every: u32) -> Vec<(i32, i32)> {
     let Some(c) = w.bodies[carrier].carrying else { return Vec::new() };
-    if carrier >= 4 || w.heroes[carrier].power == 0 {
+    if crate::heroes::release_power(w, carrier) == 0 {
         return Vec::new();
     }
     let c = c as usize;

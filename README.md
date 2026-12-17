@@ -71,6 +71,11 @@ Right. The game remembers the last page you looked at in a small settings file:
 `~/Library/Application Support/golds-gains/settings.ron` on macOS, `%APPDATA%\golds-gains` on
 Windows, `~/.config/golds-gains` on Linux.
 
+**HUD.** Each hero's card along the top shows who plays them, their pip and a status word
+(DOWN, BRACED, PANTHER...). The bottom row shows the menu and swap buttons, then a short list of
+what your current hero can do right now, with your own device's buttons. Moves that cost a pip
+carry its icon.
+
 Other keys: **F10** watches the room's solution, **F9** records your attempt to
 `recordings/`, **PageUp / PageDown** change room, and **Cmd+Q** quits.
 
@@ -82,7 +87,7 @@ walking, jumping, grabbing and basic attacks are free.
 
 | Hero | Resource | Spent by |
 |---|---|---|
-| Uruk | Swoll | Swoll Aura (only if it heals someone), Command |
+| Uruk | Swoll | Chalk Bullet, Swoll Aura (only if it revives someone) |
 | Andead | Rage | SMASH, a full-power (3) Heave throw |
 | Felyna | Gas | Butt Thruster, Thunderous Belch, Fartflame, Sleeping Gas |
 | Otto | Battery | Protect Sheet, Freeze Panes, Clippy |
@@ -103,26 +108,39 @@ to a refill and goes again, so running out never forces a restart.
 | Uplink Gainz Bar | Uruk and Andead |
 | Cheat Day Platter | everyone |
 
-Andead can also Devour a defeated enemy's remains for Rage (and +2 hearts). Remains stay where they
-fall, can't be moved, and never run out either. The help menu's REFILLS page lists all of this.
+The help menu's REFILLS page lists all of this.
 
 When carrying something, Up and Down set the throw power, and an arc shows where it will land.
+Weight plates are the exception: always rerack your weights, so a plate is only ever set down in
+front of you, never thrown.
+
+**Getting hit.** Heroes have no health. Any hit (an arrow, a rat's bite) knocks a hero down. Uruk's
+Swoll Aura stands every downed friend nearby back up on the spot, Uruk included, for 1 Swoll.
+Otherwise a downed hero rests for 5 seconds (DOWN on their card), then gets up at their room-start
+spot, keeping their pip; Felyna comes back as an elf. Falling into a pit just puts a hero back at
+the start. Nothing ever forces a room restart.
+
+**Enemies** are never killed, only knocked out: a beaten rat or archer falls asleep. Sleepers can
+be heaved like any napping enemy, and noise (Felyna's toot) wakes them up again.
+
+**Climbing.** Hold Up on a ladder or chain to climb, and step off at the top with Left or Right.
+Rooms have return paths, so nobody gets stranded on the wrong side of a wall.
 
 - **Uruk**, the athlete: high jump, climbs holds (Up).
   - Grab: picks up and throws allies and light objects (Spot Me!). Throwing during a jump
     releases at the apex.
-  - Attack: chalk.
-  - 1: Swoll Aura heals and revives nearby friends.
-  - 2: commands Andead (stop a charge, come here, or heel).
+  - Attack: Chalk Bullet (1 Swoll) knocks out a rat and hits target buttons.
+  - 1: Swoll Aura (1 Swoll) stands every downed friend nearby back up.
+  - 2: commands Andead (stop a charge, come here, or heel). Free.
   - Jumping off a braced Andead's back is a super-jump. Only Uruk has the legs for it.
   - Rusted, stiff levers need Uruk or Andead. Familiars (Clippy, Jimothy) can't budge them.
   - *Flaw:* pre-workout gives 3 big jumps, then the crash.
 - **Andead**, the strongman: heaves heavy things, enemies and allies.
-  - Grab also lifts sleeping enemies. A napping rat set down on the floor makes a step stool.
+  - Grab also lifts sleeping and knocked-out enemies. A napping rat set down on the floor makes
+    a step stool. He can't jump while carrying.
   - Attack: SMASH hits enemies and levers and breaks cracked walls.
   - 1: Back Day. He braces so others can stand on him, and Uruk super-jumps off his back.
     Press 1 again to stand up.
-  - 2: Devour a defeated enemy's remains.
   - *Flaw:* he charges any awake enemy he can see, and only Uruk can call him off.
 - **Felyna**, the gassy shape-shifter:
   - Farts come out of her back and belches out of her front, so aim accordingly.
@@ -130,11 +148,11 @@ When carrying something, Up and Down set the throw power, and an arc shows where
   - Attack: Thunderous Belch, out the front, which pushes things and stuns rats.
   - 1: Fartflame, out the back: face away from a web to burn it. 2: Sleeping Gas, a cloud
     behind her.
-  - 3: shift elf, then panther, then armadillo (throwable, fits through mouseholes), then
-    back to elf.
-  - Grab as an elf: sends Jimothy the raccoon through vents (3 calls him back).
+  - 3: shift elf (140 lb), then panther (95 lb, pounces), then armadillo (10 lb, throwable,
+    fits through mouseholes), then back to elf.
+  - Grab as an elf: sends Jimothy the raccoon (7.5 lb) through vents (3 calls him back).
   - *Flaw:* changing back to elf always toots, and the noise wakes nearby sleepers.
-- **Otto**, the spreadsheet sorcerer: 2 hearts.
+- **Otto**, the spreadsheet sorcerer.
   - Attack: Apply Slicer.
   - Hold 1 (Protect Sheet) or hold 2 (Freeze Panes): aim with Left/Right, release to cast.
     Unfreezing is free.
@@ -146,10 +164,13 @@ When carrying something, Up and Down set the throw power, and an arc shows where
 
 1. **DOD's Workshop**: a tutorial covering every hero's basics. The shelf lever is so high
    that only Uruk can reach it, super-jumping off Andead's Back Day.
-2. **Always Rerack Your Weights**: put exactly the right weight on the scale.
+2. **Always Rerack Your Weights**: put exactly 135 lb on the scale. Plates are set down, never
+   thrown, so every 45 stays where Andead can reach it.
 3. **Fastball Special**: Back Day, an apex throw, an armadillo and a Protect Sheet, against an
-   archer, over a chasm.
-4. **Mirror, Mirror**: Andead hates what he sees, and his lunch is hanging out of reach.
+   archer, over a chasm. The far ledge is long, so any medium or full throw lands.
+4. **Mirror, Mirror**: Andead hates what he sees in the locker-room mirror, and his lunch (a
+   turkey leg) is hanging out of reach. A ladder on the far side brings anyone who hops the
+   mirror wall back.
 
 Each room has one sign, and it's only there for flavor. Stuck? Open the menu for hints, or press
 F10 to watch the solution. Both are opt-in.
@@ -176,7 +197,10 @@ The workspace has five crates:
 Rooms are text: an ASCII tile grid plus an entity list in `assets/rooms/*.ron`. Saving a room or
 sprite file while the game runs reloads it. Each room has a walkthrough script in
 `assets/solutions/<room>.script`. Tests replay it and compare it with the pinned
-`<room>.replay` inputs and state hashes. They also check that the obvious wrong answers fail.
+`<room>.replay` inputs and state hashes. They also check that the obvious wrong answers fail
+and that likely mistakes can be recovered from. `tests/softlock.rs` walks every room's tile grid
+for each hero (walking, jumping, ladders, one-way drops) and fails if any reachable spot has no
+way back to the start, before or after the puzzle is solved.
 After an intended rules change, regenerate the pinned replays:
 
 ```sh

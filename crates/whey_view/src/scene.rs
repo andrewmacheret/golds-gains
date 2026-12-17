@@ -80,7 +80,19 @@ pub fn tiles(c: &mut Canvas, art: &Art, w: &World) {
                     draw_sprite(c, art, "tile.cracked", 0, x, y, &o);
                 }
                 Tile::Mirror => {
-                    draw_sprite(c, art, "tile.mirror", 0, x, y, &o);
+                    // One tall panel: rails on the ends, the reflected flexer in the middle.
+                    let is_m = |yy: i32| g.get(tx, yy) == Tile::Mirror;
+                    let above = ty > 0 && is_m(ty - 1);
+                    let below = is_m(ty + 1);
+                    let depth = (0..ty).rev().take_while(|&yy| is_m(yy)).count();
+                    let (name, frame) = match (above, below) {
+                        (false, false) => ("tile.mirror", 0),
+                        (false, true) => ("tile.mirror.top", 0),
+                        (true, false) => ("tile.mirror.bot", 0),
+                        (true, true) => ("tile.mirror.mid", (depth as u32 + 2) % 3),
+                    };
+                    // Frames are 8 ticks long: pick the still by its start tick.
+                    draw_sprite(c, art, name, frame * 8, x, y, &o);
                 }
                 Tile::Web => {
                     draw_sprite(c, art, "tile.web", 0, x, y, &o);
@@ -90,6 +102,9 @@ pub fn tiles(c: &mut Canvas, art: &Art, w: &World) {
                 }
                 Tile::Holds => {
                     draw_sprite(c, art, "tile.holds", 0, x, y, &o);
+                }
+                Tile::Ladder => {
+                    draw_sprite(c, art, "tile.ladder", 0, x, y, &o);
                 }
                 Tile::Scale(_) => {
                     c.fill_rect(x, y, TILE, TILE, art.color("grey_dark"));
@@ -340,7 +355,6 @@ fn body_sprite(w: &World, i: usize, fx: &Fx) -> (String, u32, i32) {
             };
             (s(n), 0, 0)
         }
-        Kind::Corpse => (s("corpse"), anim, 0),
         Kind::Rat(ai) => {
             let name = if b.asleep || b.frozen && b.stun > 0 {
                 s("rat.sleep")
@@ -508,7 +522,7 @@ pub fn overlays(c: &mut Canvas, art: &Art, w: &World, hud: &Hud, formulas: bool)
             c.ring(x, y + OY, 3, art.color("gold"), 220);
         }
         let b = &w.bodies[h];
-        let p = w.heroes[h].power;
+        let p = whey_sim::heroes::release_power(w, h);
         let label = if p == 0 { "SET DOWN".to_string() } else { format!("POWER {p}") };
         let tw = whey_art::canvas::text_width(&label);
         c.text_outline(to_px(b.cx()) - tw / 2, to_px(b.bottom()) + OY + 2, &label, cream, ink);

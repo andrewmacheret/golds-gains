@@ -95,7 +95,7 @@ impl View {
         scene::offscreen(c, art, w, hud);
         ui::hero_cards(c, art, w, hud);
         ui::top_strip(c, art, def, w, hud);
-        ui::play_hints(c, art, hud);
+        ui::play_hints(c, art, w, hud);
         if hud.since_start < 200 {
             ui::banner(c, art, def, hud);
         }

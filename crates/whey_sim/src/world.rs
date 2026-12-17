@@ -37,7 +37,7 @@ pub enum Ev {
     Station,
     Coffee,
     Plug,
-    Devour,
+    Chomp,
     Smash,
     Break,
     ChargeAlert,
@@ -48,6 +48,8 @@ pub enum Ev {
     Tink,
     Down(u16),
     Revive(u16),
+    /// A downed hero finished resting and got up at the room start.
+    GetUp(u16),
     Heal,
     Fizzle,
     Wake(u16),
@@ -74,7 +76,6 @@ pub enum Ev {
     ShiftFail,
     Noise(i32),
     Clear,
-    Fail,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -113,11 +114,17 @@ pub struct Aim {
 /// who runs dry can always walk back for more.
 pub const PIP_MAX: u8 = 1;
 
+/// How long a downed hero lies there before getting back up at the room start (5 s). Swoll
+/// Aura gets them up on the spot sooner.
+pub const REST_TICKS: i32 = 300;
+
 /// Per-hero state beyond the body. Fields unused by a hero stay at defaults.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct HeroState {
     pub claimed: bool,
     pub downed: bool,
+    /// Ticks until a downed hero gets up at the room start.
+    pub rest: i32,
     pub cooldown: i32,
     pub invuln: i32,
     pub coyote: i32,
@@ -159,6 +166,7 @@ impl HeroState {
         HeroState {
             claimed: false,
             downed: false,
+            rest: 0,
             cooldown: 0,
             invuln: 0,
             coyote: 0,
@@ -329,13 +337,14 @@ pub struct World {
     pub cur: [Buttons; 4],
     pub prev: [Buttons; 4],
     pub cleared: bool,
-    pub failed: bool,
     #[serde(skip)]
     pub events: Vec<Event>,
 }
 
 pub const HERO_SIZES: [(i32, i32); 4] = [(12, 26), (16, 28), (10, 22), (10, 20)];
 pub const HERO_WEIGHTS: [i32; 4] = [2600, 3200, 1400, 1500];
+/// Jimothy the rat familiar weighs 7.5 lb: more than the 5 lb plate he can lift.
+pub const JIMOTHY_WEIGHT: i32 = 75;
 
 impl World {
     pub fn new(room: &RoomDef) -> World {
@@ -361,17 +370,16 @@ impl World {
             cur: [Buttons::NONE; 4],
             prev: [Buttons::NONE; 4],
             cleared: false,
-            failed: false,
             events: Vec::new(),
         };
         for (i, h) in HeroId::ALL.iter().enumerate() {
             let (bw, bh) = HERO_SIZES[i];
-            let mut b = Body::new(Kind::Hero(*h), bw, bh, h.max_hp(), HERO_WEIGHTS[i]);
+            let mut b = Body::new(Kind::Hero(*h), bw, bh, 1, HERO_WEIGHTS[i]);
             let (tx, ty) = room.heroes[i];
             b.place_on_tile(tx, ty);
             w.bodies.push(b);
         }
-        let mut jim = Body::new(Kind::Jimothy, 10, 10, 1, 0);
+        let mut jim = Body::new(Kind::Jimothy, 10, 10, 1, JIMOTHY_WEIGHT);
         jim.alive = false;
         w.bodies.push(jim);
         let mut clippy = Body::new(Kind::Clippy, 10, 10, 1, 0);
@@ -517,8 +525,10 @@ impl World {
         self.speech.retain(|s| s.ttl > 0);
     }
 
+    /// The room is cleared once every hero stands in the exit. There's no fail state: downed
+    /// heroes always get back up, so the only way back to the start is Restart room.
     fn check_end(&mut self) {
-        if self.cleared || self.failed {
+        if self.cleared {
             return;
         }
         let all_in = (0..4).all(|i| {
@@ -529,16 +539,6 @@ impl World {
             self.cleared = true;
             let (x, y) = (to_px(self.exit.0), to_px(self.exit.1));
             self.emit(Ev::Clear, x, y);
-            return;
-        }
-        let any_claimed = self.heroes.iter().any(|h| h.claimed);
-        let uruk_down = self.heroes[0].downed;
-        let claimed_all_down = any_claimed && self.heroes.iter().filter(|h| h.claimed).all(|h| h.downed);
-        if uruk_down || claimed_all_down {
-            self.failed = true;
-            let b = &self.bodies[0];
-            let (x, y) = (to_px(b.cx()), to_px(b.y));
-            self.emit(Ev::Fail, x, y);
         }
     }
 
@@ -669,7 +669,9 @@ impl World {
         }
     }
 
-    /// Damage a body. Returns true if it took the hit (not blocked or immune).
+    /// Hit a body. Heroes have no health: any hit that gets past a Protect Sheet downs them.
+    /// Enemies lose `dmg` hp and are knocked out (asleep, hp refilled) at 0. Returns true if the
+    /// hit landed (not blocked or immune).
     pub fn hurt(&mut self, i: usize, dmg: i32, knock: Option<(i32, i32)>) -> bool {
         let b = &self.bodies[i];
         if !b.alive || b.frozen {
@@ -685,8 +687,6 @@ impl World {
                 self.heroes[hi].invuln = 30;
                 return false;
             }
-            self.heroes[hi].invuln = 60;
-            self.bodies[i].hp -= dmg;
             self.emit_at(Ev::Hurt(i as u16), i);
             if let Some((kx, ky)) = knock
                 && self.bodies[i].carried_by.is_none()
@@ -695,10 +695,7 @@ impl World {
                 self.bodies[i].vy = ky;
                 self.bodies[i].stun = 14;
             }
-            if self.bodies[i].hp <= 0 {
-                self.bodies[i].hp = 0;
-                heroes::down(self, hi);
-            }
+            heroes::down(self, hi);
             return true;
         }
         match &self.bodies[i].kind {
@@ -718,7 +715,12 @@ impl World {
                 }
                 self.bodies[i].hp -= dmg;
                 self.emit_at(Ev::Hit(i as u16), i);
-                if self.bodies[i].asleep {
+                let ko = self.bodies[i].hp <= 0;
+                if ko {
+                    self.emit_at(Ev::Defeat(i as u16), i);
+                    self.drop_carried(i);
+                    enemies::knock_out(self, i);
+                } else if self.bodies[i].asleep {
                     enemies::wake(self, i);
                 }
                 if let Some((kx, ky)) = knock
@@ -727,31 +729,13 @@ impl World {
                     self.bodies[i].vx = kx;
                     self.bodies[i].vy = ky;
                 }
-                self.bodies[i].stun = self.bodies[i].stun.max(20);
-                if self.bodies[i].hp <= 0 {
-                    self.bodies[i].alive = false;
-                    self.emit_at(Ev::Defeat(i as u16), i);
-                    self.drop_carried(i);
-                    self.leave_corpse(i);
+                if !ko {
+                    self.bodies[i].stun = self.bodies[i].stun.max(20);
                 }
                 true
             }
             _ => false,
         }
-    }
-
-    /// A defeated enemy leaves its remains where it falls. Nobody can move them and they weigh
-    /// nothing (so they never hold down a plate), but Andead can Devour them for Rage.
-    fn leave_corpse(&mut self, i: usize) {
-        let (cx, bottom, facing) = (self.bodies[i].cx(), self.bodies[i].bottom(), self.bodies[i].facing);
-        let mut c = Body::new(Kind::Corpse, 14, 8, 1, 0);
-        c.x = cx - px(7);
-        c.y = bottom - px(8);
-        c.facing = facing;
-        if self.rect_blocked(c.rect(), false) {
-            c.y = self.bodies[i].y;
-        }
-        self.bodies.push(c);
     }
 
     pub fn pop_bubble(&mut self, i: usize) {

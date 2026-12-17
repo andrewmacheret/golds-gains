@@ -2,7 +2,7 @@ Room(
     name: "Always Rerack Your Weights",
     subtitle: "135 lb. Not 134. Not 136.",
     hints: [
-        "Only Andead lifts 45s. Uruk handles 25 and under, and Clippy carries the small stuff.",
+        "Only Andead lifts 45s. Uruk handles 25 and under, and Clippy carries the small stuff. Plates are only ever set down, never thrown.",
         "Andead needs Rage to SMASH ({ATTACK}) the shed. The turkey leg never runs out.",
         "The Proffee on the ledge charges Uruk and Otto. Otto can't jump that high, but Uruk can carry him ({INTERACT}).",
         "Every plate together is 150 lb. Leave one 25 off: 125. You need ten more pounds.",

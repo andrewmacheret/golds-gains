@@ -297,7 +297,6 @@ pub fn settle(w: &mut World, i: usize) {
     let b = &mut w.bodies[i];
     b.vy = 0;
     b.spawn = (b.x, b.y);
-    b.safe = (b.x, b.y);
 }
 
 /// Is there floor under the leading edge (for AI ledge checks)? Looks 1 px ahead.

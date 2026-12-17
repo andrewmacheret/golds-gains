@@ -28,7 +28,7 @@ pub fn sfx_for(ev: &Event, w: &World) -> Option<Sfx> {
         Ev::Flame => Sfx::Flame,
         Ev::SleepGas => Sfx::GasHiss,
         Ev::Snack => Sfx::Snack,
-        Ev::Devour => Sfx::Chomp,
+        Ev::Chomp => Sfx::Chomp,
         Ev::Coffee | Ev::Plug => Sfx::PowerUp,
         Ev::Slurp | Ev::Drink => Sfx::Drink,
         Ev::Crash => Sfx::Crash,
@@ -52,7 +52,7 @@ pub fn sfx_for(ev: &Event, w: &World) -> Option<Sfx> {
         }
         Ev::Tink | Ev::ShiftFail => Sfx::Tink,
         Ev::Down(_) => Sfx::Downed,
-        Ev::Fizzle | Ev::Defeat(_) | Ev::Shift(_) => Sfx::Poof,
+        Ev::Fizzle | Ev::Defeat(_) | Ev::Shift(_) | Ev::GetUp(_) => Sfx::Poof,
         Ev::Wake(_) | Ev::TrashTalk => Sfx::Squeak,
         Ev::Sleep(_) => Sfx::Snore,
         Ev::Explode => Sfx::Explosion,
@@ -76,7 +76,6 @@ pub fn sfx_for(ev: &Event, w: &World) -> Option<Sfx> {
         Ev::Chalk => Sfx::Chalk,
         Ev::Flee => Sfx::Panic,
         Ev::Clear => Sfx::Clear,
-        Ev::Fail => Sfx::Crash,
     })
 }
 

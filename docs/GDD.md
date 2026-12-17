@@ -82,7 +82,7 @@ PG-13 gym-bro comedy: puns, fart jokes, trash talk, MLM pitches, and no real pro
 
 ## 4. The heroes
 
-All four share **Move, Jump, Interact** (pick up, throw, use) and a basic **Attack**. Each also has **up to 4 specials**, unlocked as the story goes (2–3 at the start), plus **one flaw**. Hearts are deliberately lopsided.
+All four share **Move, Jump, Interact** (pick up, throw, use) and a basic **Attack**. Each also has **up to 4 specials**, unlocked as the story goes (2–3 at the start), plus **one flaw**. Heroes have **no health**: one hit downs anyone (§4.0, *Getting hit*), so toughness shows up in what each hero can do, not in a hit-point count.
 
 ### 4.0 Hero resources (one unit each)
 
@@ -92,14 +92,16 @@ All four share **Move, Jump, Interact** (pick up, throw, use) and a basic **Atta
 
 *Revised after the third playtest: power-ups and refills are fixed in place, some items charge more than one hero, and every hero starts every room with an empty power.*
 
+*Revised after the fourth playtest: hero health is gone (one hit downs a hero), beaten enemies are only knocked out, Uruk's Chalk Bullet costs Swoll and commanding Andead is free.*
+
 Every hero holds **at most 1 unit** of their own resource (one pip on the HUD), modelled on Felyna's Gas. A special move uses it; moving, jumping, grabbing, throwing at normal power and the basic attack are free. **Every hero starts every room empty**, so the first job in a room is getting to a refill.
 
 **Refills are fixed in place.** Nobody can pick them up, carry them or throw them. Touching (standing in) one charges **every hero it names, and only them**, every time. Refills are **never used up**: a hero who has used their unit walks back and charges again. **Running out is always recoverable** and never forces a room reset. Puzzles are gated by *where* the refills are, *which* heroes each one charges, and how far each hero must travel to them, never by counts (pillar 5). Resetting a room puts everything back as it started. Replay tests prove that wasting a unit in each room still leads to a clear.
 
 | Hero | Resource | Uses the unit | Free |
 |---|---|---|---|
-| Uruk | **Swoll** | Swoll Aura (only when it actually heals or revives someone), Command Andead | Chalk Bolt, Spot Me, climbing, the Back Day super-jump |
-| Andead | **Rage** | SMASH, a full-power (power 3) Heave throw. With no Rage he can still throw at power 2. | Heave, Back Day, Devour |
+| Uruk | **Swoll** | Chalk Bullet, Swoll Aura (only when it actually revives someone) | Command Andead, Spot Me, climbing, the Back Day super-jump |
+| Andead | **Rage** | SMASH, a full-power (power 3) Heave throw. With no Rage he can still throw at power 2. | Heave, Back Day, setting things down |
 | Felyna | **Gas** | Butt Thruster, Thunderous Belch, Fartflame, Sleeping Gas | Wild Shape, Jimothy, the revert toot |
 | Otto | **Battery** | Protect Sheet, Freeze Panes (unfreezing is free), Clippy | Apply Slicer, Show Formulas |
 
@@ -117,18 +119,26 @@ Every hero holds **at most 1 unit** of their own resource (one pip on the HUD), 
 | **Uplink Gainz Bar** | Uruk + Andead | 37 g protein, 0 g flavor. Sign up two friends for a free box! |
 | **Cheat Day Platter** | everyone | Cheat day! Zero calories if nobody logs it in a spreadsheet. |
 
-**Defeated enemies** leave remains where they fall. Nobody can move them, they weigh nothing (so they never hold a plate down), and projectiles pass through them. Andead can **Devour** them for Rage and +2 hearts, as often as he likes; the remains never run out, so nothing soft-locks. *Decision:* remains are a refill source for Andead only, but they are not carryable, so they can't be used as weights or thrown.
+**Getting hit.** There are no hearts. Any unblocked hit (an arrow, a rat's bite) **downs** a hero ("taking a rest day"); a Protect Sheet bubble still soaks one hit.
+- Uruk's **Swoll Aura** (1 Swoll) stands every downed hero near him back up on the spot. It costs nothing if nobody nearby is down.
+- *Recovery rule (no soft-locks):* a downed hero who isn't revived rests for **5 seconds** (a "DOWN 5…1" countdown on their HUD card), then gets up at **their room-start spot**, keeping their pip. Felyna gets up as an elf. This also covers a downed Uruk, or a room where no Swoll refill is reachable, so downing is a setback (a walk back), never a restart.
+- Falling into a pit puts a hero back at their start, unhurt.
+- Revives are a puzzle tool: a hero who must cross a guarded spot can be revived *there* instead of walking back from the start.
 
-### 4.1 Dr. Uruk Huge — *The Leader* (Orc War Cleric) — ❤️×6
+**Knocked out, never killed.** An enemy reduced to 0 HP falls **asleep** with its HP restored. It can be heaved, carried and set down like any sleeper, and **noise wakes it** like any sleeper (Felyna's revert toot, a belch). Falling into a pit returns an enemy to its spawn, asleep. *Decision:* **Devour is cut.** With no hearts and no corpses there's nothing for it to restore, and fixed refills already feed Andead. *Open for Stage 4:* later-zone ideas below that mention corpses or Devour (Brody's skeletons, "Dead Weight", the Staff of the Necrotrainer) need re-working around knocked-out, napping enemies.
+
+**Plates are set down, never thrown** ("always rerack your weights"). Whatever the throw power, releasing a weight plate places it in front of the carrier and spends no Rage. This keeps heavy plates on the floor, where Andead can always reach them again.
+
+### 4.1 Dr. Uruk Huge — *The Leader* (Orc War Cleric) — 260 lb
 > "Do you even lift, mortal? …No, seriously, I can get you a discount."
 
 | Ability | Effect | Puzzle use |
 |---|---|---|
 | *Passive* **Dog Collar of Jump** | Highest jump in the party. Can climb climbing holds. | Reaches ledges nobody else can |
 | **Spot Me** (Interact) | Picks up and throws allies and light objects. Shows an arc preview. Throws made mid-jump release at the apex automatically. | Throw Felyna, Otto or Jimothy across gaps |
-| **Swoll Aura** | Heals and revives allies nearby. Uses his Swoll (free if nobody needed it); any refill that names Uruk recharges it. | Revive a downed Otto; tank-and-heal set pieces |
-| **"ANDEAD! HERE!" / "SMASH!"** | Point at a spot or target. Andead goes there, or charges it. This overrides whoever is controlling Andead. | The "aim Andead" puzzles |
-| **Chalk Bolt** (Attack) | Thrown chalk puff. Damages, briefly blinds, and **reveals invisible things** (tripwires, hidden platforms, ghost globolds). | Reveal-then-solve rooms |
+| **Swoll Aura** (1 Swoll) | Stands every downed ally nearby back up, on the spot. Free if nobody needed it; any refill that names Uruk recharges it. | Revive a downed Otto past the archer instead of walking him back |
+| **"ANDEAD! HERE!" / "SMASH!"** (free) | Point at a spot or target. Andead goes there, or charges it. This overrides whoever is controlling Andead. | The "aim Andead" puzzles |
+| **Chalk Bullet** (Attack, 1 Swoll) | A fastball of chalk. Knocks out a rat, hits target buttons, briefly blinds, and later **reveals invisible things** (tripwires, hidden platforms, ghost globolds). | Reveal-then-solve rooms; one ranged shot per refill |
 | **MLM Pitch** *(Zone 1)* | Gym Rats within earshot stop to listen, stunned, for as long as Uruk keeps pitching. Uruk can't move while pitching. | Hold guards in place while others act |
 
 **Flaw — Supplement Problem:** Uruk *will* drink from any **Uplink EnerGainZ** pre-workout dispenser he walks past. Dispensers are fixed in place like refills.
@@ -136,16 +146,15 @@ Every hero holds **at most 1 unit** of their own resource (one pip on the HUD), 
 - **Quasit sales reps** out-pitch *him*. While talking to one, Uruk is "recruited" and stands there nodding.
 - Puzzles either need the haste, or need a route that keeps Uruk away from the dispenser.
 
-### 4.2 Andead — *The Muscle* (Zombie Zealot Barbarian, played by "the DM") — ❤️×8
+### 4.2 Andead — *The Muscle* (Zombie Zealot Barbarian, played by "the DM") — 320 lb
 > "HRRNGH." *(points at door, then at self, then flexes)*
 
 | Ability | Effect | Puzzle use |
 |---|---|---|
 | *Passive* **Undead** | Doesn't breathe: walks along pool bottoms and through gas clouds. Immune to poison. | Underwater and gas-filled routes |
-| **Heave** (Interact) | Lifts and throws heavy things (45-lb plates, dumbbells, kegs, boulders) and allies, including **Uruk** ("fastball special"). Pushes crates. | Weights on plates; launching allies |
+| **Heave** (Interact) | Lifts and throws heavy things (dumbbells, kegs, boulders), sleeping or knocked-out enemies, and allies, including **Uruk** ("fastball special"). Weight plates are carried and set down, never thrown. He can't jump while carrying. Pushes crates. | Weights on plates; launching allies |
 | **Back Day** | Crouches into a sturdy platform that anyone can stand on. **Uruk** (only he has the legs) gets a **super jump** off his back. Press again to stand up, even right next to a wall. | Stacks and launches |
 | **SMASH** (1 Rage) | Big overhead swing that breaks cracked walls, flips heavy switches and stuns enemies. After DOD: **Hammer of Measure Twice** (shockwave flips and launches objects). | Breakables; heavy levers |
-| **Devour** | Gnaws a defeated enemy's remains: refills his Rage and heals 2 hearts. The remains stay, so they can be gnawed again and nothing soft-locks. (Food is a fixed refill he just touches.) | Later zones: chewing a corpse could stop a necromancer re-raising it (it stays, but "chewed") |
 
 **Flaw — Mindless Charge:** when an enemy enters his line of sight on the same level, Andead grunts, a big **"!"** pops up, and after a short wind-up he **charges in a straight line** until he hits something.
 - It's 100% predictable and telegraphed. Only Uruk's command cancels or redirects it.
@@ -153,7 +162,7 @@ Every hero holds **at most 1 unit** of their own resource (one pip on the HUD), 
 - He talks only in grunts and **pictogram speech bubbles**.
 - When no player controls him, he **follows Uruk** like a loyal (dead) dog.
 
-### 4.3 Felyna Cloudaker — *The Shapeshifter* (Circle of the Moon Druid, raised by Yetis) — ❤️×4
+### 4.3 Felyna Cloudaker — *The Shapeshifter* (Circle of the Moon Druid, raised by Yetis) — 140 lb
 > "Sorry. *Nature.*"
 
 **Elf form: gas spells.** Each uses her one unit of **Gas**. She refills at any refill that names her (beans, a bean burrito, gassy cola, the cheat day platter), which never run out. **Farts come out of her back and belches out of her front**, and every effect matches its visual: to burn a web with Fartflame she faces *away* from it.
@@ -169,13 +178,13 @@ Every hero holds **at most 1 unit** of their own resource (one pip on the HUD), 
 
 | Form | Traits |
 |---|---|
-| **Panther** ("Feline-a") | Fast, long horizontal leap, pounce attack |
-| **Armadillo** *(Zone 1)* | Curls into a ball: **throwable**, rolls down slopes, bounces off walls, hits distant buttons |
+| **Panther** ("Feline-a"), 95 lb | Fast, long horizontal leap, pounce attack. Lighter than the elf. |
+| **Armadillo** *(Zone 1)*, 10 lb | Curls into a ball: **throwable**, rolls down slopes, bounces off walls, hits distant buttons |
 | **Octopus** *(Zone 4)* | Swims, squeezes through underwater bars, suction-climbs glass, ink cloud blinds enemies |
 
 **Familiars.** Felyna sits and channels while you drive the familiar, *Lost Vikings*-style. One familiar at a time.
-- **Jimothy** (Seattle raccoon cryptid):
-  - Squeezes through 1-tile vents.
+- **Jimothy** (Seattle raccoon cryptid), 7.5 lb:
+  - Squeezes through 1-tile vents. He counts on scales and plates like anyone else.
   - Carries one small item (key, keycard, fuse) and steals from sleeping enemies.
   - Late unlock, the **Dagger of Teleportation**: Felyna swaps places with Jimothy.
 - **Sweet Pete** (giant banana slug):
@@ -188,7 +197,7 @@ Every hero holds **at most 1 unit** of their own resource (one pip on the HUD), 
 - Eating makes her **belch**, which is also loud.
 - Stealth rooms are all about *where and when* Felyna changes back.
 
-### 4.4 Otto Phillips McRow — *The Glass Cannon* (Clockwork Sorcerer, Excel Wizard) — ❤️×2
+### 4.4 Otto Phillips McRow — *The Glass Cannon* (Clockwork Sorcerer, Excel Wizard) — 150 lb
 > "Stand back, I'll handle this from— *nope, nope, nope*" *(sprints away)*
 
 | Ability | Effect | Puzzle use |
@@ -196,12 +205,12 @@ Every hero holds **at most 1 unit** of their own resource (one pip on the HUD), 
 | *Passive* **Show Formulas** | While Otto is selected, the world shows **numbers**: object weights, plate thresholds, hidden wiring and counters. | Math and logic rooms |
 | **Apply Slicer!** (Attack) | 3 auto-targeting magic darts that never miss | Snipe switches and enemies at range |
 | **I Summon Clippy!** (1 Battery) | A floating paperclip hand you fly anywhere within a tether. It passes through bars and grates (not walls), pulls levers, presses buttons and carries small items. After Squeak, **Super Clippy** gets boxing gloves and a cape: punches, breaks glass, shoves heavier objects. | The remote hand |
-| **Protect Sheet!** *(Prologue end, 1 Battery)* | A bubble on any ally that absorbs the next hit: an arrow, a punch, fall damage, fire, or salt for Pete. One bubble active at a time. | Survive the hazard |
+| **Protect Sheet!** *(Prologue end, 1 Battery)* | A bubble on any ally that absorbs the next hit: an arrow, a punch, a bite, fire, or salt for Pete. One bubble active at a time. | Survive the hazard |
 | **Freeze Panes** *(Zone 1, 1 Battery)* | Freezes one object, enemy or projectile in place, **even mid-air**, until Otto releases it. Frozen things are solid. | Instant platforms; stop machinery |
 | **PowerPoint Slide!** *(Zone 3)* | Greases a floor patch. Anything on it slides until it hits something. | Slide enemies into pits; slide Andead past his target |
 | *Item* **Staff of the Necrotrainer** *(after Brody)* | Raise one skeleton from a corpse per room. It gets a random name: Sklevis Pressley, Skelly Clarkson, Bone Jovi, Bonald McBonald, Lady Jawjaw. It marches straight ahead, holds plates down, takes a hit and can be thrown. | A 5th "body", and in direct tension with Andead's hunger |
 
-**Flaw — Ctrl+Alt+Flee:** when an enemy comes within a few tiles, Otto panics and **runs away**, toward the nearest ally, until he's safe. He's very brave from a distance. Any hit knocks him down, and Uruk has to revive him.
+**Flaw — Ctrl+Alt+Flee:** when an enemy comes within a few tiles, Otto panics and **runs away**, toward the nearest ally, until he's safe. He's very brave from a distance, and since any hit downs a hero, running is often right.
 
 **Bonus:** Clippy is the **hint system**. *"It looks like you're trying to cross a bottomless pit! Would you like help?"* There are three hint tiers, and the menus mention they're optional and judgment-free.
 
@@ -238,7 +247,7 @@ Most puzzles are built from these interactions. More will be found during Stage 
 - **1–4 players, joined in a lobby.** The title screen is a join lobby. Each device (keyboard half A, keyboard half B, or a gamepad) presses **Jump** to join explicitly, and sees itself listed with its hero. **Attack** leaves, **Left/Right** picks a hero, **Up/Down** picks the starting room, **Interact** opens help, and **Jump** again starts. No other key joins, so a stray press can't add a player.
 - **Solo play is first-class.** One player controls all four heroes, swapping between them; the lobby, help and HUD say so.
 - **Pause menu** (Esc / Start): Resume, Help & Controls, Show hint, Restart room, Skip room, Players (join, drop out or change hero mid-game; the last player can't drop out), Return to title (keeps the players), Quit game. If every player's device disconnects, the Players menu opens by itself.
-- **Help pages:** a controls page (every action for all three device types, with the reader's column highlighted) one page per hero (hearts, resource and the refills that charge them, flaw, and each ability's button on the reader's device, cost and a one-line description), and a refills page (every item, who it charges, and a line of flavor). Left/Right turns pages; the last page viewed is saved in a small settings file and reopens next time. Room hints draw buttons as keycaps for the reader's own device.
+- **Help pages:** a controls page (every action for all three device types, with the reader's column highlighted) one page per hero (resource and the refills that charge them, flaw, and each ability's button on the reader's device, cost and a one-line description), and a refills page (every item, who it charges, and a line of flavor). Left/Right turns pages; the last page viewed is saved in a small settings file and reopens next time. Room hints draw buttons as keycaps for the reader's own device.
 - **Signs:** each room has exactly **one sign**, and it is pure flavor in the campaign's voice (gym rules, MLM pitches, spreadsheets, globolds). A sign never hints at or describes the solution. Help is opt-in: the pause menu's *Show hint* reveals hints one at a time, and F10 watches the recorded solution. Controls teaching lives on the help pages.
 - **Swap:** press LB/RB to cycle to the next *unclaimed* hero. With 4 players, two players can agree to trade (both press Swap).
 - **Unclaimed heroes:**
@@ -249,9 +258,9 @@ Most puzzles are built from these interactions. More will be found during Stage 
 - **Camera:** the internal resolution is **640×360**, which scales to an exact integer at 720p, 1080p, 1440p and 4K, so pixels stay crisp. Rooms mostly fit 1–2 screens.
   - The camera frames all *claimed* heroes and gently leashes players at the screen edges.
   - Off-screen heroes appear as edge portraits with arrows.
-- **Death and failure:**
-  - A hero at 0 hearts is **downed** ("taking a rest day") until Uruk revives them.
-  - If every claimed hero is downed, or anyone presses **Reset Room**, the room restarts instantly. Each room is its own checkpoint.
+- **HUD:** each hero's card along the top shows who plays them, their one pip and a status word (DOWN 3, BRACED, PANTHER…). The bottom row shows the menu and swap buttons, then a short, state-aware list of what P1's current hero can do (THROW / POWER while carrying, CLIMB on a ladder, each form's moves), drawn as that player's own keycaps; pip-costing moves carry the hero's pip icon.
+- **Downed and failure:** there is no fail state. A downed hero is revived by Swoll Aura or gets up at their start after 5 seconds (§4.0). **Reset Room** (hold, or the pause menu) restarts instantly; each room is its own checkpoint.
+- **Return paths:** every spot a hero can reach has a way back to the start (ladders, climbable chains, drop-through shelves, pits that return you), checked automatically for each hero before and after each room is solved.
 - **Multiplayer mode:** local couch co-op is the core. Online play is an open question; options are in §10. ❓
 
 ---
@@ -287,14 +296,15 @@ Most puzzles are built from these interactions. More will be found during Stage 
   4. Uruk, carrying the Armadillo, super-jumps off Andead's back and throws at the apex (auto-release; the arc preview shows it lands).
   5. The arrow pops the bubble, and Felyna lands on the ledge.
 - **Twist:** she shifts back to elf to pull the lever. **Toot.** It wakes the sleeping rat below the party, so plan for that before you start.
-- *Prototype:* the sleeping rat was cut. The gap is a full chasm, and the lever drops a long bridge across it that stays down. The room has a wall outlet and a protein station by the start, and a medium (power 2) throw is enough. A wild throw drops Felyna into the chasm, which returns her to the start, so a botched throw is just a walk back to the outlet and a retry, never a reset.
+- *Prototype:* the sleeping rat was cut. The gap is a full chasm, and the lever drops a long bridge across it that stays down. The room has a wall outlet and a protein station by the start. The far ledge is long (13 tiles), so any straight medium or full throw from anywhere on Andead's brace lands; the archer hard-tracks anything thrown, so the bubble is always needed. A wild throw ends back at the start (the chasm returns her; an arrow downs her and she gets up there), so a botched throw is a walk back to the outlet and a retry, never a reset.
 
 **② "Always Rerack Your Weights" — Free Weights**
 - **Setup:** a door that opens only when its platform weighs **exactly** 135 lb.
 - **Pieces:** 45, 25, 10, 5 and 2.5 lb plates are scattered across the room. Andead carries anything; Uruk carries up to 25; Clippy carries up to 5. Otto's *Show Formulas* reveals every weight, including the heroes' own.
 - **Twist:** a *Rerack Golem* attacks anyone who leaves a plate off its rack. The solution uses Felyna-as-Armadillo (10 lb) standing on the plate as the final increment.
+- *Prototype:* a test searches every combination of plates, heroes, Felyna's forms and Jimothy (7.5 lb) and finds exactly one way to make 135: the armadillo plus 125 lb of plates. Plates are set down, never thrown, so the 45s can't be stranded on a ledge.
 
-*Prototype rooms also built:* **DOD's Workshop** (the tutorial: a bean burrito charges Felyna and Andead, an outlet charges Otto, and the stiff shelf lever is so high that only Uruk can reach it by super-jumping off Andead's Back Day) and **Mirror, Mirror** (Andead must charge an awake rat behind a mirror; his turkey leg hangs on a meat hook out of reach, so a napping rat becomes his step stool before it becomes his target). A rat that lands on top of something narrow, like the mirror, hops down instead of pacing there forever.
+*Prototype rooms also built:* **DOD's Workshop** (the tutorial: a bean burrito charges Felyna and Andead, an outlet charges Otto, and the stiff shelf lever is so high that only Uruk can reach it by super-jumping off Andead's Back Day) and **Mirror, Mirror** (a chrome-framed locker-room gym mirror with a flexing reflection; Andead must charge an awake rat behind it. His turkey leg hangs on a meat hook out of reach, so a napping rat becomes his step stool before it becomes his target, and only the Rage-powered full heave gets the rat over the glass. A ladder on the far side brings anyone who hops the mirror wall back.) A rat that lands on top of something narrow, like the mirror, hops down instead of pacing there forever. A rat knocked out too early just naps again and can be carried back.
 
 **③ "Dead Weight" — Brody's Office**
 - **Setup:** a pressure plate needs a heavy body. Brody re-raises any corpse in his aura as a skeleton rat. Andead *devours* any corpse he walks past.

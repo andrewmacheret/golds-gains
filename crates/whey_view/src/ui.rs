@@ -2,7 +2,7 @@
 
 use whey_art::{Art, Blit, Canvas, Rgba, font};
 use whey_sim::World;
-use whey_sim::body::Form;
+use whey_sim::body::{CLIPPY, Form, Kind};
 use whey_sim::heroes::{ANDEAD, FELYNA, OTTO, URUK};
 use whey_sim::room::RoomDef;
 use whey_sim::world::Charge;
@@ -67,7 +67,7 @@ fn pips(c: &mut Canvas, art: &Art, (x, y): (i32, i32), (have, max): (i32, i32), 
 pub const PIP_ICONS: [&str; 4] = ["hud.charge", "hud.rage", "hud.gas", "hud.battery"];
 
 /// The four hero cards across the top of the screen: name, who plays them and a status
-/// word on top; hearts and resource pips below.
+/// word on top; the resource pip below.
 pub fn hero_cards(c: &mut Canvas, art: &Art, w: &World, hud: &Hud) {
     let ink = art.color("ink");
     for h in 0..4 {
@@ -89,17 +89,9 @@ pub fn hero_cards(c: &mut Canvas, art: &Art, w: &World, hud: &Hud) {
             c.panel(x + cw - tw - 8, y + 2, tw + 6, 10, col, ink);
             c.text(x + cw - tw - 5, y + 3, &tag, ink);
         }
-        let b = &w.bodies[h];
         let hs = &w.heroes[h];
-        let heart_end = pips(c, art, (nx, y + 13), (b.hp.max(0), b.max_hp), ("hud.heart", "hud.heart.empty"));
         let icon = PIP_ICONS[h];
-        pips(
-            c,
-            art,
-            (heart_end + 4, y + 13),
-            (hs.pips as i32, whey_sim::world::PIP_MAX as i32),
-            (icon, &format!("{icon}.empty")),
-        );
+        pips(c, art, (nx, y + 13), (hs.pips as i32, whey_sim::world::PIP_MAX as i32), (icon, &format!("{icon}.empty")));
         let (status, col) = hero_status(art, w, h, claimed.is_some());
         if !status.is_empty() {
             c.text(name_end + 5, y + 3, &status, col);
@@ -110,7 +102,7 @@ pub fn hero_cards(c: &mut Canvas, art: &Art, w: &World, hud: &Hud) {
 fn hero_status(art: &Art, w: &World, h: usize, claimed: bool) -> (String, Rgba) {
     let hs = &w.heroes[h];
     if hs.downed {
-        return ("DOWN".into(), art.color("red"));
+        return (format!("DOWN {}", (hs.rest + 59) / 60), art.color("red"));
     }
     match h {
         URUK if hs.crashed => ("CRASH".into(), art.color("red")),
@@ -126,20 +118,119 @@ fn hero_status(art: &Art, w: &World, h: usize, claimed: bool) -> (String, Rgba) 
     }
 }
 
-/// Small button reminders in the bottom-left corner while playing.
-pub fn play_hints(c: &mut Canvas, art: &Art, hud: &Hud) {
-    let Some(d) = hud.device else { return };
-    if !hud.status.is_empty() {
-        return;
+/// A bottom-row entry: button, short name, and whether it costs the hero's pip.
+pub type Key = (Act, &'static str, bool);
+
+mod keys {
+    use super::Key;
+    use crate::glyph::Act::*;
+    pub const SET_DOWN: &[Key] = &[(Interact, "SET DOWN", false)];
+    pub const CARRY: &[Key] = &[(Interact, "THROW", false), (UpDown, "POWER", false)];
+    // Andead's power 3 is the Rage heave.
+    pub const HEAVE: &[Key] = &[(Interact, "THROW", false), (UpDown, "POWER", true)];
+    pub const CLIMB: &[Key] = &[(UpDown, "CLIMB", false), (LeftRight, "STEP OFF", false)];
+    pub const URUK: &[Key] =
+        &[(Attack, "CHALK", true), (A1, "AURA", true), (A2, "COMMAND", false), (Interact, "SPOT ME", false)];
+    pub const BRACED: &[Key] = &[(A1, "STAND UP", false)];
+    pub const ANDEAD: &[Key] = &[(Attack, "SMASH", true), (A1, "BACK DAY", false), (Interact, "HEAVE", false)];
+    pub const JIMOTHY: &[Key] = &[(Move, "JIMOTHY", false), (Interact, "USE", false), (A3, "RECALL", false)];
+    pub const ELF: &[Key] = &[
+        (Attack, "BELCH", true),
+        (A1, "FARTFLAME", true),
+        (A2, "SLEEP GAS", true),
+        (A3, "PANTHER", false),
+        (Interact, "JIMOTHY", false),
+    ];
+    pub const PANTHER: &[Key] = &[(Attack, "POUNCE", false), (A3, "ARMADILLO", false)];
+    pub const ARMADILLO: &[Key] = &[(A3, "ELF (TOOT!)", false)];
+    pub const CLIPPY: &[Key] = &[(Move, "CLIPPY", false), (Interact, "USE", false), (A3, "RECALL", false)];
+    pub const AIM: &[Key] = &[(LeftRight, "PICK A FRIEND, LET GO TO CAST", false)];
+    pub const OTTO: &[Key] =
+        &[(Attack, "SLICER", false), (A1, "SHEET", true), (A2, "FREEZE", true), (A3, "CLIPPY", true)];
+    #[cfg(test)]
+    pub const ALL: [&[Key]; 15] =
+        [SET_DOWN, CARRY, HEAVE, CLIMB, URUK, BRACED, ANDEAD, JIMOTHY, ELF, PANTHER, ARMADILLO, CLIPPY, AIM, OTTO, &[]];
+}
+
+/// What a hero can do right now, for the bottom row. Follows the hero's state: carrying,
+/// climbing, braced, Felyna's form, a familiar out, or Otto aiming.
+pub fn hero_keys(w: &World, h: usize) -> &'static [Key] {
+    let (hs, b) = (&w.heroes[h], &w.bodies[h]);
+    if hs.downed || b.carried_by.is_some() {
+        return &[];
     }
+    if let Some(c) = b.carrying {
+        return match w.bodies[c as usize].kind {
+            Kind::Plate => keys::SET_DOWN,
+            _ if h == ANDEAD => keys::HEAVE,
+            _ => keys::CARRY,
+        };
+    }
+    if hs.climbing {
+        return keys::CLIMB;
+    }
+    match h {
+        URUK => keys::URUK,
+        ANDEAD if hs.braced => keys::BRACED,
+        ANDEAD => keys::ANDEAD,
+        FELYNA if hs.familiar => keys::JIMOTHY,
+        FELYNA => match hs.form {
+            Form::Elf => keys::ELF,
+            Form::Panther => keys::PANTHER,
+            Form::Armadillo => keys::ARMADILLO,
+        },
+        _ if w.bodies[CLIPPY].alive => keys::CLIPPY,
+        _ if hs.aim.is_some() => keys::AIM,
+        _ => keys::OTTO,
+    }
+}
+
+fn menu_pills(hud: &Hud) -> Vec<(Act, &'static str)> {
     let mut items = vec![(Act::Pause, "MENU / HELP")];
     let playing = hud.players.iter().filter(|p| p.is_some()).count();
     if playing > 0 && playing < 4 {
         items.push((Act::Swap, "SWAP HERO"));
     }
-    let wpx = glyph::hint_row_width(&items, d);
-    c.fill_rect_a(2, 344, wpx + 8, 15, art.color("ink"), 170);
-    glyph::hint_row(c, art, (6, 348), &items, d, art.color("cream"));
+    items
+}
+
+/// Width of the bottom row's contents.
+fn hints_width(pills: &[(Act, &str)], keys: &[Key], d: DeviceKind) -> i32 {
+    let mut wpx = glyph::hint_row_width(pills, d);
+    for (k, (a, name, cost)) in keys.iter().enumerate() {
+        wpx += if k == 0 { 15 } else { 10 } + glyph::keycap_width(d, *a) + 3 + whey_art::canvas::text_width(name);
+        wpx += if *cost { 9 } else { 0 };
+    }
+    wpx
+}
+
+/// The bottom row while playing: menu and swap pills, then P1's hero's own buttons.
+pub fn play_hints(c: &mut Canvas, art: &Art, w: &World, hud: &Hud) {
+    let Some(d) = hud.device else { return };
+    if !hud.status.is_empty() {
+        return;
+    }
+    let items = menu_pills(hud);
+    let hero = (0..4).find(|&h| hud.players[h] == Some(0));
+    let keys = hero.map(|h| hero_keys(w, h)).unwrap_or_default();
+    c.fill_rect_a(2, 344, hints_width(&items, keys, d) + 8, 15, art.color("ink"), 170);
+    let cream = art.color("cream");
+    let mut x = 6 + glyph::hint_row(c, art, (6, 348), &items, d, cream);
+    if let Some(h) = hero.filter(|_| !keys.is_empty()) {
+        c.fill_rect(x + 6, 346, 2, 11, PLAYER_COLORS[0]);
+        x += 15;
+        for (k, (a, name, cost)) in keys.iter().enumerate() {
+            if k > 0 {
+                x += 10;
+            }
+            x += glyph::keycap(c, art, x, 348, d, *a) + 3;
+            x += c.text_outline(x, 348, name, cream, art.color("ink"));
+            if *cost {
+                draw_sprite_centred(c, art, PIP_ICONS[h], 0, x + 5, 351, &Blit::default());
+                x += 9;
+            }
+        }
+    }
 }
 
 pub fn top_strip(c: &mut Canvas, art: &Art, def: &RoomDef, w: &World, hud: &Hud) {
@@ -162,12 +253,7 @@ pub fn top_strip(c: &mut Canvas, art: &Art, def: &RoomDef, w: &World, hud: &Hud)
         c.fill_rect_a(320 - tw / 2 - 3, 40, tw + 6, 11, ink, 220);
         c.text(320 - tw / 2, 42, t, art.color("cream"));
     }
-    if w.failed {
-        dim(c, art, 120);
-        let s = "OUCH! RESETTING...";
-        big_text(c, 320 - big_width(s, 3) / 2, 160, s, 3, art.color("red"), ink);
-    }
-    let _ = def;
+    let _ = (def, w);
 }
 
 /// Room name card shown as a room starts.
@@ -433,5 +519,21 @@ pub fn the_end(c: &mut Canvas, art: &Art, frame: u32, d: DeviceKind) {
     }
     if (frame / 30).is_multiple_of(2) {
         hint_centred(c, art, 250, &[(Act::Jump, "BACK TO THE TITLE")], d, art.color("gold"));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_hero_row_fits_on_screen() {
+        let hud = Hud { players: [Some(0), None, None, None], ..Default::default() };
+        for d in DeviceKind::ALL {
+            for keys in keys::ALL {
+                let w = hints_width(&menu_pills(&hud), keys, d) + 12;
+                assert!(w <= W as i32, "{d:?} {keys:?}: {w} px");
+            }
+        }
     }
 }

@@ -19,7 +19,6 @@ use crate::sfx::sfx_for;
 /// All timers count 60 Hz ticks.
 const CLEARED_TICKS: u32 = 180;
 const CLEARED_MIN_TICKS: u32 = 30;
-const FAIL_TICKS: u32 = 60;
 pub const RESET_HOLD_TICKS: u32 = 36;
 const TOAST_TICKS: u32 = 180;
 const ERROR_TOAST_TICKS: u32 = 480;
@@ -143,7 +142,6 @@ pub struct Game {
     toast: Option<(String, u32)>,
     reset_hold: u32,
     reset_armed: bool,
-    fail_t: u32,
     since_start: u32,
     charging: bool,
     watcher: Watcher,
@@ -214,7 +212,6 @@ impl Game {
             toast: None,
             reset_hold: 0,
             reset_armed: true,
-            fail_t: 0,
             since_start: 0,
             charging: false,
             poll_t: 0,
@@ -273,7 +270,6 @@ impl Game {
         self.save_recording();
         self.world = World::new(&self.def);
         self.view.reset();
-        self.fail_t = 0;
         self.since_start = 0;
         self.charging = false;
         if self.recording {
@@ -697,15 +693,6 @@ impl Game {
             self.save_recording();
             self.watch = None;
             self.screen = Screen::Cleared { t: 0 };
-        } else if self.world.failed {
-            self.fail_t += 1;
-            if self.fail_t >= FAIL_TICKS {
-                if self.watch.take().is_some() {
-                    self.players.mask_all();
-                }
-                self.reset_room();
-                self.sounds.push(Sfx::Reset);
-            }
         }
     }
 
@@ -1295,6 +1282,13 @@ mod tests {
             g.frame(&idle(), 1);
         }
         shoot(&g, "play");
+        g.players.swap(0, 1);
+        g.players.swap(0, 1);
+        g.players.list[0].device = Device::Pad(0);
+        shoot(&g, "play-pad-felyna");
+        g.players.list[0].device = Device::KeysA;
+        g.players.swap(0, -1);
+        g.players.swap(0, -1);
         g.screen = Screen::Pause { sel: 3, view: PauseView::Menu, hints: 1 };
         shoot(&g, "pause");
         g.screen = Screen::pause(PauseView::Players);

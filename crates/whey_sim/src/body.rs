@@ -45,15 +45,6 @@ impl HeroId {
     pub fn letter(self) -> char {
         ['U', 'A', 'F', 'O'][self as usize]
     }
-
-    pub fn max_hp(self) -> i32 {
-        match self {
-            HeroId::Uruk => 6,
-            HeroId::Andead => 8,
-            HeroId::Felyna => 4,
-            HeroId::Otto => 2,
-        }
-    }
 }
 
 /// Fixed body slots: heroes 0..4, then the two familiars.
@@ -80,7 +71,8 @@ impl Form {
     pub fn weight(self) -> i32 {
         match self {
             Form::Elf => 1400,
-            Form::Panther => 1800,
+            // Lean and mean: a panther is lighter than the elf who becomes one.
+            Form::Panther => 950,
             Form::Armadillo => 100,
         }
     }
@@ -128,8 +120,6 @@ pub enum Kind {
     Jimothy,
     Clippy,
     Plate,
-    /// What's left of a defeated enemy. It stays where it falls; Andead Devours it for Rage.
-    Corpse,
     Rat(RatAi),
     Archer(ArcherAi),
     Dummy,
@@ -168,6 +158,8 @@ pub struct Body {
     pub facing: i32,
     pub grounded: bool,
     pub support: Support,
+    /// Enemy toughness: at 0 an enemy is knocked out (asleep) and its hp refills. Heroes have
+    /// no health; any hit that gets through downs them.
     pub hp: i32,
     pub max_hp: i32,
     /// Tenths of a pound.
@@ -187,8 +179,8 @@ pub struct Body {
     pub drop_through: i32,
     /// Wall touched this tick (-1, 0, 1).
     pub wall: i32,
+    /// Where the body started the room. Heroes get up here; things that fall in pits return here.
     pub spawn: (i32, i32),
-    pub safe: (i32, i32),
     pub anim: u32,
 }
 
@@ -222,7 +214,6 @@ impl Body {
             drop_through: 0,
             wall: 0,
             spawn: (0, 0),
-            safe: (0, 0),
             anim: 0,
         }
     }
@@ -232,7 +223,6 @@ impl Body {
         self.x = px(tx * 16 + 8) - self.w * SUB / 2;
         self.y = px((ty + 1) * 16) - self.h * SUB;
         self.spawn = (self.x, self.y);
-        self.safe = (self.x, self.y);
     }
 
     pub fn cx(&self) -> i32 {

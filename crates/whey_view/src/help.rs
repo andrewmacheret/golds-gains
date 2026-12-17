@@ -31,7 +31,6 @@ pub struct Ability {
 pub struct HeroHelp {
     pub role: &'static str,
     pub colour: &'static str,
-    pub hp: i32,
     pub resource: &'static str,
     pub icon: &'static str,
     /// Another way to charge, besides the refills that name this hero.
@@ -49,18 +48,22 @@ use Cost::{Free, Pip};
 
 pub const HEROES: [HeroHelp; 4] = [
     HeroHelp {
-        role: "THE LEADER: JUMPS HIGH, THROWS FRIENDS, HEALS",
+        role: "THE LEADER: JUMPS HIGH, THROWS FRIENDS, REVIVES",
         colour: "orc",
-        hp: 6,
         resource: "SWOLL",
         icon: "hud.charge",
         refill_extra: "",
         flaw: "SUPPLEMENTS! PRE-WORKOUT GIVES 3 HUGE JUMPS, THEN HE CRASHES. A WATER FOUNTAIN CURES IT.",
         forms: &["uruk.idle"],
         abilities: &[
-            ab(&[Act::Jump], "HIGH JUMP", Free, "THE HIGHEST JUMPER. HOLD {UP} ON CLIMBING HOLDS TO CLIMB."),
+            ab(&[Act::Jump], "HIGH JUMP", Free, "THE HIGHEST JUMPER. ONLY URUK CLIMBS COLOURED CLIMBING HOLDS ({UP})."),
             ab(&[Act::Jump], "SUPER-JUMP", Free, "JUMP OFF A BRACED ANDEAD'S BACK. ONLY URUK HAS THE LEGS FOR IT."),
-            ab(&[Act::Interact], "SPOT ME", Free, "PICK UP A FRIEND OR A WEIGHT UP TO 25 LB. PRESS AGAIN TO THROW."),
+            ab(
+                &[Act::Interact],
+                "SPOT ME",
+                Free,
+                "PICK UP A FRIEND OR A WEIGHT UP TO 25 LB. AGAIN TO THROW. PLATES ARE ONLY SET DOWN.",
+            ),
             ab(&[Act::UpDown], "THROW POWER", Free, "WHILE CARRYING: SETS THE ARC. POWER 0 SETS IT DOWN."),
             ab(
                 &[Act::Jump, Act::Interact],
@@ -68,39 +71,46 @@ pub const HEROES: [HeroHelp; 4] = [
                 Free,
                 "THROW WHILE RISING: HE LETS GO AT THE TOP OF THE JUMP, FOR EXTRA HEIGHT.",
             ),
-            ab(&[Act::Attack], "CHALK", Free, "TOSS CHALK. HITS ENEMIES AND TARGET BUTTONS."),
-            ab(&[Act::A1], "SWOLL AURA", Pip, "HEALS AND REVIVES FRIENDS NEARBY. FREE IF NOBODY NEEDED IT."),
-            ab(&[Act::A2], "COMMAND", Pip, "SHOUT AT ANDEAD: COME HERE, HEEL, OR STOP CHARGING."),
+            ab(
+                &[Act::Attack],
+                "CHALK BULLET",
+                Pip,
+                "A FASTBALL OF CHALK: KNOCKS A RAT OUT COLD AND HITS TARGET BUTTONS.",
+            ),
+            ab(
+                &[Act::A1],
+                "SWOLL AURA",
+                Pip,
+                "EVERY DOWNED FRIEND NEARBY GETS UP ON THE SPOT. FREE IF NOBODY IS DOWN.",
+            ),
+            ab(&[Act::A2], "COMMAND", Free, "SHOUT AT ANDEAD: COME HERE, HEEL, OR STOP CHARGING."),
         ],
     },
     HeroHelp {
         role: "THE MUSCLE: LIFTS, THROWS AND SMASHES ANYTHING",
         colour: "zombie",
-        hp: 8,
         resource: "RAGE",
         icon: "hud.rage",
-        refill_extra: "DEVOUR ({A2}) A DEFEATED ENEMY",
+        refill_extra: "",
         flaw: "CHARGES AT ANY AWAKE ENEMY HE SEES, EVEN THROUGH GLASS (ONLY A CHARGE BREAKS A MIRROR). WHEN NOBODY DRIVES HIM, HE FOLLOWS URUK.",
         forms: &["andead.idle"],
         abilities: &[
-            ab(&[Act::Interact], "HEAVE", Free, "LIFT 45S, FRIENDS AND SLEEPING ENEMIES. PRESS AGAIN TO THROW."),
-            ab(&[Act::UpDown], "THROW POWER", Free, "WHILE CARRYING: SETS THE ARC. POWER 0 SETS IT DOWN."),
+            ab(&[Act::Interact], "HEAVE", Free, "LIFT 45S, FRIENDS AND SLEEPING ENEMIES. NO JUMPING WHILE CARRYING."),
+            ab(
+                &[Act::UpDown],
+                "THROW POWER",
+                Free,
+                "WHILE CARRYING: SETS THE ARC. 0 SETS IT DOWN. PLATES ARE NEVER THROWN.",
+            ),
             ab(&[Act::UpDown], "BIG HEAVE", Pip, "POWER 3 USES HIS RAGE. WITHOUT RAGE HE TOPS OUT AT 2."),
             ab(&[Act::Attack], "SMASH", Pip, "BREAKS CRACKED WALLS, HITS LEVERS AND ENEMIES."),
             ab(&[Act::A1], "BACK DAY", Free, "BRACE, AND URUK CAN SUPER-JUMP OFF HIS BACK. {A1} AGAIN TO STAND UP."),
-            ab(
-                &[Act::A2],
-                "DEVOUR",
-                Free,
-                "GNAW A DEFEATED ENEMY: RAGE AND +2 HEARTS. THE REMAINS STAY PUT FOR SECONDS.",
-            ),
             ab(&[], "MUSCLE", Free, "RUSTED, STIFF LEVERS NEED URUK OR ANDEAD. FAMILIARS CAN'T BUDGE THEM."),
         ],
     },
     HeroHelp {
         role: "THE SHAPESHIFTER: GAS MAGIC AND ANIMAL FORMS",
         colour: "purple",
-        hp: 4,
         resource: "GAS",
         icon: "hud.gas",
         refill_extra: "",
@@ -118,11 +128,10 @@ pub const HEROES: [HeroHelp; 4] = [
     HeroHelp {
         role: "THE GLASS CANNON: SPREADSHEET SORCERY",
         colour: "blue",
-        hp: 2,
         resource: "BATTERY",
         icon: "hud.battery",
         refill_extra: "",
-        flaw: "ONLY 2 HEARTS, AND HE RUNS AWAY FROM RATS.",
+        flaw: "A WEAKLING WHO PANICS AND RUNS FROM ANY AWAKE RAT THAT GETS CLOSE.",
         forms: &["otto.idle"],
         abilities: &[
             ab(&[Act::Attack], "APPLY SLICER", Free, "DARTS FLY TO NEARBY ENEMIES AND TARGET BUTTONS."),
@@ -148,13 +157,16 @@ pub const CONTROL_ROWS: [(Act, &str); 10] = [
     (Act::Reset, "RESET ROOM (HOLD)"),
 ];
 
-pub const RULES: [&str; 5] = [
-    "GET ALL FOUR HEROES TO THE EXIT DOOR.",
-    "PLAYING ALONE? YOU CONTROL ALL FOUR. {SWAP} SWITCHES HERO; THE REST WAIT (ANDEAD FOLLOWS URUK).",
-    "{INTERACT} PULLS LEVERS AND PICKS THINGS UP. WHILE CARRYING, {UD} SETS THROW POWER (0 SETS IT DOWN).",
-    "EVERYONE STARTS EMPTY AND HOLDS ONE CHARGE. USED IT? WALK BACK TO A REFILL: THEY NEVER RUN OUT.",
-    "STUCK? HOLD {RESET} TO RESET THE ROOM, OR ASK FOR A HINT IN THE MENU.",
+/// One line each on the controls page (`RULE_W` wide).
+pub const RULES: [&str; 6] = [
+    "GET ALL FOUR TO THE EXIT. PLAYING SOLO? {SWAP} SWAPS HERO; ANDEAD FOLLOWS URUK.",
+    "{INTERACT} USES LEVERS AND LIFTS THINGS. CARRYING? {UD} SETS THROW POWER; 0 SETS IT DOWN.",
+    "EVERYONE STARTS EMPTY AND HOLDS ONE CHARGE. REFILLS NEVER RUN OUT: WALK BACK TO ONE.",
+    "ONE HIT AND YOU'RE DOWN. URUK'S AURA REVIVES, OR YOU GET UP AT THE START IN 5 S.",
+    "KNOCKED-OUT ENEMIES JUST NAP. PLATES ARE SET DOWN, NEVER THROWN. {UP} CLIMBS LADDERS.",
+    "THE BOTTOM ROW SHOWS YOUR HERO'S BUTTONS. STUCK? HOLD {RESET}, OR GET A HINT IN THE MENU.",
 ];
+const RULE_W: i32 = 560;
 
 const DESC_X: i32 = 236;
 pub const DESC_W: i32 = 640 - DESC_X - 14;
@@ -251,7 +263,7 @@ fn controls_page(c: &mut Canvas, art: &Art, d: DeviceKind) {
     }
     let mut y = top + 30 + CONTROL_ROWS.len() as i32 * 15;
     for rule in RULES {
-        for (k, line) in rich_wrap(rule, 540, d).iter().enumerate() {
+        for (k, line) in rich_wrap(rule, RULE_W, d).iter().enumerate() {
             if k == 0 {
                 c.fill_rect(56, y + 2, 3, 3, gold);
             }
@@ -285,15 +297,9 @@ fn hero_page(c: &mut Canvas, art: &Art, h: usize, d: DeviceKind, frame: u32) {
     let name = HERO_NAMES[h];
     big_text(c, 130, 32, name, 3, colour, ink(art));
     c.text_outline(130 + big_width(name, 3) + 12, 40, help.role, cream, ink(art));
-    // Hearts and the resource.
+    // The resource.
     let y = 62;
     let mut x = 130;
-    x += c.text_outline(x, y, "HEARTS", grey, ink(art)) + 6;
-    for _ in 0..help.hp {
-        draw_sprite_centred(c, art, "hud.heart", 0, x + 3, y + 3, &Blit::default());
-        x += 8;
-    }
-    x += 14;
     x += c.text_outline(x, y, help.resource, colour, ink(art)) + 6;
     for _ in 0..whey_sim::world::PIP_MAX {
         draw_sprite_centred(c, art, help.icon, 0, x + 3, y + 3, &Blit::default());
@@ -355,7 +361,7 @@ fn refills_page(c: &mut Canvas, art: &Art, d: DeviceKind, frame: u32) {
     let (cream, grey, gold) = (art.color("cream"), art.color("grey_light"), art.color("gold"));
     let intro = [
         "EVERYONE STARTS A ROOM EMPTY. TOUCH A REFILL TO CHARGE EVERY HERO IT NAMES.",
-        "REFILLS ARE BOLTED DOWN AND NEVER RUN OUT. ANDEAD CAN ALSO DEVOUR ({A2}) A DEFEATED ENEMY.",
+        "REFILLS ARE BOLTED DOWN AND NEVER RUN OUT. USED YOUR CHARGE? WALK BACK FOR ANOTHER.",
     ];
     for (k, line) in intro.iter().enumerate() {
         let w = glyph::rich_width(line, d);
@@ -401,6 +407,15 @@ fn refills_page(c: &mut Canvas, art: &Art, d: DeviceKind, frame: u32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rules_fit_one_line_on_every_device() {
+        for d in DeviceKind::ALL {
+            for r in RULES {
+                assert_eq!(rich_wrap(r, RULE_W, d).len(), 1, "{r} on {d:?}");
+            }
+        }
+    }
 
     #[test]
     fn descriptions_fit_two_lines_on_every_device() {
