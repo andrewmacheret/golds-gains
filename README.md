@@ -231,7 +231,7 @@ UPDATE_REPLAYS=1 cargo test -p whey_sim --test solutions
 To inspect a room headlessly (it prints state and writes PNGs to `screenshots/`):
 
 ```sh
-cargo run -p whey_view --example snapshot -- 03_fastball 03_fastball 0 600 end
+cargo run -p whey_view --example snapshot -- 08_fastball 08_fastball 0 600 end
 ```
 
 ## License

@@ -270,7 +270,7 @@ struct RoomFile {
 /// A parsed room, ready to build a `World` from.
 #[derive(Clone, Debug)]
 pub struct RoomDef {
-    /// File stem, e.g. `02_rerack`.
+    /// File stem, e.g. `05_rerack`.
     pub key: String,
     pub name: String,
     pub subtitle: String,

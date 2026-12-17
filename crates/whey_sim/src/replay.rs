@@ -1,7 +1,7 @@
 //! Input recordings: compact run-length text files that replay a room exactly.
 //!
 //! ```text
-//! room: 02_rerack
+//! room: 05_rerack
 //! ticks: 1834
 //! hash: 9f1c0d2e3a4b5c6d
 //! check: 600 0123456789abcdef

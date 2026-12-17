@@ -1302,7 +1302,7 @@ mod tests {
 
     #[test]
     fn watching_the_solution_clears_the_room() {
-        let mut g = game(Some("01_workshop"));
+        let mut g = game(Some("02_workshop"));
         g.start_watch();
         assert!(g.watching());
         for _ in 0..20_000 {

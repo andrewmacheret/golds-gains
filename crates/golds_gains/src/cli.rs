@@ -6,7 +6,7 @@ Golds Gains: No Whey Out
 USAGE: golds-gains [OPTIONS]
 
 OPTIONS:
-  --room <KEY|N>     Start in a room (file key like 02_rerack, its number, or part of
+  --room <KEY|N>     Start in a room (file key like 05_rerack, its number, or part of
                      its name), skipping the title. Keyboard A joins as Uruk.
   --watch            Play the room's solution script (assets/solutions/<key>.script).
   --shot <FILE.png>  Render --frames frames, save the 640x360 canvas at 2x, then exit.

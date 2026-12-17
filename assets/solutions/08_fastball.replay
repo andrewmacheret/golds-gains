@@ -1,9 +1,9 @@
-room: 03_fastball
+room: 08_fastball
 ticks: 1993
-hash: 39e6ec6029964a0d
-check: 600 2acefec404e13464
-check: 1200 ca05d5176e2366ce
-check: 1800 5a5fc9dae3cb442f
+hash: 9720e01f1fce8325
+check: 600 2422cd7a1c3c5a86
+check: 1200 9d09791b50f2fde6
+check: 1800 17e7a54863367999
 ---
 0 F R
 59 F .

@@ -375,10 +375,10 @@ fn a_room_that_can_down_a_hero_can_revive_them() {
 fn the_check_finds_the_old_mirror_trap() {
     // Without the locker-room ladder, anyone who got over the second mirror (a throw, a
     // super-jump) was stuck behind it until it broke.
-    let p = assets_dir().join("rooms").join("04_mirror.ron");
+    let p = assets_dir().join("rooms").join("06_mirror.ron");
     let src = std::fs::read_to_string(&p).unwrap();
     assert_eq!(src.matches("ML").count(), 6);
-    let def = RoomDef::parse(&src.replace("ML", "M."), "04_mirror").unwrap();
+    let def = RoomDef::parse(&src.replace("ML", "M."), "06_mirror").unwrap();
     let traps = check(&def);
     assert!(traps.iter().any(|t| t.contains("uruk stuck")), "{traps:?}");
 }

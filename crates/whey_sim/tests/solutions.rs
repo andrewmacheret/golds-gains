@@ -168,7 +168,7 @@ fn replays_are_deterministic() {
 
 /// The Workshop with the web and the cracked wall already gone and everyone charged.
 fn open_workshop() -> World {
-    let mut w = World::new(&def("01_workshop"));
+    let mut w = World::new(&def("02_workshop"));
     for (x, y) in [(10, 17), (10, 18), (20, 17), (20, 18)] {
         w.grid.set(x, y, Tile::Empty);
     }
@@ -234,12 +234,12 @@ fn workshop_only_back_day_gets_uruk_onto_the_shelf() {
 
 #[test]
 fn workshop_familiars_cant_pull_the_stiff_shelf_lever() {
-    let sol = solution("01_workshop");
+    let sol = solution("02_workshop");
     let src = upto(&sol, "as uruk")
         + "as otto\nwalk_to 24\nexpect otto pips 1\nwalk_to 25\ntap 3\npress U\n\
            until clippy above 9 within 120\nrelease\nwait 10\npress R\nuntil clippy past 27.6 within 120\n\
            release\nwait 10\ntap I\nwait 30\n";
-    let w = play("01_workshop", &src);
+    let w = play("02_workshop", &src);
     let shelf = w.levers.iter().position(|l| l.id == "shelf").unwrap();
     assert!(!w.levers[shelf].on, "Clippy pulled the stiff lever");
     assert!(w.speech.iter().any(|s| s.text.contains("stiff")), "Clippy should say it's too stiff");
@@ -247,7 +247,7 @@ fn workshop_familiars_cant_pull_the_stiff_shelf_lever() {
 
 #[test]
 fn workshop_wasted_units_come_back_from_the_same_refills() {
-    let sol = solution("01_workshop");
+    let sol = solution("02_workshop");
     // Felyna belches at nothing and goes back to the burrito.
     let sol = after(
         &sol,
@@ -266,14 +266,14 @@ fn workshop_wasted_units_come_back_from_the_same_refills() {
         "expect otto pips 1",
         "walk_to 21\ntap 3\nwait 10\ntap 3\nwait 10\nexpect otto pips 0\nwalk_to 24\nexpect otto pips 1\n",
     );
-    assert_clears_and_keeps_refills("01_workshop", &sol);
+    assert_clears_and_keeps_refills("02_workshop", &sol);
 }
 
 // --- Always Rerack Your Weights ---------------------------------------------------------
 
 #[test]
 fn rerack_clippy_needs_a_charge() {
-    let w = play("02_rerack", "as otto\ntap 3\nwait 10\nexpect otto pips 0\n");
+    let w = play("05_rerack", "as otto\ntap 3\nwait 10\nexpect otto pips 0\n");
     assert!(!w.bodies[whey_sim::body::CLIPPY].alive, "Clippy summoned on a dead battery");
 }
 
@@ -281,7 +281,7 @@ fn rerack_clippy_needs_a_charge() {
 fn rerack_otto_cant_reach_the_proffee_on_his_own() {
     for col in [13.5, 14.5, 16.0, 18.0, 19.0, 19.5] {
         let w = play(
-            "02_rerack",
+            "05_rerack",
             &format!(
                 "as otto\nwalk_to {col}\nface right\ntap J\nwait 40\nface left\ntap J\nwait 40\nexpect otto pips 0\n"
             ),
@@ -299,7 +299,7 @@ fn rerack_only_jimothy_makes_135() {
     use whey_sim::body::Form;
     use whey_sim::room::EntityDef;
     use whey_sim::world::{HERO_WEIGHTS, JIMOTHY_WEIGHT};
-    let plates: Vec<i32> = def("02_rerack")
+    let plates: Vec<i32> = def("05_rerack")
         .entities
         .iter()
         .filter_map(|e| match e {
@@ -337,7 +337,7 @@ fn rerack_a_45_is_never_thrown() {
     // flung onto a ledge or into the corner.
     for face in ["left", "right"] {
         let w = play(
-            "02_rerack",
+            "05_rerack",
             &format!(
                 "as uruk\nwalk_to 12\nface right\ntap I\nexpect carrying\n\
                  power 3\nwalk_to 13.5\nface {face}\ntap I\nwait 60\nexpect not carrying\n"
@@ -355,24 +355,24 @@ fn rerack_a_45_is_never_thrown() {
 
 #[test]
 fn rerack_wrong_weight_keeps_the_door_shut() {
-    let sol = solution("02_rerack");
+    let sol = solution("05_rerack");
     // Everything but Jimothy: 125 lb on the pan.
     let mut src = upto(&sol, "as felyna");
     src += "wait 120\nexpect not gate door open\n";
-    play("02_rerack", &src);
+    play("05_rerack", &src);
     // Felyna herself (an elf, 140 lb) instead of Jimothy (10 lb).
     let mut src = upto(&sol, "as felyna");
     src += "as felyna\nwalk_to 24.5\nwait 120\nexpect elf\nexpect not gate door open\n";
-    play("02_rerack", &src);
+    play("05_rerack", &src);
     // A panther is lighter than the elf, but 95 lb is still far too much.
     let mut src = upto(&sol, "as felyna");
     src += "as felyna\nwalk_to 22\ntap 3\nexpect panther\nwalk_to 24.5\nwait 120\nexpect not gate door open\n";
-    play("02_rerack", &src);
+    play("05_rerack", &src);
 }
 
 #[test]
 fn rerack_wasted_units_come_back_from_the_same_refills() {
-    let sol = solution("02_rerack");
+    let sol = solution("05_rerack");
     // Andead SMASHes thin air and goes back for another turkey leg.
     let sol = after(
         &sol,
@@ -385,16 +385,16 @@ fn rerack_wasted_units_come_back_from_the_same_refills() {
                  until before 18.5 within 60\nrelease\nuntil grounded within 60\nwalk_to 16.5\npower 0\nface right\n\
                  tap I\nwait 20\nas otto\nexpect otto pips 1\n";
     let sol = after(&sol, "expect otto pips 1", waste);
-    assert_clears_and_keeps_refills("02_rerack", &sol);
+    assert_clears_and_keeps_refills("05_rerack", &sol);
 }
 
 // --- Fastball Special -------------------------------------------------------------------
 
 /// Fastball up to Uruk's apex throw, with `edit` applied, then watch what happens.
 fn fastball_throw(edit: impl Fn(String) -> String) -> World {
-    let sol = solution("03_fastball");
+    let sol = solution("08_fastball");
     let src = edit(upto(&sol, "expect jimothy bubbled")) + "release\nwait 240\n";
-    play("03_fastball", &src)
+    play("08_fastball", &src)
 }
 
 const FASTBALL_SUMMON: &str = "tap I                      # summon Jimothy (10 lb of raccoon)\nexpect jimothy alive\n\
@@ -472,7 +472,7 @@ fn fastball_without_back_day_nobody_reaches_the_ledge() {
                  as uruk\nwalk_to 12.5\nface right\ntap I\nexpect carrying\npower {power}\nwalk_to {col}\n\
                  tap J\nuntil apex within 60\ntap I\nwait 240\n"
             );
-            let w = play("03_fastball", &src);
+            let w = play("08_fastball", &src);
             assert!(!on_ledge(&w, body::JIMOTHY), "from {col} at power {power}");
         }
     }
@@ -481,7 +481,7 @@ fn fastball_without_back_day_nobody_reaches_the_ledge() {
 #[test]
 fn fastball_only_jimothy_fits_the_mousehole() {
     // Felyna (elf or panther) dropped on the ledge can't squeeze through to the lever; Jimothy can.
-    let def = moved_heroes("03_fastball", 5, &[('F', 21)]);
+    let def = moved_heroes("08_fastball", 5, &[('F', 21)]);
     let (_, w) = script::compile(&def, "as felyna\nuntil grounded within 60\npress R\nwait 200\nrelease\n")
         .map_err(|e| e.0)
         .unwrap();
@@ -507,7 +507,7 @@ fn fastball_only_jimothy_fits_the_mousehole() {
 fn fastball_a_shoved_jimothy_is_never_stranded() {
     // The archer shoves Jimothy like any hero: off the ledge, back toward the start or into the
     // chasm (home to Felyna). Either way Felyna just calls him again.
-    let def = moved_heroes("03_fastball", 5, &[('F', 22)]);
+    let def = moved_heroes("08_fastball", 5, &[('F', 22)]);
     let src = "as felyna\nuntil grounded within 60\nface left\ntap I\nexpect jimothy alive\n\
                press L\nuntil jimothy before 19.5 within 120\nrelease\n";
     let (_, mut w) = script::compile(&def, src).map_err(|e| e.0).unwrap();
@@ -550,13 +550,13 @@ fn fastball_a_misaimed_throw_never_strands_anyone() {
                     let gone = !w.bodies[who].alive;
                     let perch = row == 3 && (23.0..=25.0).contains(&x);
                     if perch {
-                        let sol = solution("03_fastball");
+                        let sol = solution("08_fastball");
                         let src = fastball_variant(upto(&sol, "expect jimothy bubbled"), brace, power, drift)
                             + "release\nwait 240\nas felyna\npress L\nwait 20\nrelease\nuntil jimothy still within 120\n";
-                        let w = play("03_fastball", &(src.clone() + "expect jimothy above 6\n"));
+                        let w = play("08_fastball", &(src.clone() + "expect jimothy above 6\n"));
                         assert!(on_ledge(&w, body::JIMOTHY), "off the perch: {:?}", spot(&w, body::JIMOTHY));
                         assert_clears_and_keeps_refills(
-                            "03_fastball",
+                            "08_fastball",
                             &(src + &from(&sol, "press R                    # Jimothy")),
                         );
                     }
@@ -576,13 +576,13 @@ fn fastball_a_misaimed_throw_never_strands_anyone() {
 fn fastball_any_straight_sheeted_throw_reaches_the_lever() {
     // The long ledge is forgiving: braced anywhere from 14 to 17, a medium or full-power throw
     // with no drift lands Jimothy on it, out of the archer's sight, and he walks to the lever.
-    let sol = solution("03_fastball");
+    let sol = solution("08_fastball");
     for brace in 14..=17 {
         for power in 2..=3 {
             let src = fastball_variant(upto(&sol, "expect jimothy bubbled"), brace, power, "")
                 + "release\nuntil jimothy still within 240\nwait 120\nexpect jimothy above 6\n"
                 + &fastball_finish(&sol);
-            assert_clears_and_keeps_refills("03_fastball", &src);
+            assert_clears_and_keeps_refills("08_fastball", &src);
         }
     }
 }
@@ -591,11 +591,11 @@ fn fastball_any_straight_sheeted_throw_reaches_the_lever() {
 fn fastball_a_botched_throw_can_be_retried() {
     // A weak throw drops Jimothy into the chasm: he's back with Felyna, who calls him again. Otto
     // recharges and they go again. No reset.
-    let sol = solution("03_fastball");
+    let sol = solution("08_fastball");
     for (brace, power) in [(13, 1), (13, 2), (16, 1)] {
         let botch = fastball_variant(upto(&sol, "expect jimothy bubbled"), brace, power, "")
             + "release\nwait 300\nexpect not jimothy bubbled\n";
-        let w = play("03_fastball", &botch);
+        let w = play("08_fastball", &botch);
         assert!(!on_ledge(&w, body::JIMOTHY), "brace {brace} power {power} wasn't a botch");
         let fetch = if w.bodies[body::JIMOTHY].alive {
             // Shoved back to the start floor: walk him over.
@@ -613,18 +613,18 @@ fn fastball_a_botched_throw_can_be_retried() {
             "{fetch}{recharge}cast bubble jimothy\nexpect otto pips 0\n\
              as andead\ntap 1\nwait 10\nwalk_to 16\nface right\ntap 1\nwait 10\n"
         );
-        assert_clears_and_keeps_refills("03_fastball", &(botch + &retry + &from(&sol, "as uruk")));
+        assert_clears_and_keeps_refills("08_fastball", &(botch + &retry + &from(&sol, "as uruk")));
     }
 }
 
 #[test]
 fn fastball_a_sheet_on_the_wrong_hero_is_one_walk_away() {
-    let sol = solution("03_fastball");
+    let sol = solution("08_fastball");
     let sol = sol.replace(
         "cast bubble jimothy\n",
         "cast bubble uruk\nexpect otto pips 0\nwalk_to 1.5\nexpect otto pips 1\nwalk_to 10\ncast bubble jimothy\n",
     );
-    assert_clears_and_keeps_refills("03_fastball", &sol);
+    assert_clears_and_keeps_refills("08_fastball", &sol);
 }
 
 // --- Mirror, Mirror ---------------------------------------------------------------------
@@ -661,7 +661,7 @@ fn mirror_only_otto_wakes_kyle_through_the_first_mirror() {
         "as andead\nwalk_to 12\npress R\nwait 20\nrelease\ntap X\n",
     ];
     for src in tries {
-        let w = play("04_mirror", &format!("{src}wait 200\n"));
+        let w = play("06_mirror", &format!("{src}wait 200\n"));
         assert!(kyle(&w).asleep, "{src:?} woke Kyle");
         assert_eq!(w.grid.get(M1, 17), Tile::Mirror, "{src:?} broke the first mirror");
     }
@@ -671,11 +671,11 @@ fn mirror_only_otto_wakes_kyle_through_the_first_mirror() {
 fn mirror_the_turkey_leg_needs_kyle_as_a_step_stool() {
     // With the first mirror down and Kyle napping far from the hook, no jump from the floor
     // reaches the leg.
-    let base = upto(&solution("04_mirror"), "as felyna");
+    let base = upto(&solution("06_mirror"), "as felyna");
     for x in ["14", "15", "16", "16.5", "17", "17.5", "18", "19"] {
         for run in ["", "press R\n", "press L\n"] {
             let src = format!("{base}as andead\nwalk_to {x}\n{run}tap J\nwait 12\nrelease\nuntil grounded\nwait 4\n");
-            assert_eq!(play("04_mirror", &src).heroes[heroes::ANDEAD].pips, 0, "floor jump at {x} {run:?}");
+            assert_eq!(play("06_mirror", &src).heroes[heroes::ANDEAD].pips, 0, "floor jump at {x} {run:?}");
         }
     }
 }
@@ -683,11 +683,11 @@ fn mirror_the_turkey_leg_needs_kyle_as_a_step_stool() {
 #[test]
 fn mirror_no_floor_throw_clears_the_second_mirror() {
     // From the floor, even a full-power throw drops Kyle back on this side.
-    let base = upto(&solution("04_mirror"), "power 3");
+    let base = upto(&solution("06_mirror"), "power 3");
     for power in 1..=3 {
         for x in (36..=54).map(|t| t as f32 / 2.0) {
             let src = format!("{base}power {power}\nwalk_to {x}\nface right\ntap I\nwait 150\n");
-            let w = play("04_mirror", &src);
+            let w = play("06_mirror", &src);
             let k = kyle(&w);
             assert!(
                 k.cx() < tiles(M2) && k.bottom() == tiles(19),
@@ -701,10 +701,10 @@ fn mirror_no_floor_throw_clears_the_second_mirror() {
 
 #[test]
 fn mirror_the_cobweb_hides_kyle_from_andead() {
-    let sol = solution("04_mirror");
+    let sol = solution("06_mirror");
     // Kyle napping in the locker room: nothing happens.
     let w =
-        play("04_mirror", &(through(&sol, "# a jump-throw clears") + "until enemy 0 past 30 within 120\nwait 300\n"));
+        play("06_mirror", &(through(&sol, "# a jump-throw clears") + "until enemy 0 past 30 within 120\nwait 300\n"));
     assert!(kyle(&w).asleep);
     assert_eq!(w.grid.get(M2, 17), Tile::Mirror);
     // Kyle awake in the locker room, but the web still up: Andead never sees him.
@@ -712,7 +712,7 @@ fn mirror_the_cobweb_hides_kyle_from_andead() {
     // (Otto's darts don't fly through cobwebs either, so Felyna toots from on top of it.)
     let wake = "walk_to 24\nas felyna\nwalk_to 27\npress R\ntap J\nuntil grounded within 60\nrelease\n\
                 walk_to 27.8\ntap 3\nwait 20\ntap 3\nuntil enemy 0 awake within 60\nwait 300\n";
-    let w = play("04_mirror", &(upto(&s, "walk_to 24") + wake));
+    let w = play("06_mirror", &(upto(&s, "walk_to 24") + wake));
     assert!(!kyle(&w).asleep && kyle(&w).cx() > tiles(M2 + 1), "Kyle is up in the locker room");
     assert_eq!(w.grid.get(M2, 17), Tile::Mirror, "Andead charged through the web");
     assert_eq!(w.grid.get(28, 18), Tile::Web);
@@ -722,11 +722,11 @@ fn mirror_the_cobweb_hides_kyle_from_andead() {
 fn mirror_the_locker_lever_needs_rage() {
     // Skip the turkey leg: Andead gets into the locker room, but SMASH fizzles, and nobody's
     // INTERACT moves a heavy lever.
-    let sol = solution("04_mirror");
+    let sol = solution("06_mirror");
     let s = without(&without(&sol, "tap J                      # and reach the turkey leg"), "expect andead pips 1");
     let src = through(&s, "# SMASH the heavy")
         + "wait 40\ntap I\nwait 10\nas uruk\nwalk_to 29.5\nface right\ntap I\nwait 10\n";
-    let w = play("04_mirror", &src);
+    let w = play("06_mirror", &src);
     assert!(!w.levers[0].on, "the locker lever moved without Rage");
     assert!(!w.gates[0].open);
 }
@@ -735,45 +735,45 @@ fn mirror_the_locker_lever_needs_rage() {
 fn mirror_waking_kyle_early_only_knocks_him_out() {
     // Otto darts the napping Kyle while he's still under the hook: Andead flattens him again
     // somewhere on this side. Uruk carries him back and the plan carries on.
-    let sol = solution("04_mirror");
+    let sol = solution("06_mirror");
     let early = upto(&sol, "expect andead pips 0")
         + "as otto\nwalk_to 13\nface right\ntap X\nuntil enemy 0 awake within 120\n\
            until enemy 0 asleep within 300\nwait 200\n";
-    let w = play("04_mirror", &early);
+    let w = play("06_mirror", &early);
     assert_eq!(w.grid.get(M2, 17), Tile::Mirror);
     let retry = uruk_picks_up_kyle(&w) + "power 0\nwalk_to 17\nface right\n";
-    assert_clears_and_keeps_refills("04_mirror", &(early + &retry + &from(&sol, "# set him down under the meat hook")));
+    assert_clears_and_keeps_refills("06_mirror", &(early + &retry + &from(&sol, "# set him down under the meat hook")));
 }
 
 #[test]
 fn mirror_kyle_landing_on_top_of_the_mirror_still_works() {
     // A short throw drops Kyle on the second mirror's top edge. Woken, he hops down into the
     // locker room and Andead charges through the glass after him.
-    let sol = solution("04_mirror");
+    let sol = solution("06_mirror");
     for (power, x) in [(2, 25), (2, 24), (1, 26), (1, 27)] {
         let s = sol.replacen("power 3\nwalk_to 26\n", &format!("power {power}\nwalk_to {x}\n"), 1).replacen(
             "until enemy 0 past 30 within 120\n",
             "wait 120\n",
             1,
         );
-        let w = play("04_mirror", &(through(&s, "# a jump-throw clears") + "wait 120\n"));
+        let w = play("06_mirror", &(through(&s, "# a jump-throw clears") + "wait 120\n"));
         assert_eq!(kyle(&w).bottom(), tiles(13), "power {power} from {x}: Kyle lands on the mirror");
         let woken = through(&s, "# wake Kyle in the locker room") + "until enemy 0 awake within 120\nwait 400\n";
-        let w = play("04_mirror", &woken);
+        let w = play("06_mirror", &woken);
         assert_ne!(w.grid.get(M2, 17), Tile::Mirror, "power {power} from {x}: Andead charged through");
         assert!(kyle(&w).cx() > tiles(M2 + 1), "power {power} from {x}: Kyle is in the locker room");
-        assert_clears_and_keeps_refills("04_mirror", &(woken + "as andead\n" + &from(&s, "walk_to 29.5")));
+        assert_clears_and_keeps_refills("06_mirror", &(woken + "as andead\n" + &from(&s, "walk_to 29.5")));
     }
 }
 
 #[test]
 fn mirror_a_botched_throw_can_be_retried() {
     // A floor throw lands Kyle back this side, still napping. Uruk picks him up and jumps.
-    let sol = solution("04_mirror");
+    let sol = solution("06_mirror");
     let botch = upto(&sol, "power 3") + "power 3\nwalk_to 22\nface right\ntap I\nwait 150\n";
-    let w = play("04_mirror", &botch);
+    let w = play("06_mirror", &botch);
     assert!(kyle(&w).cx() < tiles(M2));
-    assert_clears_and_keeps_refills("04_mirror", &(botch + &uruk_picks_up_kyle(&w) + &from(&sol, "power 3")));
+    assert_clears_and_keeps_refills("06_mirror", &(botch + &uruk_picks_up_kyle(&w) + &from(&sol, "power 3")));
 }
 
 /// A room's text with every hero marker moved: `moves` is (marker, new column), all on `row`.
@@ -801,7 +801,7 @@ fn mirror_anyone_over_the_second_mirror_can_climb_back() {
     // However they got over (a super-jump, a throw), the locker-room ladder takes them up
     // onto the mirror's top edge and they drop home again.
     for (hero, m) in [("uruk", 'U'), ("andead", 'A'), ("felyna", 'F'), ("otto", 'O')] {
-        let def = moved_heroes("04_mirror", 18, &[(m, 33)]);
+        let def = moved_heroes("06_mirror", 18, &[(m, 33)]);
         let src = format!(
             "as {hero}\nwalk_to 30\nhold U 150\npress L\nhold U 40\nrelease\nuntil grounded\nwalk_to 20\nexpect before 21\n"
         );
@@ -815,11 +815,11 @@ fn mirror_anyone_over_the_second_mirror_can_climb_back() {
 fn mirror_uruk_can_reach_a_hero_down_in_the_locker_room() {
     // Kyle can only bite where Uruk can follow: Back Day launches him over the second mirror,
     // Swoll and all, before it breaks.
-    let sol = solution("04_mirror");
+    let sol = solution("06_mirror");
     let src = upto(&sol, "as felyna")
         + "as andead\nwalk_to 26.5\nface right\ntap 1\nwait 10\n\
            as uruk\nwalk_to 25.5\nface right\ntap J\nwait 14\npress R\nuntil past 26.4\nrelease\nuntil grounded\n\
            expect on andead\npress R\ntap J\nwait 4\nuntil grounded within 120\nrelease\nexpect uruk past 30\n\
            expect uruk pips 1\n";
-    play("04_mirror", &src);
+    play("06_mirror", &src);
 }
