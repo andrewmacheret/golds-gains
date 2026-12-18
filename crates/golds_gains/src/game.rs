@@ -1899,6 +1899,19 @@ mod tests {
             if let Some(dir) = &shots {
                 c.save_png(&dir.join(format!("scene-{id}.png"))).unwrap();
             }
+            // The room's sign and speech bubbles stay out of the dialog's way: what they say
+            // doesn't change the picture.
+            let (signs, speech) = (g.world.signs.clone(), g.world.speech.clone());
+            for s in &mut g.world.signs {
+                s.text = "A DIFFERENT SIGN".into();
+            }
+            for s in &mut g.world.speech {
+                s.text = "SOMETHING ELSE".into();
+            }
+            let mut other = Canvas::new(whey_view::W, whey_view::H);
+            g.draw(&mut other);
+            assert!(c.px == other.px, "{id}: room bubbles show behind the dialog");
+            (g.world.signs, g.world.speech) = (signs, speech);
         }
     }
 

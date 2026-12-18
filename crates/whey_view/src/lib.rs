@@ -100,6 +100,20 @@ impl View {
     /// Draw a room in play.
     pub fn draw_room(&self, c: &mut Canvas, def: &RoomDef, w: &World, hud: &Hud) {
         let art = &self.art;
+        self.draw_world(c, def, w, hud);
+        scene::signs(c, art, w, hud);
+        scene::speech(c, art, w, &hud.barks);
+        scene::offscreen(c, art, w, hud);
+        ui::hero_cards(c, art, w, hud);
+        ui::top_strip(c, art, def, w, hud);
+        ui::play_hints(c, art, w, hud);
+        ui::banner(c, art, def, hud);
+    }
+
+    /// Just the room and what's in it: no sign or speech bubbles, hints, banner or HUD.
+    /// Story dialog plays over this, so nothing pokes through the dialog box.
+    pub fn draw_world(&self, c: &mut Canvas, def: &RoomDef, w: &World, hud: &Hud) {
+        let art = &self.art;
         let formulas = hud.players[OTTO].is_some() && !w.heroes[OTTO].downed;
         scene::background(c, art, def, w.tick);
         scene::tiles(c, art, w);
@@ -109,13 +123,6 @@ impl View {
         self.fx.draw(c, art);
         scene::darkness(c, art, w);
         scene::overlays(c, art, w, hud, formulas);
-        scene::signs(c, art, w, hud);
-        scene::speech(c, art, w, &hud.barks);
-        scene::offscreen(c, art, w, hud);
-        ui::hero_cards(c, art, w, hud);
-        ui::top_strip(c, art, def, w, hud);
-        ui::play_hints(c, art, w, hud);
-        ui::banner(c, art, def, hud);
     }
 }
 

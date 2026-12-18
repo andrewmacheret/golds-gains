@@ -3,7 +3,6 @@
 
 use whey_art::Canvas;
 use whey_sfx::Sfx;
-use whey_view::Hud;
 use whey_view::story::{self, Dialog, PICTO_TICKS};
 
 use super::{FrameInput, Game, Screen};
@@ -247,8 +246,7 @@ impl Game {
         match &s.panel {
             Some((name, t)) => story::panel(c, art, name, *t),
             None => {
-                let quiet = Hud { toast: None, device: None, barks: Vec::new(), ..self.hud() };
-                self.view.draw_room(c, &self.def, &self.world, &quiet);
+                self.view.draw_world(c, &self.def, &self.world, &self.hud());
                 c.fill_rect_a(0, 0, c.w as i32, c.h as i32, art.color("bg_deep"), 150);
             }
         }
