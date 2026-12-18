@@ -9,12 +9,12 @@ The first time a hero comes near a kind of object in a room, they say one short 
 
 Edit the lines in `assets/barks.ron`, then regenerate this file with `UPDATE_BARKS_DOC=1 cargo test -p whey_sim --test barks`.
 
-Rooms: 01 Check-In · 02 DOD's Workshop · 03 Rest Day · 04 DOD's Final Exam · 05 Always Rerack Your Weights · 06 Mirror, Mirror · 07 Nap Time · 08 Fastball Special · 09 Salmonleena · 10 Trent's Totally Legit Meet · 11 Logan the Broserker · 12 Lights Out · 15 The Swarm.
+Rooms: 01 Check-In · 02 DOD's Workshop · 03 Rest Day · 04 DOD's Final Exam · 05 Always Rerack Your Weights · 06 Mirror, Mirror · 07 Nap Time · 08 Fastball Special · 09 Salmonleena · 10 Trent's Totally Legit Meet · 11 Logan the Broserker · 12 Lights Out · 13 Pre-Workout · 15 The Swarm.
 
 | Object | Rooms | Uruk | Andead | Felyna | Otto |
 |---|---|---|---|---|---|
 | Lever | 02, 03, 08, 09 | A lever. Leaders pull. Or delegate. | (grunt!) | A lever. Pull it and see what grows. | A lever. Binary input. I respect that. |
-| Stiff (rusted) lever | 01, 02, 04, 07, 09, 11, 15 | Rusted stiff. Good thing I'm swole. | (grunt!) | Rusted solid. Needs more muscle than me. | Rusted stiff. Not with these noodle arms. |
+| Stiff (rusted) lever | 01, 02, 04, 07, 09, 11, 13, 15 | Rusted stiff. Good thing I'm swole. | (grunt!) | Rusted solid. Needs more muscle than me. | Rusted stiff. Not with these noodle arms. |
 | Heavy lever | 01, 06 | Heavy lever. Even I can't budge it. Weird. | (grunt!) | That lever's rooted like an old cedar. | That lever needs force, not formulas. |
 | Pin lever | 04, 07 | A locking pin. Pull it, stuff happens. | (grunt!) | A pin, holding something back. | A locking pin. Like a frozen cell. |
 | Padlock | 11 | Padlocked. Nobody gave the leader a key? | (grunt!) | A padlock. No keys grow in this forest. | Padlock. Key lookup returned #N/A. |
@@ -33,37 +33,39 @@ Rooms: 01 Check-In · 02 DOD's Workshop · 03 Rest Day · 04 DOD's Final Exam ·
 | Shutter | 01 | A shutter. Closed for business. Rude. | (grunt) | A metal shutter. Cold, like a city. | A security shutter. Very secure. Good. |
 | Curtain | 04 | A curtain. Something's backstage. | (grunt) | A curtain. What's behind it, I wonder? | A curtain. Hiding rows, like me. |
 | Revolving door | 01 | Revolving door, stuck. Not a push job. | (grunt) | A jammed spinny door. Needs a breeze. | A revolving door. Circular reference. |
-| Bridge (not there yet) | 04, 08, 11 | A bridge outline. Not built yet. | (grunt) | A bridge that isn't there. Yet. | A dotted bridge. Placeholder value. |
+| Bridge (not there yet) | 04, 08, 11, 13 | A bridge outline. Not built yet. | (grunt) | A bridge that isn't there. Yet. | A dotted bridge. Placeholder value. |
 | Drop shelf | 04, 09 | A little shelf. Folds away, I bet. | (grunt) | A little shelf. Cozy spot for a cat. | A hinged shelf. Probably load-bearing. |
 | Forklift | 01 | A forklift! I'm certified. Basically. | (grunt) | A forklift. Diesel? Ugh, my lungs. | A forklift. Pallets are just tables. |
-| Rolled-up rope ladder | 01, 07, 15 | A rolled-up ladder. Like my sleeves. | (grunt) | A rope ladder, rolled up tight. | A rolled ladder. Something unrolls it. |
+| Rolled-up rope ladder | 01, 07, 13, 15 | A rolled-up ladder. Like my sleeves. | (grunt) | A rope ladder, rolled up tight. | A rolled ladder. Something unrolls it. |
 | Cracked wall | 02, 05 | Cracked wall. Skipped its leg day. | (grunt!) | Cracked wall. It's on its last legs. | Cracked. One good hit and it's gone. |
 | Mirror | 06, 11, 12 | A mirror! Hello, gorgeous. | (grunt!) | A mirror. I'm looking feline fine. | A mirror. I'm not running into that. |
 | Cobweb | 02, 06 | Cobwebs. Who skipped cleaning day? | (grunt) | Webs. Nothing a little heat can't fix. | Spiders. Nope. Nope nope nope. |
 | Bars | 01, 02, 03, 04, 05, 07, 09, 10, 11, 12 | Bars. My traps would never fit. | (grunt) | Bars. Not even a kitten could squeeze. | Bars. Clippy-sized gaps, I calculated. |
 | Climbing holds | 12 | Climbing holds! Chalk up, it's go time. | (grunt) | Holds. My arms are more twig than tree. | Climbing holds? I'll wait for an elevator. |
-| Ladder or chain | 01, 03, 06, 07, 15 | A ladder. Leaders go first. Follow me! | (grunt!) | A ladder. Climbing is for cats anyway. | A ladder. Rows go up. I can do rows. |
+| Ladder or chain | 01, 03, 06, 07, 13, 15 | A ladder. Leaders go first. Follow me! | (grunt!) | A ladder. Climbing is for cats anyway. | A ladder. Rows go up. I can do rows. |
 | Cat flap | 03 | What is this, a door for cats? | (grunt) | If I sits, I could fits. | I'm too big and Clippy is too weak to fit through that. |
 | Hanging rope | 04 | A rope. Not even good for climbing. | (grunt) | A hemp rope. Highly flammable. | A rope. Something's hanging by a thread. |
 | Vent or mousehole | 04, 08 | A tiny tunnel. Too small for these lats. | (grunt) | A raccoon-sized hole. Hmm, Jimothy... | A mousehole. Not a fan of mice. |
 | Salt on the floor | 12 | Salt on the floor. Electrolytes! | (grunt) | Salt. Pete won't go near it. Smart Pete. | Salt. Hostile to gastropods. Noted. |
 | Protein station (Uruk) | 03, 06, 07, 08, 12, 15 | My Uplink station! Ask me how! | (grunt) | Uplink powder. Smells like a pyramid. | Uplink station. Uruk's thing, not mine. |
 | Turkey leg (Andead) | 01, 05, 06, 11 | A turkey leg. Andead's kind of protein. | (grunt!) | A turkey leg. My cat would approve. | Turkey leg. Andead's fuel. Not mine. |
-| Bowl of beans (Felyna) | 04, 06, 07, 11, 15 | Beans. Keep those away from me. | (grunt) | Beans! Hold your noses, friends. | Beans. Felyna's fuel. Stand back. |
-| Outlet (Otto) | 02, 04, 07, 08, 09, 10, 12 | An outlet. For nerds. | (grunt) | An outlet. Not very green of you. | An outlet! My battery's best friend. |
+| Bowl of beans (Felyna) | 04, 06, 07, 11, 13, 15 | Beans. Keep those away from me. | (grunt) | Beans! Hold your noses, friends. | Beans. Felyna's fuel. Stand back. |
+| Outlet (Otto) | 02, 04, 07, 08, 09, 10, 12, 13 | An outlet. For nerds. | (grunt) | An outlet. Not very green of you. | An outlet! My battery's best friend. |
 | Burrito (Andead, Felyna) | 02 | A burrito? Bad macros, bro. | (grunt!) | Bean burrito! I'm burrito-ly excited. | A bean burrito. Not near my laptop. |
 | Proffee (Uruk, Otto) | 03, 05, 11 | Proffee. Liquid leadership. | (grunt) | Protein coffee? Seattle would riot. | Proffee. Caffeine is a valid fuel. |
 | Gassy Cola (Felyna, Otto) | 01 | Gassy Cola? Empty calories, bro. | (grunt) | Gassy Cola. Bubbles for days. | Cola. Caffeine, my old friend. |
 | Gainz Bar (Uruk, Andead) | – | A Gainz Bar! Ask me about my downline. | (grunt!) | A Gainz Bar. Mostly sawdust, I bet. | Gainz Bar. Not on my meal plan. |
 | Cheat day platter (everyone) | – | Cheat day platter! Team bonding time. | (grunt!) | Cheat day platter! Something for all. | A platter. Shared resources. Nice. |
-| Pre-workout shake | – | Uplink pre-workout! I'm a distributor. | (grunt) | Pre-workout. That's not organic. | Pre-workout. Side effects not listed. |
-| Water fountain | – | A fountain. Hydration is leadership. | (grunt) | A fountain! Glacier-fed, I hope. | A water fountain. Keep it off my laptop. |
+| Pre-workout shake | 13 | Uplink pre-workout! I'm a distributor. | (grunt) | Pre-workout. That's not organic. | Pre-workout. Side effects not listed. |
+| Water fountain | 13 | A fountain. Hydration is leadership. | (grunt) | A fountain! Glacier-fed, I hope. | A water fountain. Keep it off my laptop. |
 | Weight plate | 05, 10, 11 | A plate! Lifting is my department. | (grunt) | A weight plate. Too heavy for paws. | A weight plate. I'll let Uruk handle it. |
 | Practice dummy | 02 | A practice dummy. Spot me, bro. | (grunt!) | A practice dummy. Poor thing. | A dummy. Not a hostile one. Right? |
 | Exam dummy | 04 | A numbered dummy. Exam time! | (grunt!) | A numbered dummy. Part of the test? | A numbered dummy. Index noted. |
 | Rat-costume dummy | 04 | A rat? No, a dummy in a costume. | (grunt!) | A rat! Oh, it's a costume. Cute. | A RAT! Oh. A dummy. I knew that. |
 | DOD's sparring dummy | 03 | A sparring dummy. It swings back. | (grunt) | A sparring dummy. It looks swingy. | A sparring dummy. It hits back?! |
 | Hug Pad | 09 | A Hug Pad. Team hugs. Very on brand. | (grunt) | A Hug Pad! Somebody needs a hug. | A Hug Pad. Built for two. Not me. |
-| Heavy crate (Meathooks) | – | Too heavy even for me. Weird again. | (grunt!) | Heavy as a fallen oak. Needs hooks. | Mass exceeds every hero but one. |
+| Heavy crate (Meathooks) | 13 | Too heavy even for me. Weird again. | (grunt!) | Heavy as a fallen oak. Needs hooks. | Mass exceeds every hero but one. |
 | Bone pile (skeleton rat, knocked out) | 12 | A pile of bones. Skipped his protein. | (grunt) | Bones. Quiet, or they'll get up. | A bone pile. Raw material. Heh. |
 | Sleeping rat swarm (a heap you can climb) | 15 | Fifty rats. Great base. Don't wake it. | (grunt!) | Tread softly. Very, very softly. | A staircase of rats. I hate it. |
+| Heavy bag (swinging; freeze it to stand on it) | 13 | A heavy bag. It hits back. Slowly. | (grunt) | It sways like a willow. A heavy one. | Pendulum. Period: suspiciously long. |
+| Fan (a belch spins it) | 13 | A fan. Needs more hot air than me. | (grunt) | A fan. It wants a gust, not a hand. | A fan. Wind-powered, ironically. |

@@ -83,10 +83,12 @@ pub enum Thing {
     Crate,
     BonePile,
     RatHeap,
+    HeavyBag,
+    Fan,
 }
 
 impl Thing {
-    pub const ALL: [Thing; 54] = [
+    pub const ALL: [Thing; 56] = [
         Thing::Lever,
         Thing::StiffLever,
         Thing::HeavyLever,
@@ -141,6 +143,8 @@ impl Thing {
         Thing::Crate,
         Thing::BonePile,
         Thing::RatHeap,
+        Thing::HeavyBag,
+        Thing::Fan,
     ];
 
     /// What the object is, for `docs/BARKS.md`.
@@ -200,6 +204,8 @@ impl Thing {
             Thing::Crate => "Heavy crate (Meathooks)",
             Thing::BonePile => "Bone pile (skeleton rat, knocked out)",
             Thing::RatHeap => "Sleeping rat swarm (a heap you can climb)",
+            Thing::HeavyBag => "Heavy bag (swinging; freeze it to stand on it)",
+            Thing::Fan => "Fan (a belch spins it)",
         }
     }
 }
@@ -261,7 +267,9 @@ pub fn andead_acts_on(t: Thing) -> bool {
         | Thing::SparringDummy
         | Thing::HugPad
         | Thing::Salt
-        | Thing::BonePile => false,
+        | Thing::BonePile
+        | Thing::HeavyBag
+        | Thing::Fan => false,
     }
 }
 
@@ -396,6 +404,7 @@ fn button_thing(target: bool, only: Option<Hit>, look: Option<&str>) -> Option<T
         (true, Some("bell")) => Some(Thing::Bell),
         (true, Some("valve")) => Some(Thing::Valve),
         (true, Some("curtain_rope")) => Some(Thing::CurtainRope),
+        (true, Some("fan")) => Some(Thing::Fan),
         // A gust target is the revolving door's jam: the door itself barks.
         (true, None) if only == Some(Hit::Gust) => None,
         (true, _) => Some(Thing::Target),
@@ -455,6 +464,7 @@ pub const KNOWN_LOOKS: &[&str] = &[
     "pallet",
     "breaker",
     "valve",
+    "fan",
 ];
 
 fn refill_thing(r: Refill) -> Thing {
@@ -480,6 +490,7 @@ fn body_thing(b: &Body) -> Option<Thing> {
         Kind::Crate(_) => Some(Thing::Crate),
         Kind::Rat(r) if r.skeleton && b.asleep => Some(Thing::BonePile),
         Kind::Swarm(_) if b.asleep && b.alive => Some(Thing::RatHeap),
+        Kind::Bag(_) => Some(Thing::HeavyBag),
         Kind::Hero(_)
         | Kind::Jimothy
         | Kind::Clippy

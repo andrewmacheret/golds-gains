@@ -654,6 +654,7 @@ impl World {
                 EntityDef::Fountain { .. } => w.statics.push(Static { kind: StaticKind::Fountain, tx, ty }),
                 EntityDef::Logan { lift, lock, zone, .. } => crate::logan::spawn(&mut w, tx, ty, lift, lock, *zone),
                 EntityDef::Swarm { zone, .. } => crate::swarm::spawn(&mut w, tx, ty, *zone),
+                EntityDef::Bag { .. } => crate::bag::spawn(&mut w, tx, ty),
             }
         }
         // Gates first (a `Not(..)` bridge starts out), then settle everything onto the floor so
@@ -681,6 +682,7 @@ impl World {
         heroes::update(self);
         enemies::update(self);
         npcs::update(self);
+        crate::bag::update(self);
         physics::update(self);
         heroes::post_physics(self);
         enemies::projectiles(self);

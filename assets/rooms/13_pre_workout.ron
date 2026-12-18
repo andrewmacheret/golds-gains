@@ -1,0 +1,52 @@
+Room(
+    name: "Pre-Workout",
+    subtitle: "Three jumps of pure focus. Then a nap.",
+    hints: [
+        "Uruk can't get past the Uplink dispenser without a drink: three hasted jumps ({JUMP}), then the Crash. Getting up to the rope takes all three, so he can't spend one on the way there. Crashed? Walk back to the fountain for some water.",
+        "Andead hooks the crate ({INTERACT}) and pushes it into the first pit. Otto charges at the outlet, then freezes the swinging bag ({A2}) at the bottom of its swing, level with the floor.",
+        "Felyna eats the beans and belches ({ATTACK}) at the fan across the last gap to bring up the lift. Then Uruk jumps from floor to floor, pulls the rope lever ({INTERACT}) at the top, and everyone climbs.",
+    ],
+    tiles: r#"
+########################################
+##############################.........#
+##############################.........#
+##############################.........#
+##############################.e..k..q.#
+#####################################m.#
+##############################.........#
+##############################.........#
+##############################.........#
+##############################.p.......#
+##############################.n########
+##############################.........#
+###########..................#.........#
+###########..................#.........#
+#.......###..................#.......s.#
+#.......###..................########l.#
+#.......###............................#
+#.......###............................#
+#............................f.........#
+#bhaUAFO.d.c.....o.....................#
+#############..#####.g.###r..###########
+##############.#####...###...###########
+"#,
+    entities: [
+        Sign(at: 'a', text: "UPLINK ENERGAINZ: NOW WITH 400% OF YOUR DAILY VALUE OF YES."),
+        Refill(at: 'b', item: Beans),
+        Fountain(at: 'h'),
+        Shake(at: 'd'),
+        Crate(at: 'c'),
+        Refill(at: 'o', item: Outlet),
+        Bag(at: 'g'),
+        Button(at: 'f', id: "fan", target: true, only: Some(Gust), latch: true, look: Some("fan")),
+        Gate(at: 'r', id: "lift", size: (3, 1), mode: Bridge, cond: Button("fan"), latch: true),
+        Lever(at: 'k', id: "rope", stiff: true),
+        Gate(at: 'l', id: "rope1", size: (1, 5), mode: Ladder, cond: Lever("rope"), latch: true),
+        Gate(at: 'n', id: "rope2", size: (1, 5), mode: Ladder, cond: Lever("rope"), latch: true),
+        Gate(at: 'm', id: "rope3", size: (1, 5), mode: Ladder, cond: Lever("rope"), latch: true),
+        Prop(at: 's', sprite: "rope_ladder.rolled", alt: Some("rope_ladder.down"), when: Some(Lever("rope"))),
+        Prop(at: 'p', sprite: "rope_ladder.rolled", alt: Some("rope_ladder.down"), when: Some(Lever("rope"))),
+        Prop(at: 'q', sprite: "rope_ladder.rolled", alt: Some("rope_ladder.down"), when: Some(Lever("rope"))),
+        Exit(at: 'e'),
+    ],
+)

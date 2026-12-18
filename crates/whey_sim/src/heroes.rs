@@ -109,7 +109,9 @@ pub fn can_lift(w: &World, carrier: usize, j: usize) -> bool {
         Kind::Dummy(d) => carrier == URUK && d.id.is_empty(),
         // A raised skeleton: Uruk can carry it to where it should march.
         Kind::Minion(_) => carrier == URUK,
-        Kind::Npc(_) | Kind::Clippy | Kind::Pete | Kind::Crate(_) | Kind::Logan(_) | Kind::Swarm(_) => false,
+        Kind::Npc(_) | Kind::Clippy | Kind::Pete | Kind::Crate(_) | Kind::Logan(_) | Kind::Swarm(_) | Kind::Bag(_) => {
+            false
+        }
     };
     if !ok_kind {
         return false;

@@ -196,6 +196,8 @@ pub enum Kind {
     Minion(MinionAi),
     /// Fifty rats as one mass (2-4), see [`crate::swarm`].
     Swarm(crate::swarm::SwarmAi),
+    /// A heavy bag swinging on its chain (2-2), see [`crate::bag`].
+    Bag(crate::bag::BagAi),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]

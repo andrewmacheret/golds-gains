@@ -253,6 +253,11 @@ pub enum EntityDef {
         at: char,
         zone: (i32, i32, i32, i32),
     },
+    /// A heavy bag swinging slowly over a drop; `at` is the floor tile in the middle of the
+    /// drop. See [`crate::bag`].
+    Bag {
+        at: char,
+    },
 }
 
 /// Refills are fixed in place and never used up. Each one charges exactly the heroes it names.
@@ -363,7 +368,8 @@ impl EntityDef {
             | EntityDef::Fountain { at }
             | EntityDef::Crate { at, .. }
             | EntityDef::Logan { at, .. }
-            | EntityDef::Swarm { at, .. } => *at,
+            | EntityDef::Swarm { at, .. }
+            | EntityDef::Bag { at } => *at,
         }
     }
 }

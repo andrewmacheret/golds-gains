@@ -1,0 +1,109 @@
+# Pre-Workout: Uruk can't get past the Uplink dispenser without a drink. That's three hasted
+# jumps, then the Crash: no jumping until the water fountain back at the start. Climbing the
+# three floors to the rope takes all three, so the pit, the bag and the gap are the helpers'.
+
+as felyna
+walk_to 1                  # the beans never run out
+expect felyna pips 1
+
+as andead                  # through the tunnel (the dispenser only cares about Uruk)
+walk_to 10
+face right
+tap I                      # Meathooks
+press R                    # push the crate into the pit
+wait 60
+release
+expect not andead before 13
+
+as otto
+walk_to 17                 # charge at the outlet
+expect otto pips 1
+walk_to 19
+until bag low within 300
+cast freeze bag            # frozen at the bottom of its swing: level with the floor
+expect bag frozen
+
+as felyna
+walk_to 25
+face right
+tap X                      # belch at the fan: up comes the lift
+expect gate lift open
+
+as uruk
+walk_to 37.5 900           # PRE-WORKOUT! GAINZ! Over the crate, the bag and the lift.
+tap J                      # one
+wait 12
+press L
+until grounded within 90
+release
+walk_to 30.5
+tap J                      # two
+wait 12
+press R
+until grounded within 90
+release
+walk_to 37.5
+tap J                      # three (and the Crash)
+wait 12
+press L
+until grounded within 90
+release
+walk_to 34
+tap I                      # the rope ladders drop
+expect lever rope on
+walk_to 31
+
+as felyna
+walk_to 37
+press U
+until climbing within 10
+until not climbing within 300
+release
+walk_to 31
+press U
+until climbing within 10
+until not climbing within 300
+release
+walk_to 37
+press U
+until climbing within 10
+until not climbing within 300
+release
+walk_to 31
+
+as otto
+walk_to 37 900
+press U
+until climbing within 10
+until not climbing within 300
+release
+walk_to 31
+press U
+until climbing within 10
+until not climbing within 300
+release
+walk_to 37
+press U
+until climbing within 10
+until not climbing within 300
+release
+walk_to 31
+
+as andead
+walk_to 37 900
+press U
+until climbing within 10
+until not climbing within 300
+release
+walk_to 31
+press U
+until climbing within 10
+until not climbing within 300
+release
+walk_to 37
+press U
+until climbing within 10
+until not climbing within 300
+release
+walk_to 31
+until cleared within 60

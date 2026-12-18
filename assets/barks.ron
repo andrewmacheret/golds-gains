@@ -342,4 +342,16 @@
         felyna: "Tread softly. Very, very softly.",
         otto: "A staircase of rats. I hate it.",
     ),
+    HeavyBag: (
+        uruk: "A heavy bag. It hits back. Slowly.",
+        andead: "(grunt)",
+        felyna: "It sways like a willow. A heavy one.",
+        otto: "Pendulum. Period: suspiciously long.",
+    ),
+    Fan: (
+        uruk: "A fan. Needs more hot air than me.",
+        andead: "(grunt)",
+        felyna: "A fan. It wants a gust, not a hand.",
+        otto: "A fan. Wind-powered, ironically.",
+    ),
 }

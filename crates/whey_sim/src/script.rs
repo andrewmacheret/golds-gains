@@ -94,6 +94,11 @@ impl Runner {
             "not" => !self.cond(rest)?,
             "cleared" => w.cleared,
             "tick" => w.tick >= num::<u32>(rest.first(), "tick")?,
+            "bag" => match *rest.first().ok_or("bag low|frozen")? {
+                "low" => crate::bag::low(w).ok_or("no bag")?,
+                "frozen" => w.bodies.iter().any(|b| matches!(b.kind, Kind::Bag(_)) && b.frozen),
+                s => return Err(format!("bad bag state {s:?}")),
+            },
             "gate" | "lever" | "button" => {
                 let id = *rest.first().ok_or("missing id")?;
                 let state = *rest.get(1).ok_or("missing state")?;
@@ -290,6 +295,7 @@ impl Runner {
                         | ("archer", Kind::Archer(_))
                         | ("plate", Kind::Plate)
                         | ("jimothy", Kind::Jimothy)
+                        | ("bag", Kind::Bag(_))
                 )
             }
         }

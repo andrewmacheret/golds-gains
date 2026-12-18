@@ -436,6 +436,8 @@ fn body_sprite(w: &World, i: usize, fx: &Fx) -> (String, u32, i32) {
         Kind::Crate(look) => (if look.is_empty() { s("crate") } else { format!("crate.{look}") }, 0, 0),
         Kind::Swarm(ai) if ai.dozing => (s("swarm.heap"), 0, 0),
         Kind::Swarm(_) => (s("swarm.walk"), anim, 0),
+        // The heavy bag swings lying on its side, so it reads as the step it becomes when frozen.
+        Kind::Bag(_) => (s(if b.frozen { "punching_bag.frozen" } else { "punching_bag" }), 0, 90),
         Kind::Minion(m) => (s(if m.marching && moving { "skel.march" } else { "skel.idle" }), anim, 0),
         Kind::Plate => {
             let n = match b.weight {
@@ -544,6 +546,14 @@ fn draw_body(c: &mut Canvas, art: &Art, w: &World, i: usize, fx: &Fx, hud: &Hud)
     let (name, t, rot) = body_sprite(w, i, fx);
     let (cx, bottom) = (to_px(b.cx()), to_px(b.bottom()));
     let mut o = Blit { flip_x: b.facing < 0, rot, ..Default::default() };
+    if matches!(b.kind, Kind::Bag(_)) {
+        // Its chain runs up to the ceiling.
+        let (tx, mut ty) = (cx.div_euclid(TILE), to_px(b.y).div_euclid(TILE));
+        while ty > 0 && !w.grid.get(tx, ty - 1).blocks(false) {
+            ty -= 1;
+        }
+        c.line(cx, ty * TILE + OY, cx, to_px(b.y) + OY, art.color("grey"));
+    }
     if b.hurt > 0 && (b.hurt / 3) % 2 == 0 {
         o.tint = Some(([255, 255, 255, 255], 200));
     }
@@ -558,6 +568,7 @@ fn draw_body(c: &mut Canvas, art: &Art, w: &World, i: usize, fx: &Fx, hud: &Hud)
         (true, 180) => (cx, to_px(b.y)),
         (true, 90) => (to_px(b.x), to_px(b.cy())),
         (true, -90) => (to_px(b.x) + b.w, to_px(b.cy())),
+        (false, 90) if matches!(b.kind, Kind::Bag(_)) => (to_px(b.x), to_px(b.cy())),
         (_, 0) => (cx, bottom),
         _ => (cx, to_px(b.cy())),
     };

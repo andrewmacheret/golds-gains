@@ -517,6 +517,21 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
   - Uruk: D, plus being the one who drinks.
 - **If it goes wrong:** a crashed Uruk walks back to the fountain, drinks, passes the dispenser again and gets 3 new jumps. Wasted jumps cost a walk, never a restart.
 - **Sign:** "UPLINK ENERGAINZ: NOW WITH 400% OF YOUR DAILY VALUE OF YES."
+- **As built (room 13, BUILT):**
+  1. Felyna eats the beans.
+  2. Andead Meathooks the crate into the pit (A).
+  3. Otto charges at the outlet and freezes the swinging bag at the bottom of its swing, flush with the floor (B).
+  4. Felyna belches the fan, and the lift comes up (C).
+  5. Uruk drinks: the dispenser sits in a tunnel he can't avoid. He walks over A, B and C and spends his three hasted jumps on three floors (D).
+  6. Crashed on the top floor, Uruk pulls a stiff lever and three rope ladders drop for the others.
+  - **Deviations (engine limits):**
+    - **B** is a 3-wide drop bridged by the bag frozen flush with the floor, not a 2-tile wall. The engine has no step-up beyond 6 px.
+    - **C** is a Bridge gate that a fan raises. Only a belch spins the fan.
+    - **D** is a three-floor switchback, one hasted jump per floor, with three rope ladders on one stiff lever.
+    - **A** is a 1-wide shelf where the crate lands, next to a 1-wide bottomless drain.
+    - Walking back left over A can drop Uruk into the drain, which puts him back at the start beside the fountain. That still costs only a walk.
+    - The HUD counts his jumps on his status pill ("PRE x3" … "CRASH").
+  - **Known risk:** freezing a falling Felyna or Andead in a gap as a bridge is a 1–2 tick trick. It's accepted rather than changing the rules.
 
 ### 2-3 · Fine Print ★4 (new)
 *Teaches chalk revealing invisible ink, and a clause-logic puzzle.*
@@ -1080,5 +1095,6 @@ Design calls the build made without the user, for review. Each keeps the room's 
 - **PowerPoint Slide** (Otto, DOWN + {A1}, 1 Battery, learned at the Zone 3 vending machine): greases his tile and up to 4 tiles ahead (one patch at a time). A charging Andead who reaches it goes *slick*: he knocks out every awake enemy he passes through and stops only at a wall, which uses up the grease.
 - **Super Clippy** (from Squeak): Clippy can pull stiff levers and carry items up to 25 lb.
 - **2-1 adds two barked objects,** the breaker (a stiff lever with `look: "breaker"`) and the shower valve (a hand-only target with `look: "valve"`).
+- **The heavy bag (2-2)** (`bag.rs`, 32×16 px, 700 lb) swings on its chain over a drop and sags 4 px below the floor at the bottom of each swing. Only Freeze Panes stops it. Frozen at the bottom it's a floor, and frozen anywhere else it's too high to step onto. A belch spins the fan (`look: "fan"`, a Gust target).
 - **Silver is saved:** clearing 2-B, 5-2, 5-B or 6-B banks one Silver card for that room in the save slot.
 - **Silver cards** are counted in the world state (`World::silver`), shown top-right on the HUD once you have one, and announced on the clear card of 2-B, 5-2, 5-B and 6-B.
