@@ -372,4 +372,10 @@
         felyna: "He breathes. Breathers nap.",
         otto: "Necrotrainer. Shh. He hears everything.",
     ),
+    Spotter: (
+        uruk: "Never lift without a spotter. Or fight one.",
+        andead: "(grunt!)",
+        felyna: "It watches its buddy. Who watches IT?",
+        otto: "Trace precedents. Top of the chain first.",
+    ),
 }

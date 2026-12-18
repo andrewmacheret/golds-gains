@@ -1,0 +1,44 @@
+Room(
+    name: "Spotters",
+    subtitle: "Nobody fails a rep with a spotter. Nobody.",
+    hints: [
+        "Each globold spotter keeps a beam on one buddy, and nothing being spotted can be knocked out: hits tink, gas won't take, a belch won't budge it. The chain runs from the caged spotter at the top, down to T-Bone on his bench. Start at the top.",
+        "Otto stands under the cage and Slicers ({ATTACK}) through the bars. Uruk climbs the holds ({UP}) to the loft and throws a Chalk Bullet ({ATTACK}). Felyna goes panther ({A3}) through the flap, back to elf ({A3}) and belches ({ATTACK}) the last spotter into the pit.",
+        "With nobody spotting him, T-Bone is just a gym rat on a bench: Andead climbs the ladder ({UP}) and charges him. Any noise wakes a spotter, and an awake spotter wakes its buddy: knock them out again, the refills are close.",
+    ],
+    tiles: r#"
+########################################
+####............########################
+####............########################
+####..s........b########################
+####H###################################
+####H#############...###################
+####H#############...###################
+####H#############.a.###################
+####HHHH##########|||###################
+####HHHH##########...#######L..........#
+#######H##########...#######L..........#
+#######H##########...#######L...t...e..#
+#######H##########...#######L###########
+#######H##########...#######L###########
+#######H##########|||#######L###########
+#......H....................L#.........#
+#......H....................L#.........#
+#......H....................L#.........#
+#......H....................LC.........#
+#UAFO..H..g...............d.LC.n...c...#
+####################################...#
+####################################...#
+"#,
+    entities: [
+        Sign(at: 'g', text: "NO SPOT, NO GLORY."),
+        Refill(at: 's', item: Station),
+        Refill(at: 'n', item: Beans),
+        Refill(at: 'd', item: Drumstick),
+        Spotter(at: 'a', id: "a", spots: Some("b")),
+        Spotter(at: 'b', id: "b", spots: Some("c"), facing: Left),
+        Spotter(at: 'c', id: "c", spots: Some("tbone"), facing: Left),
+        Spotter(at: 't', id: "tbone", bench: true, facing: Left),
+        Exit(at: 'e', size: Some((3, 3))),
+    ],
+)

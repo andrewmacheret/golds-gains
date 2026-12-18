@@ -9,7 +9,7 @@ The first time a hero comes near a kind of object in a room, they say one short 
 
 Edit the lines in `assets/barks.ron`, then regenerate this file with `UPDATE_BARKS_DOC=1 cargo test -p whey_sim --test barks`.
 
-Rooms: 01 Check-In · 02 DOD's Workshop · 03 Rest Day · 04 DOD's Final Exam · 05 Always Rerack Your Weights · 06 Mirror, Mirror · 07 Nap Time · 08 Fastball Special · 09 Salmonleena · 10 Trent's Totally Legit Meet · 11 Logan the Broserker · 12 Lights Out · 13 Pre-Workout · 14 Fine Print · 15 The Swarm · 16 Brody the Necrotrainer · 17 Grease Monkey.
+Rooms: 01 Check-In · 02 DOD's Workshop · 03 Rest Day · 04 DOD's Final Exam · 05 Always Rerack Your Weights · 06 Mirror, Mirror · 07 Nap Time · 08 Fastball Special · 09 Salmonleena · 10 Trent's Totally Legit Meet · 11 Logan the Broserker · 12 Lights Out · 13 Pre-Workout · 14 Fine Print · 15 The Swarm · 16 Brody the Necrotrainer · 17 Grease Monkey · 18 Spotters.
 
 | Object | Rooms | Uruk | Andead | Felyna | Otto |
 |---|---|---|---|---|---|
@@ -40,16 +40,16 @@ Rooms: 01 Check-In · 02 DOD's Workshop · 03 Rest Day · 04 DOD's Final Exam ·
 | Cracked wall | 02, 05 | Cracked wall. Skipped its leg day. | (grunt!) | Cracked wall. It's on its last legs. | Cracked. One good hit and it's gone. |
 | Mirror | 06, 11, 12, 17 | A mirror! Hello, gorgeous. | (grunt!) | A mirror. I'm looking feline fine. | A mirror. I'm not running into that. |
 | Cobweb | 02, 06 | Cobwebs. Who skipped cleaning day? | (grunt) | Webs. Nothing a little heat can't fix. | Spiders. Nope. Nope nope nope. |
-| Bars | 01, 02, 03, 04, 05, 07, 09, 10, 11, 12 | Bars. My traps would never fit. | (grunt) | Bars. Not even a kitten could squeeze. | Bars. Clippy-sized gaps, I calculated. |
-| Climbing holds | 12 | Climbing holds! Chalk up, it's go time. | (grunt) | Holds. My arms are more twig than tree. | Climbing holds? I'll wait for an elevator. |
-| Ladder or chain | 01, 03, 06, 07, 13, 15, 16 | A ladder. Leaders go first. Follow me! | (grunt!) | A ladder. Climbing is for cats anyway. | A ladder. Rows go up. I can do rows. |
-| Cat flap | 03, 14 | What is this, a door for cats? | (grunt) | If I sits, I could fits. | I'm too big and Clippy is too weak to fit through that. |
+| Bars | 01, 02, 03, 04, 05, 07, 09, 10, 11, 12, 18 | Bars. My traps would never fit. | (grunt) | Bars. Not even a kitten could squeeze. | Bars. Clippy-sized gaps, I calculated. |
+| Climbing holds | 12, 18 | Climbing holds! Chalk up, it's go time. | (grunt) | Holds. My arms are more twig than tree. | Climbing holds? I'll wait for an elevator. |
+| Ladder or chain | 01, 03, 06, 07, 13, 15, 16, 18 | A ladder. Leaders go first. Follow me! | (grunt!) | A ladder. Climbing is for cats anyway. | A ladder. Rows go up. I can do rows. |
+| Cat flap | 03, 14, 18 | What is this, a door for cats? | (grunt) | If I sits, I could fits. | I'm too big and Clippy is too weak to fit through that. |
 | Hanging rope | 04 | A rope. Not even good for climbing. | (grunt) | A hemp rope. Highly flammable. | A rope. Something's hanging by a thread. |
 | Vent or mousehole | 04, 08, 16 | A tiny tunnel. Too small for these lats. | (grunt) | A raccoon-sized hole. Hmm, Jimothy... | A mousehole. Not a fan of mice. |
 | Salt on the floor | 12 | Salt on the floor. Electrolytes! | (grunt) | Salt. Pete won't go near it. Smart Pete. | Salt. Hostile to gastropods. Noted. |
-| Protein station (Uruk) | 03, 06, 07, 08, 12, 14, 15, 17 | My Uplink station! Ask me how! | (grunt) | Uplink powder. Smells like a pyramid. | Uplink station. Uruk's thing, not mine. |
-| Turkey leg (Andead) | 01, 05, 06, 11 | A turkey leg. Andead's kind of protein. | (grunt!) | A turkey leg. My cat would approve. | Turkey leg. Andead's fuel. Not mine. |
-| Bowl of beans (Felyna) | 04, 06, 07, 11, 13, 15, 16 | Beans. Keep those away from me. | (grunt) | Beans! Hold your noses, friends. | Beans. Felyna's fuel. Stand back. |
+| Protein station (Uruk) | 03, 06, 07, 08, 12, 14, 15, 17, 18 | My Uplink station! Ask me how! | (grunt) | Uplink powder. Smells like a pyramid. | Uplink station. Uruk's thing, not mine. |
+| Turkey leg (Andead) | 01, 05, 06, 11, 18 | A turkey leg. Andead's kind of protein. | (grunt!) | A turkey leg. My cat would approve. | Turkey leg. Andead's fuel. Not mine. |
+| Bowl of beans (Felyna) | 04, 06, 07, 11, 13, 15, 16, 18 | Beans. Keep those away from me. | (grunt) | Beans! Hold your noses, friends. | Beans. Felyna's fuel. Stand back. |
 | Outlet (Otto) | 02, 04, 07, 08, 09, 10, 12, 13 | An outlet. For nerds. | (grunt) | An outlet. Not very green of you. | An outlet! My battery's best friend. |
 | Burrito (Andead, Felyna) | 02 | A burrito? Bad macros, bro. | (grunt!) | Bean burrito! I'm burrito-ly excited. | A bean burrito. Not near my laptop. |
 | Proffee (Uruk, Otto) | 03, 05, 11, 16, 17 | Proffee. Liquid leadership. | (grunt) | Protein coffee? Seattle would riot. | Proffee. Caffeine is a valid fuel. |
@@ -72,3 +72,4 @@ Rooms: 01 Check-In · 02 DOD's Workshop · 03 Rest Day · 04 DOD's Final Exam ·
 | Signature plate (Brody's waiver) | 14 | Sign here. With my whole body. | (grunt!) | A place to put my mark. Paw. Whatever. | Signature plate. Mind the clauses. |
 | Brody's waiver (the fine print is on the wall) | 14 | A waiver! I waive everything. Got a pen? | (grunt) | Never sign anything you haven't sniffed. | Terms and conditions. Finally, some reading. |
 | Brody the Necrotrainer (noise raises his bone piles) | 16 | A fellow coach! He'll LOVE my pitch. | (grunt) | He breathes. Breathers nap. | Necrotrainer. Shh. He hears everything. |
+| Globold spotter (nothing it spots can be knocked out) | 18 | Never lift without a spotter. Or fight one. | (grunt!) | It watches its buddy. Who watches IT? | Trace precedents. Top of the chain first. |

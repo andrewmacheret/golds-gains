@@ -464,6 +464,8 @@ fn body_sprite(w: &World, i: usize, fx: &Fx) -> (String, u32, i32) {
         // The heavy bag swings lying on its side, so it reads as the step it becomes when frozen.
         Kind::Bag(_) => (s(if b.frozen { "punching_bag.frozen" } else { "punching_bag" }), 0, 90),
         Kind::Brody(_) => (format!("brody.{}", whey_sim::brody::pose(w, i)), anim, 0),
+        Kind::Spotter(ai) if ai.bench => (s(if b.asleep { "rat.sleep" } else { "rat.idle" }), anim, 0),
+        Kind::Spotter(_) => (s("spotter"), if b.asleep { 0 } else { anim }, if b.asleep { 90 } else { 0 }),
         Kind::Minion(m) => (s(if m.marching && moving { "skel.march" } else { "skel.idle" }), anim, 0),
         Kind::Plate => {
             let n = match b.weight {
@@ -818,6 +820,23 @@ pub fn overlays(c: &mut Canvas, art: &Art, w: &World, hud: &Hud, formulas: bool)
         let o = &w.bodies[OTTO];
         let tw = whey_art::canvas::text_width(hint);
         c.text_outline((to_px(o.cx()) - tw / 2).clamp(2, 638 - tw), to_px(o.bottom()) + OY + 3, hint, col, ink);
+    }
+    // Spotter beams: a faint dotted line always, a trace-precedent arrow under Show Formulas.
+    for (a, t) in whey_sim::spotters::beams(w) {
+        let (sa, st) = (&w.bodies[a], &w.bodies[t]);
+        let (x0, y0) = (to_px(sa.cx()), to_px(sa.cy()) + OY);
+        let (x1, y1) = (to_px(st.cx()), to_px(st.y) + OY + 2);
+        let n = ((x1 - x0).abs().max((y1 - y0).abs()) / 3).max(1);
+        let col = if formulas { art.color("blue") } else { art.color("red") };
+        for k in 0..=n {
+            if formulas || (k + (w.tick / 4) as i32) % 3 == 0 {
+                c.put_a(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n, col, if formulas { 230 } else { 120 });
+            }
+        }
+        if formulas {
+            c.fill_rect(x1 - 1, y1 - 1, 3, 3, col);
+            c.fill_rect(x0 - 1, y0 - 1, 3, 3, col);
+        }
     }
     if formulas {
         let teal = art.color("teal");

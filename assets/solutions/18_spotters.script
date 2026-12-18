@@ -1,0 +1,83 @@
+# Spotters: three globold spotters beam a chain down to T-Bone, benching in front of the exit,
+# and nothing being spotted can be knocked out. Otto darts the caged spotter through the bars,
+# Uruk climbs to the loft and chalks the second, and Felyna sneaks through the cat flap and
+# belches the third into the pit. With nobody spotting him, Andead charges T-Bone off the ladder.
+
+as felyna                  # panther through the flap, then back to elf by the last spotter
+tap 3
+walk_to 31
+tap 3
+walk_to 33
+
+as otto                    # under the cage: the darts fly up through the bars
+walk_to 19
+tap X
+until enemy 0 asleep within 300
+
+as uruk                    # up the holds, along the jog and into the loft
+walk_to 7
+press U
+until uruk climbing within 60
+until uruk above 9 within 300
+release
+press L
+until uruk before 4 within 300
+release
+press U
+until not uruk climbing within 300
+release
+press R
+until uruk grounded within 60
+release
+walk_to 6
+tap X                      # Chalk Bullet across the loft
+until enemy 1 asleep within 300
+
+as felyna                  # belch the last spotter into the pit: back home, asleep
+tap X
+until enemy 2 asleep within 300
+
+as andead                  # up the ladder: T-Bone's in sight, and nobody's spotting him
+walk_to 28
+press U
+until enemy 3 asleep within 600
+release
+walk_to 37.5               # over the snoozing T-Bone, into the exit
+expect andead in_exit
+
+as felyna                  # into the pit: back to the start, quietly
+walk_to 37
+until felyna before 10 within 120
+walk_to 28
+press U
+until felyna above 11 within 300
+release
+press R
+until felyna past 30 within 120
+release
+walk_to 37.5
+
+as otto
+walk_to 28
+press U
+until otto above 11 within 300
+release
+press R
+until otto past 30 within 120
+release
+walk_to 37.5
+
+as uruk                    # down the loft hole, along the jog and down the holds
+walk_to 4
+until uruk grounded within 120
+walk_to 7
+until uruk grounded within 120
+walk_to 28
+press U
+until uruk above 11 within 300
+release
+press R
+until uruk past 30 within 120
+release
+walk_to 37.5
+until cleared within 60

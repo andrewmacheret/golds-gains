@@ -24,6 +24,7 @@ pub mod preview;
 pub mod replay;
 pub mod room;
 pub mod script;
+pub mod spotters;
 pub mod swarm;
 pub mod tiles;
 pub mod waiver;

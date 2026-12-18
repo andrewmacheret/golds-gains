@@ -703,6 +703,20 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
   - Andead: takes out T-Bone.
 - **If it goes wrong:** any noise wakes the spotters, and their beams come back, so knock them out again (all the refills are close). It's never a restart.
 - **Sign:** "NO SPOT, NO GLORY."
+- **As built (room 18, BUILT):**
+  1. Felyna goes panther through the cat flap, eats the beans, turns back to elf and stands by C.
+  2. Otto stands under the cage and Slicers: the darts fly up through the bars and knock A out.
+  3. Uruk climbs the holds into the loft, takes a pip at the Station and chalks B.
+  4. Felyna belches C into the pit, and it comes back to its spawn asleep.
+  5. Andead eats the drumstick, climbs the ladder and charges the unspotted T-Bone.
+  6. Everyone climbs over the sleeping T-Bone to the exit. Felyna leaves her chamber by dropping into the pit, which returns her to the start.
+  - **Deviations:**
+    - **Darts knock out spotters** (built-rule conflict: darts otherwise only wake sleepers). A spotter has 1 HP, so any hit works, but only Otto's darts reach A through the bars.
+    - **An awake spotter wakes the buddy it spots,** so noise brings the beams back down the chain. That's the "if it goes wrong" loop.
+    - **T-Bone is gas-, chalk-, dart- and blast-proof.** Only a damage-3 hit (Andead's charge or SMASH) downs him. Awake, he shoves heroes back instead of being a wall.
+    - **A panther pounce also knocks C out.** It's still Felyna's job.
+    - **The exit is 3 tiles wide**, because heroes jostled Andead out of a 2-tile one. There's no Outlet: the Slicer is free.
+    - **The beams** are a faint red dotted line, and a solid blue trace-precedent arrow under Show Formulas.
 
 ### 3-3 · Seesaw Session ★4 (new)
 *Teaches a seesaw launcher where the height depends on the weight difference.*
@@ -1152,3 +1166,4 @@ Design calls the build made without the user, for review. Each keeps the room's 
 - **Silver is saved:** clearing 2-B, 5-2, 5-B or 6-B banks one Silver card for that room in the save slot.
 - **Silver cards** are counted in the world state (`World::silver`), shown top-right on the HUD once you have one, and announced on the clear card of 2-B, 5-2, 5-B and 6-B.
 - **Chained rats (3-1):** a rat with `chained: true` never walks, knockback doesn't move him, and Uruk can't lift him even asleep. Brad's shelf is 64 px high so Otto can't reach his Proffee off Andead's back; Uruk has to ferry him.
+- **Spotters (3-2)** (`spotters.rs`): one 1-HP globold per beam, so even a dart knocks one out (the built dart only wakes sleepers otherwise). Anything spotted is armored against hits, gas and pits. An awake spotter wakes the buddy it spots, so noise rebuilds the chain from the top. T-Bone (the bench) only falls to a damage-3 hit, and awake he shoves heroes back.

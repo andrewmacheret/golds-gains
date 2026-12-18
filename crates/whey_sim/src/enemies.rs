@@ -94,6 +94,7 @@ pub fn update(w: &mut World) {
         }
     }
     crate::swarm::update(w);
+    crate::spotters::update(w);
 }
 
 fn rat_ai(w: &mut World, i: usize) -> &mut RatAi {

@@ -90,10 +90,12 @@ pub enum Thing {
     Waiver,
     /// Brody the Necrotrainer, behind his desk (2-B).
     Brody,
+    /// A globold spotter, or T-Bone benching under its beam (3-2).
+    Spotter,
 }
 
 impl Thing {
-    pub const ALL: [Thing; 59] = [
+    pub const ALL: [Thing; 60] = [
         Thing::Lever,
         Thing::StiffLever,
         Thing::HeavyLever,
@@ -153,6 +155,7 @@ impl Thing {
         Thing::SigPlate,
         Thing::Waiver,
         Thing::Brody,
+        Thing::Spotter,
     ];
 
     /// What the object is, for `docs/BARKS.md`.
@@ -217,6 +220,7 @@ impl Thing {
             Thing::SigPlate => "Signature plate (Brody's waiver)",
             Thing::Waiver => "Brody's waiver (the fine print is on the wall)",
             Thing::Brody => "Brody the Necrotrainer (noise raises his bone piles)",
+            Thing::Spotter => "Globold spotter (nothing it spots can be knocked out)",
         }
     }
 }
@@ -247,7 +251,8 @@ pub fn andead_acts_on(t: Thing) -> bool {
         | Thing::CostumeDummy
         | Thing::Crate
         | Thing::RatHeap
-        | Thing::SigPlate => true,
+        | Thing::SigPlate
+        | Thing::Spotter => true,
         Thing::Buzzer
         | Thing::Bell
         | Thing::CurtainRope
@@ -510,6 +515,7 @@ fn body_thing(b: &Body) -> Option<Thing> {
         Kind::Swarm(_) if b.asleep && b.alive => Some(Thing::RatHeap),
         Kind::Bag(_) => Some(Thing::HeavyBag),
         Kind::Brody(_) => Some(Thing::Brody),
+        Kind::Spotter(_) => Some(Thing::Spotter),
         Kind::Hero(_)
         | Kind::Jimothy
         | Kind::Clippy

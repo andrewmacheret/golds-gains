@@ -674,6 +674,9 @@ impl World {
                     term: *term,
                     ink: ink.clone(),
                 }),
+                EntityDef::Spotter { id, spots, bench, facing, .. } => {
+                    crate::spotters::spawn(&mut w, tx, ty, id, spots.as_deref(), *bench, facing.dir())
+                }
             }
         }
         // Gates first (a `Not(..)` bridge starts out), then settle everything onto the floor so
@@ -1008,6 +1011,7 @@ impl World {
             Kind::Npc(_) => false,
             Kind::Swarm(_) => crate::swarm::hit(self, i, dmg),
             Kind::Brody(_) => crate::brody::hit(self, i),
+            Kind::Spotter(_) => crate::spotters::hit(self, i, dmg),
             Kind::Rat(_) | Kind::Archer(_) | Kind::Logan(_) => {
                 if self.bodies[i].is_armored() || (self.bodies[i].is_plated() && dmg < heroes::ANDEAD_HIT) {
                     self.emit_at(Ev::Tink, i);

@@ -118,7 +118,8 @@ pub fn can_lift(w: &World, carrier: usize, j: usize) -> bool {
         | Kind::Logan(_)
         | Kind::Swarm(_)
         | Kind::Bag(_)
-        | Kind::Brody(_) => false,
+        | Kind::Brody(_)
+        | Kind::Spotter(_) => false,
     };
     if !ok_kind {
         return false;
@@ -1358,6 +1359,7 @@ fn belch(w: &mut World) {
             }
         }
     }
+    crate::spotters::belch(w, r, f);
     crate::mechs::press_targets_in(w, r, crate::room::Hit::Gust);
 }
 

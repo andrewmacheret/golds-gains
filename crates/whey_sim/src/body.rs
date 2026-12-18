@@ -203,6 +203,8 @@ pub enum Kind {
     Bag(crate::bag::BagAi),
     /// Brody the Necrotrainer behind his desk (boss 2-B), see [`crate::brody`].
     Brody(crate::brody::BrodyAi),
+    /// A globold spotter, or T-Bone on his bench (3-2), see [`crate::spotters`].
+    Spotter(crate::spotters::SpotterAi),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -339,11 +341,13 @@ impl Body {
     }
 
     pub fn is_enemy(&self) -> bool {
-        matches!(self.kind, Kind::Rat(_) | Kind::Archer(_) | Kind::Logan(_) | Kind::Swarm(_))
+        matches!(self.kind, Kind::Rat(_) | Kind::Archer(_) | Kind::Logan(_) | Kind::Swarm(_) | Kind::Spotter(_))
     }
 
     pub fn is_armored(&self) -> bool {
-        matches!(&self.kind, Kind::Archer(a) if a.armored) || matches!(self.kind, Kind::Logan(_))
+        matches!(&self.kind, Kind::Archer(a) if a.armored)
+            || matches!(self.kind, Kind::Logan(_))
+            || matches!(&self.kind, Kind::Spotter(s) if s.bench || s.spotted)
     }
 
     /// A skeleton rat (awake or a bone pile).

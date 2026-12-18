@@ -285,6 +285,18 @@ pub enum EntityDef {
         #[serde(default)]
         ink: Option<Cond>,
     },
+    /// A globold spotter called `id`, keeping its beam on `spots`; `bench: true` is T-Bone,
+    /// benching (he gets spotted). See [`crate::spotters`].
+    Spotter {
+        at: char,
+        id: String,
+        #[serde(default)]
+        spots: Option<String>,
+        #[serde(default)]
+        bench: bool,
+        #[serde(default)]
+        facing: Facing,
+    },
 }
 
 /// Refills are fixed in place and never used up. Each one charges exactly the heroes it names.
@@ -399,7 +411,8 @@ impl EntityDef {
             | EntityDef::Bag { at }
             | EntityDef::Brody { at }
             | EntityDef::SigPlate { at, .. }
-            | EntityDef::Clause { at, .. } => *at,
+            | EntityDef::Clause { at, .. }
+            | EntityDef::Spotter { at, .. } => *at,
         }
     }
 }
