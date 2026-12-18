@@ -1829,6 +1829,22 @@ mod tests {
             assert!(n < 100);
         }
         assert!(n >= 10);
+        // Bosses get a line over their dimmed room.
+        for id in ["boss_pb", "boss_1b1", "boss_1b2"] {
+            let i = g.scenes.scenes.iter().position(|s| s.id == id).unwrap();
+            let code = g.scenes.scenes[i].at.trim_start_matches("room:").to_string();
+            let room = g.room_codes().iter().position(|c| *c == Some(code.as_str())).unwrap();
+            assert!(g.load_room(room));
+            assert!(g.start_story(vec![i], story::After::Card, true));
+            for _ in 0..200 {
+                g.frame(&idle(), 1);
+            }
+            assert_eq!(g.scene_at(), Some((id.to_string(), 0)));
+            g.draw(&mut c);
+            if let Some(dir) = &shots {
+                c.save_png(&dir.join(format!("scene-{id}.png"))).unwrap();
+            }
+        }
     }
 
     #[test]

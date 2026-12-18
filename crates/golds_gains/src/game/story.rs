@@ -37,7 +37,7 @@ pub(super) struct Story {
 
 impl Game {
     /// Each room's code on the campaign list, for scene triggers.
-    fn room_codes(&self) -> Vec<Option<&'static str>> {
+    pub(super) fn room_codes(&self) -> Vec<Option<&'static str>> {
         self.rooms
             .iter()
             .enumerate()

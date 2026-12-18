@@ -218,6 +218,20 @@ mod tests {
     }
 
     #[test]
+    fn every_zone_has_an_intro_and_every_boss_a_line() {
+        let s = scenes();
+        let has = |at: String| s.scenes.iter().any(|sc| sc.at == at);
+        for z in ZONES {
+            assert!(has(format!("zone:{z}")), "zone {z}");
+        }
+        for (code, name, _) in music::ROOMS {
+            if code.contains('B') || *code == "F" {
+                assert!(has(format!("room:{code}")), "boss {code} {name}");
+            }
+        }
+    }
+
+    #[test]
     fn triggers_follow_room_codes() {
         let s = Scenes::parse(
             r#"(

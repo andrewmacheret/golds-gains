@@ -139,6 +139,80 @@ vvppvvvvvvvpvv..
 ..yyyyyrwwyyyy..
 end
 
+# --- Boss busts for the zones' last rooms (the rest use their idle sprites) ---
+
+# Hydra-Shawn: seven heads, one tank top. Three fit in the frame.
+sprite portrait.shawn
+outline k
+stitch
+rim
+frame 8
+.BBB..BBBB..BBB.
+.sss..ssss..sss.
+.kss..skks..ssk.
+.sss..ssss..sss.
+.sSs..smms..sSs.
+..s....ss....s..
+..ss...ss...ss..
+...ss..ss..ss...
+....ssssssss....
+..ssuuuuuuuuss..
+.sssuuuuuuuusss.
+.ssuuutttttuuss.
+.ssuuuuuuuuuuss.
+.ss.uuuuuuuu.ss.
+....uuuuuuuu....
+....UUUUUUUU....
+end
+
+# Head Chef Rybak: tall toque, big moustache, red neckerchief.
+sprite portrait.rybak
+outline k
+stitch
+rim
+frame 8
+....wwwwwwww....
+...wwwwwwwwww...
+...wwwwwwwwww...
+....wwwwwwww....
+....WWWWWWWW....
+....ssssssss....
+....skssssks....
+....ssssssss....
+...BBBBssBBBB...
+..BB.sssssss.BB.
+.....ssmmss.....
+....wrrrrrrw....
+..wwwwrrrrwwww..
+.wwwwwwwkwwwwww.
+.wwwwwwwwwwwwww.
+.wwwwwwwkwwwwww.
+end
+
+# MIL: undead Necromaster, DOD's wife. Hood, glowing eyes, gold locket.
+sprite portrait.mil
+outline k
+stitch
+rim
+frame 8
+.....PPPPPP.....
+....PPppppPP....
+...PPppppppPP...
+...PpzzzzzzpP...
+..PPpzzzzzzpPP..
+..PPztkzztkzPP..
+..PPzzzzzzzzPP..
+..PPPzzRRzzPPP..
+..PPPPzzzzPPPP..
+.PPPPPPzzPPPPPP.
+.PPPPPyyyyPPPPP.
+PPPPPPPyPPPPPPPP
+PPPPPPPPPPPPPPPP
+PPpPPPPPPPPPPpPP
+PPpPPPPPPPPPPpPP
+PPpPPPPPPPPPPpPP
+end
+
 # --- Pictograms Andead "speaks" in (9x9 ink, like hud.spr's) -----------------
 
 sprite picto.dice

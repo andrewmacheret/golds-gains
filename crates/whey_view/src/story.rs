@@ -47,7 +47,18 @@ pub fn dialog(c: &mut Canvas, art: &Art, frame: u32, d: &Dialog) {
     if !narrator {
         let (fx, fy) = (bx + 10, by + 13);
         c.panel(fx, fy, 50, 50, art.color("bg_mid"), gold);
-        draw_sprite_centred(c, art, d.portrait, frame, fx + 25, fy + 25, &Blit { sx: 200, sy: 200, ..Blit::default() });
+        // Busts draw at 2x; full-body sprites (bosses' idles) shrink to fit the frame.
+        let big = art.sprite(d.portrait).map_or(0, |s| s.frames.iter().map(|f| f.w.max(f.h)).max().unwrap_or(0));
+        let scale = if big <= 23 { 200 } else { (4600 / big.max(1)).min(100) as i32 };
+        draw_sprite_centred(
+            c,
+            art,
+            d.portrait,
+            frame,
+            fx + 25,
+            fy + 25,
+            &Blit { sx: scale, sy: scale, ..Blit::default() },
+        );
         let tw = text_width(d.name);
         c.panel(bx + 8, by - 9, tw + 10, 12, gold, ink);
         c.text(bx + 13, by - 7, d.name, ink);

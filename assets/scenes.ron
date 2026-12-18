@@ -20,6 +20,17 @@
         (id: "p_felyna", name: "FELYNA'S PLAYER", voice: "felyna", portrait: "cut.friend.b"),
         (id: "p_otto", name: "OTTO'S PLAYER", voice: "otto", portrait: "cut.friend.c"),
         (id: "flo", name: "FLO", voice: "flo", portrait: "portrait.flo"),
+        // Bosses and the gym's regulars.
+        (id: "dod", name: "DOD", voice: "dod", portrait: "dod.idle"),
+        (id: "trent", name: "TRENT", voice: "trent", portrait: "trent.idle"),
+        (id: "logan", name: "LOGAN", voice: "logan", portrait: "logan.idle"),
+        (id: "leena", name: "SALMONLEENA", voice: "leena", portrait: "salmonleena.idle"),
+        (id: "brody", name: "BRODY", voice: "other", portrait: "brody.idle"),
+        (id: "skel", name: "SKLEVIS PRESSLEY", voice: "other", portrait: "skel.idle"),
+        (id: "squeak", name: "RINGMASTER SQUEAK", voice: "globold", portrait: "squeak.idle"),
+        (id: "shawn", name: "HYDRA-SHAWN", voice: "other", portrait: "portrait.shawn"),
+        (id: "rybak", name: "HEAD CHEF RYBAK", voice: "other", portrait: "portrait.rybak"),
+        (id: "mil", name: "MIL", voice: "other", portrait: "portrait.mil"),
     ],
     scenes: [
         (
@@ -46,6 +57,169 @@
                 (who: "flo", text: "WELCOME TO GOLDS GAINS! NO MEMBERSHIP? NO PROBLEM. YOU JUST CAN'T LEAVE!"),
                 (who: "flo", text: "EARN A GOLD MEMBERSHIP CARD AND THE DOOR OPENS. FOUR SILVERS MAKE A GOLD!"),
                 (who: "uruk", text: "A PYRAMID OF CARDS? BROS, I KNOW AN OPPORTUNITY WHEN I SEE ONE."),
+            ],
+        ),
+        // --- Zone intros: before each zone's first room -------------------------------
+        (
+            id: "zone_p",
+            title: "PROLOGUE: CHECK-IN",
+            at: "zone:P",
+            lines: [
+                (who: "flo", text: "ORIENTATION IS WITH DOD. HE BUILT HALF THIS GYM AND ALL OF THE TRAPS."),
+                (who: "otto", text: "NEW TAB: 'THINGS DOD BUILT THAT WANT US DEAD'."),
+            ],
+        ),
+        (
+            id: "zone_1",
+            title: "ZONE 1: FREE WEIGHTS",
+            at: "zone:1",
+            lines: [
+                (text: "ZONE 1: FREE WEIGHTS. THE AIR IS 40% CHALK AND 60% BRAVADO."),
+                (who: "uruk", text: "THE SIGN SAYS ALWAYS RERACK YOUR WEIGHTS. I RESPECT THIS PLACE."),
+                (who: "felyna", text: "THERE ARE RATS IN TINY HEADBANDS. THEY'RE DOING CURLS. WITH CHEESE."),
+            ],
+        ),
+        (
+            id: "zone_2",
+            title: "ZONE 2: LOCKER ROOM & OFFICE",
+            at: "zone:2",
+            lines: [
+                (text: "ZONE 2: THE LOCKER ROOM. THE SMELL ARRIVES BEFORE THE ROOM DOES."),
+                (who: "otto", text: "THE OFFICE IS FULL OF CONTRACTS. THE FINE PRINT HAS FINE PRINT."),
+                (who: "skel", text: "THANK YOU. THANK YOU VERY MUCH. WE'RE ALL BONES ON THE PAYROLL HERE."),
+                (who: "andead", text: "(happy grunt)", picto: ["heart", "thumbs"]),
+            ],
+        ),
+        (
+            id: "zone_3",
+            title: "ZONE 3: THE BOXING RING",
+            at: "zone:3",
+            lines: [
+                (text: "ZONE 3: THE BOXING RING. THE CROWD IS GLOBOLDS. THE TICKETS WERE A PYRAMID SCHEME."),
+                (who: "uruk", text: "ALL I SEE IS A DOWNLINE WAITING TO HAPPEN."),
+            ],
+        ),
+        (
+            id: "zone_4",
+            title: "ZONE 4: CLIMBING & CARDIO",
+            at: "zone:4",
+            lines: [
+                (text: "ZONE 4: THE CLIMBING WALL. SPIDERS UP TOP, TREADMILLIPEDES DOWN BELOW."),
+                (who: "felyna", text: "A BISNAKELE JUST WINKED AT ME. I'M NOT EVEN MAD."),
+                (who: "clippy", text: "IT LOOKS LIKE YOU'RE TRYING TO DO CARDIO. WOULD YOU LIKE TO SKIP IT?"),
+            ],
+        ),
+        (
+            id: "zone_5",
+            title: "ZONE 5: STUDIO, SPA & KITCHEN",
+            at: "zone:5",
+            lines: [
+                (text: "ZONE 5: STUDIO, SPA & KITCHEN. JAZZERCISE ON THE LEFT, SAUNA ON THE RIGHT."),
+                (who: "otto", text: "THE COUCH POTATO IS GENERATING A PROCRASTINATION AURA. I'LL LOG IT LATER."),
+                (who: "andead", text: "(hungry grunt)", picto: ["food", "food", "heart"]),
+            ],
+        ),
+        (
+            id: "zone_6",
+            title: "ZONE 6: THE SERVER ROOM",
+            at: "zone:6",
+            lines: [
+                (text: "ZONE 6: THE SERVER ROOM. IT HUMS. IT BLINKS. IT SELLS SILVER MEMBERSHIPS."),
+                (who: "otto", text: "THESE QUASITS RUN THE BILLING. QZAR, KMART AND... XFINITY? FIGURES."),
+                (who: "uruk", text: "THAT CRATE SAYS DEFINITELY NOT TNT. I TRUST IT COMPLETELY."),
+            ],
+        ),
+        (
+            id: "zone_f",
+            title: "FINALE: MAX EFFORT",
+            at: "zone:F",
+            lines: [
+                (text: "THE LAST DOOR. IT'S COLD, AND SOMEONE HAS ALPHABETISED THE DUMBBELLS."),
+                (who: "felyna", text: "DOD WAS ONLY THE MANAGER. THE GYM HAS AN OWNER."),
+            ],
+        ),
+
+        // --- A line or two before each boss --------------------------------------------
+        (
+            id: "boss_pb",
+            title: "DOD'S FINAL EXAM",
+            at: "room:PB",
+            lines: [
+                (who: "dod", text: "PENCILS DOWN, NEWBIES. YOUR FINAL EXAM IS A FIRE DRILL. I BROUGHT THE FIRE."),
+                (who: "uruk", text: "BRO, I DIDN'T EVEN STUDY. I JUST DID ARMS."),
+            ],
+        ),
+        (
+            id: "boss_1b1",
+            title: "TRENT'S TOTALLY LEGIT MEET",
+            at: "room:1-B1",
+            lines: [
+                (who: "trent", text: "WELCOME TO MY POWERLIFTING MEET! ENTRY IS ONE UPLINK ENERGAINZ STARTER PACK."),
+                (who: "otto", text: "HE'S SELLING THE SAME TUB TO US, AND TO US, AND TO US."),
+            ],
+        ),
+        (
+            id: "boss_1b2",
+            title: "LOGAN THE BROSERKER",
+            at: "room:1-B2",
+            lines: [
+                (who: "logan", text: "NOBODY SKIPS LEG DAY. NOBODY. LEAVES. MY. GYM."),
+                (who: "felyna", text: "HE HAS MEATHOOKS FOR HANDS. AND A PARTY FANNY PACK."),
+            ],
+        ),
+        (
+            id: "boss_2b",
+            title: "BRODY THE NECROTRAINER",
+            at: "room:2-B",
+            lines: [
+                (who: "brody", text: "ONE MORE REP! ONE MORE! DEATH IS JUST A REST DAY THAT NEVER ENDS!"),
+                (who: "andead", text: "(offended grunt)", picto: ["question", "flex"]),
+            ],
+        ),
+        (
+            id: "boss_3b",
+            title: "RINGMASTER SQUEAK",
+            at: "room:3-B",
+            lines: [
+                (who: "squeak", text: "LADIES, GENTLEMEN AND GLOBOLDS! FOUR FISTS! ZERO REFUNDS!"),
+                (who: "uruk", text: "TINY GUY, BIG FISTS. I LOVE HIM. I'M GOING TO SUPLEX HIM."),
+            ],
+        ),
+        (
+            id: "boss_4b",
+            title: "HYDRA-SHAWN",
+            at: "room:4-B",
+            lines: [
+                (who: "shawn", text: "SHAWN! JON! XIAN! RON! TRON! VAUGHN! AND HYDRATION! STAY THIRSTY!"),
+                (who: "otto", text: "SEVEN HEADS, ONE WATER BOTTLE. THAT'S A SUPPLY CHAIN PROBLEM."),
+            ],
+        ),
+        (
+            id: "boss_5b",
+            title: "RYBAK'S KITCHEN",
+            at: "room:5-B",
+            lines: [
+                (who: "rybak", text: "CHEF SUE! TONIGHT'S SPECIAL IS ADVENTURER AU JUS. FOUR COVERS."),
+                (who: "andead", text: "(competitive grunt)", picto: ["food", "star"]),
+            ],
+        ),
+        (
+            id: "boss_6b",
+            title: "DOD",
+            at: "room:6-B",
+            lines: [
+                (who: "dod", text: "YOU CANCELLED MY SILVER MEMBERSHIPS. DO YOU KNOW WHAT THAT DOES TO A SPREADSHEET?"),
+                (who: "otto", text: "I DO. I HAVE ONE. YOURS HAS A CIRCULAR REFERENCE."),
+            ],
+        ),
+        (
+            id: "boss_f",
+            title: "MIL",
+            at: "room:F",
+            lines: [
+                (who: "mil", text: "SO YOU'RE THE ONES WHO BROKE MY HUSBAND'S GYM. AND HIS LITTLE HEART."),
+                (who: "mil", text: "I AM THE NECROMASTER. YOUR MEMBERSHIP... IS ETERNAL."),
+                (who: "uruk", text: "BROS. ONE LAST SET. MAX EFFORT."),
             ],
         ),
     ],
