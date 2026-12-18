@@ -79,6 +79,7 @@ pub fn update(w: &mut World) {
             Kind::Rat(_) => rat(w, i),
             Kind::Archer(_) => archer(w, i),
             Kind::Logan(_) => crate::logan::update(w, i),
+            Kind::Brody(_) => crate::brody::update(w, i),
             Kind::Crate(_) if w.heroes[crate::heroes::ANDEAD].hooked == Some(i as u16) => {}
             Kind::Dummy(_) | Kind::Plate | Kind::Crate(_) if w.bodies[i].grounded && w.bodies[i].flight.is_none() => {
                 let b = &mut w.bodies[i];

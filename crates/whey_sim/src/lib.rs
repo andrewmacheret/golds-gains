@@ -11,6 +11,7 @@ pub mod ability;
 pub mod bag;
 pub mod barks;
 pub mod body;
+pub mod brody;
 pub mod enemies;
 pub mod fixed;
 pub mod heroes;
@@ -25,6 +26,7 @@ pub mod room;
 pub mod script;
 pub mod swarm;
 pub mod tiles;
+pub mod waiver;
 pub mod world;
 
 pub use ability::Ability;

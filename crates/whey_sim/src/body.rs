@@ -198,6 +198,8 @@ pub enum Kind {
     Swarm(crate::swarm::SwarmAi),
     /// A heavy bag swinging on its chain (2-2), see [`crate::bag`].
     Bag(crate::bag::BagAi),
+    /// Brody the Necrotrainer behind his desk (boss 2-B), see [`crate::brody`].
+    Brody(crate::brody::BrodyAi),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]

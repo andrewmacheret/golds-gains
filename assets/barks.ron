@@ -354,4 +354,22 @@
         felyna: "A fan. It wants a gust, not a hand.",
         otto: "A fan. Wind-powered, ironically.",
     ),
+    SigPlate: (
+        uruk: "Sign here. With my whole body.",
+        andead: "(grunt!)",
+        felyna: "A place to put my mark. Paw. Whatever.",
+        otto: "Signature plate. Mind the clauses.",
+    ),
+    Waiver: (
+        uruk: "A waiver! I waive everything. Got a pen?",
+        andead: "(grunt)",
+        felyna: "Never sign anything you haven't sniffed.",
+        otto: "Terms and conditions. Finally, some reading.",
+    ),
+    Brody: (
+        uruk: "A fellow coach! He'll LOVE my pitch.",
+        andead: "(grunt)",
+        felyna: "He breathes. Breathers nap.",
+        otto: "Necrotrainer. Shh. He hears everything.",
+    ),
 }

@@ -1,0 +1,94 @@
+# Brody the Necrotrainer: he sits in his office behind the desk with the Staff, and any noise
+# while he's awake gets every bone pile back up. Uruk's pitch makes him listen, Felyna's gas
+# puts him under while he does, and Jimothy fits the vent under the desk to steal the Staff.
+# Andead knocks the plated skeletons down quietly, and Otto raises one with the brand-new Staff:
+# it marches left onto the pan by the wall, and the exit door opens for exactly 60 lb.
+
+as felyna
+walk_to 11                 # the beans first: a belch is noise
+expect felyna pips 1
+
+as uruk                    # over the wall, and straight into the pitch
+walk_to 12
+press R
+tap J
+until grounded within 90
+release
+hold 3 10                  # the skeletons come to listen
+
+as andead                  # over the wall: he charges every skeleton he sees
+walk_to 12
+press R
+tap J
+until grounded within 90
+release
+until enemy 0 asleep within 600
+until enemy 1 asleep within 600
+until enemy 2 asleep within 600
+
+as uruk                    # up to the desk, pitching: Brody stops to listen
+walk_to 29.5
+hold 3 10
+expect brody listening
+
+as felyna                  # back to the desk, and gas
+press R
+tap J
+until grounded within 90
+release
+walk_to 32
+face left
+tap 2
+until brody asleep within 120
+
+tap I                      # Jimothy through the vent under the desk
+press R
+until brody robbed within 300
+release
+tap 3
+
+as otto                    # a Battery, then the brand-new Staff on a bone pile
+walk_to 12
+press R
+tap J
+until grounded within 90
+release
+walk_to 29.3
+face left
+press D
+tap 3
+release
+until gate door open within 1200
+
+as otto                    # everyone home over the wall
+walk_to 14
+press L
+tap J
+until grounded within 90
+release
+walk_to 1
+
+as felyna
+walk_to 14
+press L
+tap J
+until grounded within 90
+release
+walk_to 1
+
+as uruk
+walk_to 14
+press L
+tap J
+until grounded within 90
+release
+walk_to 1
+
+as andead
+walk_to 14
+press L
+tap J
+until grounded within 90
+release
+walk_to 1
+until cleared within 60

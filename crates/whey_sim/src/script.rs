@@ -99,6 +99,12 @@ impl Runner {
                 "frozen" => w.bodies.iter().any(|b| matches!(b.kind, Kind::Bag(_)) && b.frozen),
                 s => return Err(format!("bad bag state {s:?}")),
             },
+            "brody" => match *rest.first().ok_or("brody asleep|listening|robbed")? {
+                "asleep" => crate::brody::asleep(w),
+                "listening" => crate::brody::listening(w),
+                "robbed" => crate::brody::robbed(w),
+                s => return Err(format!("bad brody state {s:?}")),
+            },
             "gate" | "lever" | "button" => {
                 let id = *rest.first().ok_or("missing id")?;
                 let state = *rest.get(1).ok_or("missing state")?;

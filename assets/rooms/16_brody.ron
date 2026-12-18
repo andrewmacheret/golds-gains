@@ -1,0 +1,46 @@
+Room(
+    name: "Brody the Necrotrainer",
+    subtitle: "Personal training, after-life included.",
+    hints: [
+        "Brody hears every noise in the room, and every noise gets his bone piles back up. He's a gym rat at heart, though: Uruk's MLM Pitch (hold {A3}) stops him cold, and while he listens he hears nothing else. Uruk keeps talking after you {SWAP} away.",
+        "Brody breathes; his skeletons don't. While he listens, slack-jawed, Felyna puts her back to the desk and gasses him ({A2}). Asleep, he's robbed easily: Jimothy ({INTERACT}) fits the vent under the desk and lifts the Staff for Otto.",
+        "Andead's charge is the only thing that knocks a plated skeleton down, and a knockout is quiet. Then Otto stands beside a bone pile, faces it and raises it with the Staff ({DOWN}+{A3}): it marches straight ahead until something stops it. The door opens for exactly 60 lb.",
+    ],
+    tiles: r#"
+########################################
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#......................................#
+#................................#####L#
+#................................#....L#
+#................................#....L#
+####.............................#....L#
+#..d.............................#....L#
+#............#...................#....L#
+#e...UAFOk.n.#.....r....q....t.a.x.y..L#
+##############s#########################
+########################################
+"#,
+    entities: [
+        Sign(at: 'a', text: "BRODY'S OFFICE. NECROTRAINING BY APPOINTMENT. NO REFUNDS. NO PULSE REQUIRED."),
+        Refill(at: 'k', item: Proffee),
+        Refill(at: 'n', item: Beans),
+        Rat(at: 'r', skeleton: true, plated: true, facing: Left),
+        Rat(at: 'q', skeleton: true, plated: true),
+        Rat(at: 't', skeleton: true, plated: true, facing: Left),
+        Brody(at: 'y'),
+        Prop(at: 'x', sprite: "desk"),
+        Scale(at: 's', id: "pan", width: 2),
+        Gate(at: 'd', id: "door", size: (1, 3), mode: Door, cond: ScaleExact("pan", 60.0)),
+        Exit(at: 'e'),
+    ],
+)

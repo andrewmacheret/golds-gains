@@ -173,6 +173,7 @@ fn cond_text(w: &World, cond: &Cond) -> String {
         Cond::Not(c) => format!("NOT {}", cond_text(w, c)),
         Cond::Down(_) => "KNOCK IT DOWN".into(),
         Cond::Fused => "HUG IT OUT".into(),
+        Cond::Signed => "SIGN IT".into(),
     }
 }
 
@@ -222,6 +223,26 @@ pub fn mechanisms(c: &mut Canvas, art: &Art, w: &World, formulas: bool) {
         let name = alt.unwrap_or(&p.sprite);
         draw_sprite(c, art, name, w.tick, p.tx * TILE + 8, (p.ty + 1) * TILE + OY - 1, &Blit::default());
     }
+    // Brody's waiver (2-3): numbered signature plates, a dark cubby, and the fine print.
+    for p in &w.waiver.plates {
+        let (x, bottom) = (p.tx * TILE + 8, (p.ty + 1) * TILE + OY - 1);
+        if p.dark {
+            c.fill_rect_a(p.tx * TILE - 12, p.ty * TILE + OY - 16, 40, 32, ink, 120);
+        }
+        draw_sprite(c, art, "sig_plate", w.tick, x, bottom, &Blit::default());
+        let n = p.n.to_string();
+        c.tiny_outline(x - whey_art::canvas::tiny_width(&n) / 2, bottom - 14, &n, art.color("gold"), ink);
+    }
+    for k in &w.waiver.clauses {
+        let shown = k.ink.as_ref().is_none_or(|c| whey_sim::mechs::eval(w, c));
+        if !formulas || !shown {
+            continue;
+        }
+        let s = format!("{}. {}", k.n, k.text);
+        let tw = whey_art::canvas::text_width(&s);
+        let col = if k.ink.is_some() { cream } else { teal };
+        c.text_outline((k.tx * TILE).min(638 - tw), k.ty * TILE + OY + 4, &s, col, ink);
+    }
     for &(tx, ty) in &w.hug_pads {
         draw_sprite(c, art, "hug_pad", w.tick, tx * TILE + 8, (ty + 1) * TILE + OY - 1, &Blit::default());
     }
@@ -238,7 +259,11 @@ pub fn mechanisms(c: &mut Canvas, art: &Art, w: &World, formulas: bool) {
                 (None, true) => "button.target.on".to_string(),
                 (None, false) => "button.target.off".to_string(),
             };
-            if b.look.is_some() {
+            if b.look.as_deref() == Some("ink") {
+                // Invisible ink: a faint smudge until the chalk dusts it, then a white wash.
+                let a = if b.pressed { 70 } else { 28 };
+                c.fill_rect_a(b.tx * TILE - 4, b.ty * TILE + OY + 2, 24, 12, cream, a);
+            } else if b.look.is_some() {
                 let squash = if b.pressed && b.look.as_deref() != Some("bell") { 2 } else { 0 };
                 draw_sprite(
                     c,
@@ -438,6 +463,7 @@ fn body_sprite(w: &World, i: usize, fx: &Fx) -> (String, u32, i32) {
         Kind::Swarm(_) => (s("swarm.walk"), anim, 0),
         // The heavy bag swings lying on its side, so it reads as the step it becomes when frozen.
         Kind::Bag(_) => (s(if b.frozen { "punching_bag.frozen" } else { "punching_bag" }), 0, 90),
+        Kind::Brody(_) => (format!("brody.{}", whey_sim::brody::pose(w, i)), anim, 0),
         Kind::Minion(m) => (s(if m.marching && moving { "skel.march" } else { "skel.idle" }), anim, 0),
         Kind::Plate => {
             let n = match b.weight {

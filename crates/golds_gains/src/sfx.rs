@@ -20,7 +20,7 @@ pub fn sfx_for(ev: &Event, w: &World) -> Option<Sfx> {
                 Sfx::Land
             }
         }
-        Ev::Pickup(_) => Sfx::Pickup,
+        Ev::Pickup(_) | Ev::Steal(_) => Sfx::Pickup,
         Ev::Throw(_) => Sfx::Throw,
         Ev::Toot(v) => Sfx::Toot(v % Sfx::TOOT_VARIANTS),
         Ev::Belch(v) => Sfx::Belch(v % Sfx::BELCH_VARIANTS),

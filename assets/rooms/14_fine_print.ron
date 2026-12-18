@@ -1,0 +1,50 @@
+Room(
+    name: "Fine Print",
+    subtitle: "Read it. Then sign it. With your whole body.",
+    hints: [
+        "Otto reads the fine print with Show Formulas. Three clauses are on the wall; the fourth is in invisible ink, and Uruk's Chalk Bullet ({ATTACK}) dusts it. Every shot of chalk, and every Swoll Aura, takes a protein refill.",
+        "Felyna is the lightest party: the panther ({A3}) slips through the cat flap to the dark plate. Uruk, the party of the first part, jumps ({JUMP}) up to the highest. Andead is the zombie: park him on the rim with HERE ({A2}), and nobody standing may sign beside him.",
+        "Signatory 2 must be resting: Otto walks into the pen and lets the skeleton rat bite. Lying down counts. Once the door opens, Uruk chalks the rat to bones and gets Otto up with Swoll Aura ({A1}).",
+    ],
+    tiles: r#"
+########################################
+#####..................................#
+#####..................................#
+#####..................................#
+#####..................................#
+#####..................................#
+#####..................................#
+#####..................................#
+#####..................................#
+#####...................k..............#
+#####...................l..............#
+#####...................m..............#
+#####...................i..............#
+#####..............1...................#
+#####.............###..................#
+#...g.............................######
+#.................................C....#
+#e.......3pOUAFa.s................C.4..#
+#####....#############################=#
+#####r..2#############################.#
+######################################.#
+######################################.#
+"#,
+    entities: [
+        Sign(at: 'a', text: "BY ENTERING THIS ROOM YOU AGREE TO THE TERMS. THE TERMS ARE ALSO IN THIS ROOM."),
+        Prop(at: 'p', sprite: "waiver"),
+        Refill(at: 's', item: Station),
+        Rat(at: 'r', skeleton: true),
+        SigPlate(at: '1', n: 1),
+        SigPlate(at: '2', n: 2),
+        SigPlate(at: '3', n: 3),
+        SigPlate(at: '4', n: 4, dark: true),
+        Clause(at: 'k', n: 1, text: "NO SIGNATORY SHALL STAND NEXT TO A ZOMBIE.", term: NoneNextToZombie),
+        Clause(at: 'l', n: 2, text: "THE PARTY OF THE FIRST PART (URUK) SIGNS ABOVE ALL OTHERS.", term: FirstPartyHighest),
+        Clause(at: 'm', n: 3, text: "THE LIGHTEST PARTY SIGNS IN THE DARK.", term: LightestInDark),
+        Clause(at: 'i', n: 4, text: "SIGNATORY 2 MUST BE RESTING. THE REST MAY NOT.", term: Resting(2), ink: Some(Button("ink"))),
+        Button(at: 'i', id: "ink", target: true, only: Some(Chalk), latch: true, look: Some("ink")),
+        Gate(at: 'g', id: "door", size: (1, 3), mode: Door, cond: All([Button("ink"), Signed]), latch: true),
+        Exit(at: 'e'),
+    ],
+)

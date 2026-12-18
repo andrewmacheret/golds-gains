@@ -85,10 +85,15 @@ pub enum Thing {
     RatHeap,
     HeavyBag,
     Fan,
+    // Brody's waiver.
+    SigPlate,
+    Waiver,
+    /// Brody the Necrotrainer, behind his desk (2-B).
+    Brody,
 }
 
 impl Thing {
-    pub const ALL: [Thing; 56] = [
+    pub const ALL: [Thing; 59] = [
         Thing::Lever,
         Thing::StiffLever,
         Thing::HeavyLever,
@@ -145,6 +150,9 @@ impl Thing {
         Thing::RatHeap,
         Thing::HeavyBag,
         Thing::Fan,
+        Thing::SigPlate,
+        Thing::Waiver,
+        Thing::Brody,
     ];
 
     /// What the object is, for `docs/BARKS.md`.
@@ -206,6 +214,9 @@ impl Thing {
             Thing::RatHeap => "Sleeping rat swarm (a heap you can climb)",
             Thing::HeavyBag => "Heavy bag (swinging; freeze it to stand on it)",
             Thing::Fan => "Fan (a belch spins it)",
+            Thing::SigPlate => "Signature plate (Brody's waiver)",
+            Thing::Waiver => "Brody's waiver (the fine print is on the wall)",
+            Thing::Brody => "Brody the Necrotrainer (noise raises his bone piles)",
         }
     }
 }
@@ -235,7 +246,8 @@ pub fn andead_acts_on(t: Thing) -> bool {
         | Thing::ExamDummy
         | Thing::CostumeDummy
         | Thing::Crate
-        | Thing::RatHeap => true,
+        | Thing::RatHeap
+        | Thing::SigPlate => true,
         Thing::Buzzer
         | Thing::Bell
         | Thing::CurtainRope
@@ -269,7 +281,9 @@ pub fn andead_acts_on(t: Thing) -> bool {
         | Thing::Salt
         | Thing::BonePile
         | Thing::HeavyBag
-        | Thing::Fan => false,
+        | Thing::Fan
+        | Thing::Waiver
+        | Thing::Brody => false,
     }
 }
 
@@ -405,6 +419,8 @@ fn button_thing(target: bool, only: Option<Hit>, look: Option<&str>) -> Option<T
         (true, Some("valve")) => Some(Thing::Valve),
         (true, Some("curtain_rope")) => Some(Thing::CurtainRope),
         (true, Some("fan")) => Some(Thing::Fan),
+        // Invisible ink: nobody notices it (that's the point).
+        (true, Some("ink")) => None,
         // A gust target is the revolving door's jam: the door itself barks.
         (true, None) if only == Some(Hit::Gust) => None,
         (true, _) => Some(Thing::Target),
@@ -441,6 +457,7 @@ pub fn prop_thing(sprite: &str) -> Option<Thing> {
     match sprite {
         "forklift" => Some(Thing::Forklift),
         "rope_ladder.rolled" => Some(Thing::RopeLadder),
+        "waiver" => Some(Thing::Waiver),
         s if s.starts_with("podium.") => Some(Thing::Podium),
         _ => None,
     }
@@ -465,6 +482,7 @@ pub const KNOWN_LOOKS: &[&str] = &[
     "breaker",
     "valve",
     "fan",
+    "ink",
 ];
 
 fn refill_thing(r: Refill) -> Thing {
@@ -491,6 +509,7 @@ fn body_thing(b: &Body) -> Option<Thing> {
         Kind::Rat(r) if r.skeleton && b.asleep => Some(Thing::BonePile),
         Kind::Swarm(_) if b.asleep && b.alive => Some(Thing::RatHeap),
         Kind::Bag(_) => Some(Thing::HeavyBag),
+        Kind::Brody(_) => Some(Thing::Brody),
         Kind::Hero(_)
         | Kind::Jimothy
         | Kind::Clippy
@@ -571,6 +590,7 @@ pub fn spots(w: &World) -> Vec<Spot> {
         match prop_thing(&p.sprite) {
             Some(Thing::Forklift) => v.push(Spot { thing: Thing::Forklift, rect: tile_rect(p.tx - 1, p.ty - 1, 3, 2) }),
             Some(thing @ Thing::RopeLadder) if shown => v.push(Spot { thing, rect: tile_rect(p.tx, p.ty, 1, 1) }),
+            Some(Thing::Waiver) => v.push(Spot { thing: Thing::Waiver, rect: tile_rect(p.tx, p.ty - 1, 2, 2) }),
             _ => {}
         }
     }
@@ -592,6 +612,9 @@ pub fn spots(w: &World) -> Vec<Spot> {
     }
     for &(x, y) in &w.hug_pads {
         v.push(Spot { thing: Thing::HugPad, rect: tile_rect(x, y, 1, 1) });
+    }
+    for p in &w.waiver.plates {
+        v.push(Spot { thing: Thing::SigPlate, rect: tile_rect(p.tx, p.ty, 1, 1) });
     }
     v
 }

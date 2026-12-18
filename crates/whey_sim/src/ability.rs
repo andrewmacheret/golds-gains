@@ -215,6 +215,11 @@ impl Known {
     pub fn has(self, a: Ability) -> bool {
         self.0 & a.bit() != 0
     }
+
+    /// Learned mid-room (2-B: Jimothy steals the Staff).
+    pub fn insert(&mut self, a: Ability) {
+        self.0 |= a.bit();
+    }
 }
 
 #[cfg(test)]

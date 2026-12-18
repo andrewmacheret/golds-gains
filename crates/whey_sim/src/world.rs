@@ -96,6 +96,8 @@ pub enum Ev {
     Slick,
     /// A raised skeleton falls back into its pile.
     Crumble(u16),
+    /// Jimothy lifts the Staff (and Silver #1) off a sleeping Brody.
+    Steal(u16),
     Clear,
 }
 
@@ -432,6 +434,9 @@ pub struct World {
     /// Otto's PowerPoint Slide: one greased floor patch at a time.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub grease: Option<Grease>,
+    /// Brody's waiver: its signature plates and fine print (static, so not hashed).
+    #[serde(skip)]
+    pub waiver: crate::waiver::Waiver,
     #[serde(skip)]
     pub events: Vec<Event>,
 }
@@ -490,6 +495,7 @@ impl World {
             lights: room.lights.clone(),
             lights_on: false,
             grease: None,
+            waiver: Default::default(),
             events: Vec::new(),
         };
         for (i, h) in HeroId::ALL.iter().enumerate() {
@@ -655,6 +661,18 @@ impl World {
                 EntityDef::Logan { lift, lock, zone, .. } => crate::logan::spawn(&mut w, tx, ty, lift, lock, *zone),
                 EntityDef::Swarm { zone, .. } => crate::swarm::spawn(&mut w, tx, ty, *zone),
                 EntityDef::Bag { .. } => crate::bag::spawn(&mut w, tx, ty),
+                EntityDef::Brody { .. } => crate::brody::spawn(&mut w, tx, ty),
+                EntityDef::SigPlate { n, dark, .. } => {
+                    w.waiver.plates.push(crate::waiver::SigPlate { n: *n, tx, ty, dark: *dark })
+                }
+                EntityDef::Clause { n, text, term, ink, .. } => w.waiver.clauses.push(crate::waiver::Clause {
+                    n: *n,
+                    tx,
+                    ty,
+                    text: text.clone(),
+                    term: *term,
+                    ink: ink.clone(),
+                }),
             }
         }
         // Gates first (a `Not(..)` bridge starts out), then settle everything onto the floor so
@@ -810,6 +828,7 @@ impl World {
                 enemies::wake(self, i);
             }
         }
+        crate::brody::noise(self);
     }
 
     /// Line of sight between two points (sub-pixels), sampling every 4 px.
@@ -987,6 +1006,7 @@ impl World {
             }
             Kind::Npc(_) => false,
             Kind::Swarm(_) => crate::swarm::hit(self, i, dmg),
+            Kind::Brody(_) => crate::brody::hit(self, i),
             Kind::Rat(_) | Kind::Archer(_) | Kind::Logan(_) => {
                 if self.bodies[i].is_armored() || (self.bodies[i].is_plated() && dmg < heroes::ANDEAD_HIT) {
                     self.emit_at(Ev::Tink, i);

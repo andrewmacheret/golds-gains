@@ -79,6 +79,8 @@ pub enum Cond {
     Down(String),
     /// Salmonela and Leena have fused on the Hug Pad.
     Fused,
+    /// Brody's waiver is signed (see [`crate::waiver`]).
+    Signed,
 }
 
 fn default_one() -> f32 {
@@ -258,6 +260,28 @@ pub enum EntityDef {
     Bag {
         at: char,
     },
+    /// Brody the Necrotrainer, sitting at `at` behind his desk. See [`crate::brody`].
+    Brody {
+        at: char,
+    },
+    /// Signature plate `n` for Brody's waiver: a hero signs standing (or lying) in tile `at`.
+    /// See [`crate::waiver`].
+    SigPlate {
+        at: char,
+        n: u8,
+        #[serde(default)]
+        dark: bool,
+    },
+    /// A clause of the waiver's fine print, written at `at`: Show Formulas reads it, and an
+    /// `ink` clause only once `ink` holds. It binds either way.
+    Clause {
+        at: char,
+        n: u8,
+        text: String,
+        term: crate::waiver::Term,
+        #[serde(default)]
+        ink: Option<Cond>,
+    },
 }
 
 /// Refills are fixed in place and never used up. Each one charges exactly the heroes it names.
@@ -369,7 +393,10 @@ impl EntityDef {
             | EntityDef::Crate { at, .. }
             | EntityDef::Logan { at, .. }
             | EntityDef::Swarm { at, .. }
-            | EntityDef::Bag { at } => *at,
+            | EntityDef::Bag { at }
+            | EntityDef::Brody { at }
+            | EntityDef::SigPlate { at, .. }
+            | EntityDef::Clause { at, .. } => *at,
         }
     }
 }

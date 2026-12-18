@@ -556,6 +556,29 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
 - **Shortcut blockers:** a solver test proves exactly one assignment works.
 - **If it goes wrong:** step off and rearrange.
 - **Sign:** "BY ENTERING THIS ROOM YOU AGREE TO THE TERMS. THE TERMS ARE ALSO IN THIS ROOM."
+- **As built (room 14, BUILT):**
+  1. Felyna goes panther, slips through the cat flap and lies low on dark plate 4.
+  2. Otto reads the wall with Show Formulas, walks into the rat pen onto plate 2 and lets the skeleton rat bite him. He's now "resting".
+  3. Uruk uses HERE to park Andead, the zombie, on the rim at plate 3.
+  4. Uruk refills, jumps to the high ledge (plate 1) and chalks the invisible ink. The waiver is signed, and the door opens and stays open.
+  5. Uruk refills again, drops into the pen behind the rat and chalks it into a bone pile.
+  6. He refills once more and revives Otto with Swoll Aura. Everyone crosses the pen to the exit.
+  - **Clauses as built:**
+    1. "No signatory shall stand next to a zombie."
+    2. "The party of the first part (Uruk) signs above all others."
+    3. "The lightest party signs in the dark."
+    4. (invisible) "Signatory 2 must be resting. The rest may not."
+    - The zombie is **Andead**, a Zombie Zealot Barbarian.
+    - Clause 1 counts only signatories who are standing.
+    - Only the four heroes can sign; Jimothy and Pete don't count.
+  - **Deviations:**
+    - **The door wants the ink revealed as well as the signatures.** Clauses 1–3 alone allow two arrangements, so without this players could guess between them and skip the chalk.
+    - **Clause 4 adds "the rest may not"**, which leaves exactly one arrangement.
+    - **The vent nook became the rat pen** at plate 2.
+    - **"Dark" is a flag on plate 4**, a shaded cubby, not room lighting.
+    - **Uruk, not Andead, knocks out the rat afterwards.** Andead's 40-tick wind-up loses to the rat's 20-tick bite in the narrow pen.
+  - **Solver test:** every arrangement (24 orders × 16 downed sets × both of Felyna's forms) leaves exactly one valid signing, or two without the ink clause. The sim agrees with the solver in every case.
+  - **If Uruk is bitten in the pen:** he holds Jump to tap out back to his start, still downed, and Andead hauls him to the Protein Station. The soft-lock test checks that path.
 
 ### 2-4 · The Swarm ★3 (new)
 *The DM's least favorite fight, turned into a one-combo room.*
@@ -599,6 +622,22 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
   - Otto: the Staff.
 - **If it goes wrong:** if Brody wakes, he raises the piles again. Gas him again (the beans never run out); the skeletons stay stunned while Uruk pitches.
 - **Sign:** "BRODY'S OFFICE. NECROTRAINING BY APPOINTMENT. NO REFUNDS. NO PULSE REQUIRED."
+- **As built (room 16, BUILT):**
+  1. Felyna eats the beans. Uruk drinks Proffee, hops the low wall and pitches, and all three skeleton rats stop to listen.
+  2. Andead charges the stunned skeletons one at a time into bone piles. A knockout isn't noise.
+  3. Uruk moves up beside the desk and pitches again, and Brody listens.
+  4. Felyna leaves gas behind her at the desk, and Brody falls asleep.
+  5. Jimothy runs the desk vent and robs the sleeping Brody. Otto learns the Staff on the spot (`Ev::Steal`).
+  6. Otto drinks Proffee for a Battery and raises Bone Jovi from a pile with DOWN+A3. Bone Jovi marches onto the exit pan, which reads exactly 60 lb, and the door opens.
+  - **Deviations:**
+    - **Brody only breathes in the gas while he's listening to the Pitch.** Otherwise he holds his breath, which makes Uruk essential.
+    - **Brody ignores noise while he's listening.** Otherwise a belch could raise a pile pinned to the wall beside an awake skeleton, and Andead's charge would keep hitting the pile forever.
+      - When he's awake and not listening, any noise raises every pile.
+      - Noise that wakes him also raises them, and so does a hit (a tink).
+    - **The exit is a pan that must read exactly 60 lb**, which only a minion weighs. Skeletons weigh 200 lb while Brody is standing.
+    - **The steal is automatic** when Jimothy touches a sleeping Brody; an awake Brody shoos him. Silver #1 is granted on clearing the room.
+    - **Andead may charge during the first Pitch**, before the gas. Either order works.
+    - A 2-tile wall keeps roaming skeletons out of the start area, and a ladder gets heroes home from the office.
 
 ---
 
@@ -1095,6 +1134,8 @@ Design calls the build made without the user, for review. Each keeps the room's 
 - **PowerPoint Slide** (Otto, DOWN + {A1}, 1 Battery, learned at the Zone 3 vending machine): greases his tile and up to 4 tiles ahead (one patch at a time). A charging Andead who reaches it goes *slick*: he knocks out every awake enemy he passes through and stops only at a wall, which uses up the grease.
 - **Super Clippy** (from Squeak): Clippy can pull stiff levers and carry items up to 25 lb.
 - **2-1 adds two barked objects,** the breaker (a stiff lever with `look: "breaker"`) and the shower valve (a hand-only target with `look: "valve"`).
+- **Brody's waiver (2-3)** (`waiver.rs`): signature plates and clauses are room data (`SigPlate`, `Clause`, `Cond::Signed`). The clauses are drawn only through Show Formulas, and the ink clause only once a `Hit::Chalk` target latches. Clause 1's zombie is Andead. The door wants both the ink and the signatures, so the chalk can't be skipped by guessing.
+- **Brody (2-B)** (`brody.rs`) breathes the gas only while he's listening to the Pitch, and ignores noise while listening. The exit pan reads exactly 60 lb (one minion). Jimothy's steal teaches the Staff mid-room (`Known::insert`).
 - **The heavy bag (2-2)** (`bag.rs`, 32×16 px, 700 lb) swings on its chain over a drop and sags 4 px below the floor at the bottom of each swing. Only Freeze Panes stops it. Frozen at the bottom it's a floor, and frozen anywhere else it's too high to step onto. A belch spins the fan (`look: "fan"`, a Gust target).
 - **Silver is saved:** clearing 2-B, 5-2, 5-B or 6-B banks one Silver card for that room in the save slot.
 - **Silver cards** are counted in the world state (`World::silver`), shown top-right on the HUD once you have one, and announced on the clear card of 2-B, 5-2, 5-B and 6-B.

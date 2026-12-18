@@ -1,0 +1,90 @@
+# Fine Print: Brody's waiver is signed when the four heroes are on the four signature plates
+# at once, the one way the fine print allows. Otto reads it (Show Formulas); clause 4 is in
+# invisible ink until Uruk's chalk dusts it.
+#   1. No signatory shall stand next to a zombie.          Andead's the zombie: he signs on the
+#                                                          rim, and plate 2 beside him...
+#   4. Signatory 2 must be resting. The rest may not.      ...is Otto's, lying down.
+#   2. The party of the first part signs above all others. Uruk, on the high ledge.
+#   3. The lightest party signs in the dark.               Felyna, in the cubby.
+
+as felyna
+tap 3                      # the panther
+walk_to 36                 # through the cat flap onto the dark plate (4)
+
+as otto
+until enemy 0 before 6 within 300
+walk_to 8                  # into the pen: the skeleton rat does the rest
+until otto downed within 300
+
+as uruk
+walk_to 9                  # the rim (plate 3)
+tap 2                      # ANDEAD! HERE!
+walk_to 17                 # protein
+expect uruk pips 1
+until andead still within 200
+tap J                      # up onto the high ledge (plate 1)
+wait 6
+press R
+until grounded within 90
+release
+walk_to 19
+face right
+tap X                      # chalk on the wall: clause 4 appears, and it's all signed
+until button ink pressed within 40
+until gate door open within 5
+
+as uruk
+walk_to 17                 # protein
+expect uruk pips 1
+walk_to 9
+until enemy 0 before 6 within 300
+face left
+press L                    # into the pen, behind the rat
+until airborne within 30
+until grounded within 60
+release
+tap X                      # chalk to the jaw: a bone pile
+until enemy 0 asleep within 30
+walk_to 6
+tap J                      # back out
+wait 6
+press R
+until grounded within 90
+release
+walk_to 17                 # protein
+expect uruk pips 1
+walk_to 10
+tap 1                      # FEEL THE SWOLL!
+expect otto up
+
+as otto
+walk_to 5
+press L
+tap J
+until grounded within 90
+release
+walk_to 1
+
+as andead
+walk_to 5
+press L
+tap J
+until grounded within 90
+release
+walk_to 1
+
+as felyna
+walk_to 5
+press L
+tap J
+until grounded within 90
+release
+walk_to 1
+
+as uruk
+walk_to 5
+press L
+tap J
+until grounded within 90
+release
+walk_to 1
