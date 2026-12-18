@@ -118,8 +118,11 @@ pub fn can_lift(w: &World, carrier: usize, j: usize) -> bool {
         | Kind::Logan(_)
         | Kind::Swarm(_)
         | Kind::Bag(_)
+        | Kind::Squeak(_)
+        | Kind::Fist(_)
         | Kind::Brody(_)
-        | Kind::Spotter(_) => false,
+        | Kind::Spotter(_)
+        | Kind::Seesaw(_) => false,
     };
     if !ok_kind {
         return false;
@@ -1360,6 +1363,7 @@ fn belch(w: &mut World) {
         }
     }
     crate::spotters::belch(w, r, f);
+    crate::squeak::belch(w, r);
     crate::mechs::press_targets_in(w, r, crate::room::Hit::Gust);
 }
 
@@ -1999,7 +2003,7 @@ pub fn charge_target(w: &World) -> Option<usize> {
     let mut best: Option<(i32, usize)> = None;
     for j in FIRST_ENTITY..w.bodies.len() {
         let e = &w.bodies[j];
-        if !e.is_awake_enemy() || e.carried_by.is_some() || !w.lit(e.cx(), e.cy()) {
+        if !e.is_awake_enemy() || e.carried_by.is_some() || !w.lit(e.cx(), e.cy()) || !crate::squeak::visible(w, j) {
             continue;
         }
         let dx = (e.cx() - ax).abs();

@@ -198,6 +198,17 @@ pub fn mechanisms(c: &mut Canvas, art: &Art, w: &World, formulas: bool) {
     let exit_spr = if inside > 0 || w.cleared { "exit.open" } else { "exit.closed" };
     let ecx = to_px(ex0 + ex1) / 2;
     draw_sprite(c, art, exit_spr, w.tick, ecx, to_px(ey1) + OY - 1, &Blit::default());
+    // Squeak's red corner and blue pad: coloured mats on the floor.
+    for (thing, (x0, _, x1, y1)) in whey_sim::squeak::marks(w) {
+        let col = match thing {
+            whey_sim::barks::Thing::RedCorner => art.color("red"),
+            whey_sim::barks::Thing::BluePad => art.color("blue"),
+            _ => continue,
+        };
+        let (x0, x1, y1) = (to_px(x0), to_px(x1), to_px(y1) + OY);
+        c.fill_rect_a(x0, y1 - 3, x1 - x0, 3, col, 200);
+        c.fill_rect_a(x0, y1 - 12, x1 - x0, 9, col, 40);
+    }
     let label = format!("{inside}/4");
     let lw = whey_art::canvas::text_width(&label);
     c.text_outline(ecx - lw / 2, to_px(ey0) + OY - 10, &label, if inside == 4 { teal } else { cream }, ink);
@@ -464,6 +475,13 @@ fn body_sprite(w: &World, i: usize, fx: &Fx) -> (String, u32, i32) {
         // The heavy bag swings lying on its side, so it reads as the step it becomes when frozen.
         Kind::Bag(_) => (s(if b.frozen { "punching_bag.frozen" } else { "punching_bag" }), 0, 90),
         Kind::Brody(_) => (format!("brody.{}", whey_sim::brody::pose(w, i)), anim, 0),
+        Kind::Seesaw(ai) => (s(if ai.low_left { "seesaw.left" } else { "seesaw.right" }), 0, 0),
+        Kind::Squeak(ai) => (s("squeak.idle"), if ai.out { 0 } else { anim }, if ai.out { 90 } else { 0 }),
+        Kind::Fist(f) => {
+            use whey_sim::squeak::Punch;
+            let punching = matches!(f.punch, Punch::Slam | Punch::Hold(_)) || b.frozen;
+            (s(if punching { "fist.punch" } else { "fist.idle" }), anim, 0)
+        }
         Kind::Spotter(ai) if ai.bench => (s(if b.asleep { "rat.sleep" } else { "rat.idle" }), anim, 0),
         Kind::Spotter(_) => (s("spotter"), if b.asleep { 0 } else { anim }, if b.asleep { 90 } else { 0 }),
         Kind::Minion(m) => (s(if m.marching && moving { "skel.march" } else { "skel.idle" }), anim, 0),
@@ -572,8 +590,21 @@ pub fn hero_base(i: usize) -> &'static str {
 fn draw_body(c: &mut Canvas, art: &Art, w: &World, i: usize, fx: &Fx, hud: &Hud) {
     let b = &w.bodies[i];
     let (name, t, rot) = body_sprite(w, i, fx);
-    let (cx, bottom) = (to_px(b.cx()), to_px(b.bottom()));
+    let (mut cx, mut bottom) = (to_px(b.cx()), to_px(b.bottom()));
     let mut o = Blit { flip_x: b.facing < 0, rot, ..Default::default() };
+    match &b.kind {
+        // The body is just the up-end pad: draw the whole plank from its pivot base.
+        Kind::Seesaw(ai) => {
+            cx = to_px(ai.base.0) + (whey_sim::seesaw::SPAN * TILE + whey_sim::seesaw::PAD) / 2;
+            bottom = to_px(ai.base.1);
+            o.flip_x = false;
+        }
+        // A fist winding up shakes over its corner.
+        Kind::Fist(f) if matches!(f.punch, whey_sim::squeak::Punch::Windup(_)) && !b.frozen => {
+            cx += if (w.tick / 2).is_multiple_of(2) { 1 } else { -1 };
+        }
+        _ => {}
+    }
     if matches!(b.kind, Kind::Bag(_)) {
         // Its chain runs up to the ceiling.
         let (tx, mut ty) = (cx.div_euclid(TILE), to_px(b.y).div_euclid(TILE));
@@ -820,6 +851,21 @@ pub fn overlays(c: &mut Canvas, art: &Art, w: &World, hud: &Hud, formulas: bool)
         let o = &w.bodies[OTTO];
         let tw = whey_art::canvas::text_width(hint);
         c.text_outline((to_px(o.cx()) - tw / 2).clamp(2, 638 - tw), to_px(o.bottom()) + OY + 3, hint, col, ink);
+    }
+    // Squeak's pocket sand: a drifting cloud of grit.
+    if let Some((x0, y0, x1, y1)) = whey_sim::squeak::cloud(w) {
+        let (x0, y0, x1, y1) = (to_px(x0), to_px(y0) + OY, to_px(x1), to_px(y1) + OY);
+        let (gold, dark) = (art.color("gold"), art.color("gold_dark"));
+        c.fill_rect_a(x0, y0, x1 - x0, y1 - y0, art.color("cream_dark"), 70);
+        let mut seed = 0x9e37u32 ^ (w.tick / 3);
+        for _ in 0..((x1 - x0) * (y1 - y0) / 14).max(1) {
+            seed ^= seed << 13;
+            seed ^= seed >> 17;
+            seed ^= seed << 5;
+            let (px, py) =
+                (x0 + (seed % (x1 - x0).max(1) as u32) as i32, y0 + ((seed >> 12) % (y1 - y0).max(1) as u32) as i32);
+            c.put_a(px, py, if seed & 1 == 0 { gold } else { dark }, 200);
+        }
     }
     // Spotter beams: a faint dotted line always, a trace-precedent arrow under Show Formulas.
     for (a, t) in whey_sim::spotters::beams(w) {

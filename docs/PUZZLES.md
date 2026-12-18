@@ -741,6 +741,18 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
   - Uruk can't throw Jimothy into the mousehole, because it's straight above a low ceiling with no arc.
 - **If it goes wrong:** a launch that misses rolls back down. Unfreezing the seesaw is free.
 - **Sign:** "KETTLEBELLS ARE NOT TOYS. SEESAWS ARE NOT KETTLEBELLS."
+- **As built (room 19, BUILT):**
+  1. Otto charges at the Outlet. Felyna summons Jimothy and walks him through the vent onto the seesaw's low end.
+  2. Andead braces (Back Day), and Uruk super-jumps off him to the high ledge.
+  3. Uruk drops onto the pad. The 250 lb difference launches Jimothy up the shaft into the mousehole, and he stands on the gate switch.
+  4. Uruk steps off, the kettlebell swings the seesaw back to rest, and Otto freezes it: its up end is now a step to the gate.
+  5. Uruk jumps through the gate from the floor. The others hop up off the frozen pad.
+  - **Deviations:**
+    - **The lever is a weight switch** (1 lb, latching). Clippy's tether doesn't clamp inside tight tunnels, so Clippy could fly the mousehole and pull a lever. Clippy and Pete weigh nothing.
+    - **The step is the frozen pad at rest**, not a frozen tilted plank. The gate is a door above a 48 px step.
+    - **Launch height = drop × weight difference / 250 lb**, with the drop measured from where the lander last stood, so jumping onto the pad adds nothing.
+    - **Felyna can't be the payload**: neither form fits the 16 px vent, and an elf placed on the low end by hand only reaches 85 px (the mousehole is at 128 px).
+    - **Uruk's throw is blocked by solid rock**: the mousehole is only reachable up a closed shaft above the low end.
 
 ### 3-B · Ringmaster Squeak ★4 (boss; rewards Super Clippy)
 - **Setup:**
@@ -761,6 +773,20 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
 - **Reward:** Squeak drops the **Ring of Mage Fist**, which makes Super Clippy. He also drops the Ring of the Quad God; Otto reads its tooltip, says "nope" and puts it back (a campaign joke).
 - **If it goes wrong:** a hero downed by a corner fist is revived from outside, through the ropes (the aura passes through walls).
 - **Sign:** "TONIGHT: RINGMASTER SQUEAK VS. ANYONE. PAY-PER-VIEW: YOUR DIGNITY."
+- **As built (room 20, BUILT):**
+  1. Otto drinks Proffee, steps into the red corner to bait the fist, backs off, and freezes the fist low.
+  2. Uruk climbs the holds, jumps onto the frozen fist and then onto Squeak's gallery, and stands on the blue pad.
+  3. Andead steps into the red corner. *Whistle!* He and Uruk swap, so Andead is up on the gallery.
+  4. Squeak's sand cloud blocks the charge. Felyna climbs to the grated cubby, eats the beans and belches the cloud away through the bars.
+  5. Andead charges Squeak and knocks him out. The gate opens (`Cond::Down("squeak")`).
+  - **Deviations:**
+    - **2 fists, not 4**; the second is decoration. Fists punch only when someone is in their corner, after a 50-tick visible wind-up, so a freeze can be timed. A thawed fist snaps home.
+    - **The blue pad only counts Uruk or Andead** (200 lb or more), so Felyna or Otto can't stand in for Uruk.
+    - **The sand is a cloud beside Squeak** that blocks Andead's charge, not a blindness status on a hero.
+    - **The ring is roofed** and the gallery's headroom capped, so Back Day falls short and only the swap gets Andead up.
+    - **A grated cubby with a ladder** puts Felyna within belch range of the cloud. There are no actual ropes: a punched hero is revived with Swoll Aura from outside the corner.
+    - **The Ring of the Quad God is an Otto speech line** at the knockout.
+    - **Showier alternates** (Uruk super-jumping off Andead onto the frozen fist; Otto freezing a boosted Felyna; belching before the swap) also work, and each still needs all four heroes.
 
 ---
 
@@ -1167,3 +1193,5 @@ Design calls the build made without the user, for review. Each keeps the room's 
 - **Silver cards** are counted in the world state (`World::silver`), shown top-right on the HUD once you have one, and announced on the clear card of 2-B, 5-2, 5-B and 6-B.
 - **Chained rats (3-1):** a rat with `chained: true` never walks, knockback doesn't move him, and Uruk can't lift him even asleep. Brad's shelf is 64 px high so Otto can't reach his Proffee off Andead's back; Uruk has to ferry him.
 - **Spotters (3-2)** (`spotters.rs`): one 1-HP globold per beam, so even a dart knocks one out (the built dart only wakes sleepers otherwise). Anything spotted is armored against hits, gas and pits. An awake spotter wakes the buddy it spots, so noise rebuilds the chain from the top. T-Bone (the bench) only falls to a damage-3 hit, and awake he shoves heroes back.
+- **The seesaw (3-3)** (`seesaw.rs`): the body is the 16 px pad at the up end. Landing on it heavier than whatever stands on the low end tips it and launches the payload by drop × weight difference / 250 lb. A kettlebell swings it back to rest; frozen, it holds its tilt. 3-3's gate takes a weight switch, because Clippy's tether doesn't clamp inside tight tunnels (an engine leak other rooms may share).
+- **Squeak (3-B)** (`squeak.rs`): fists punch only an occupied corner, after a visible wind-up, and freeze into platforms. The red corner swaps whoever steps in with a 200 lb-plus hero on the blue pad. The pocket sand is a cloud that blocks Andead's charge until a belch clears it, and only his charge knocks Squeak out.

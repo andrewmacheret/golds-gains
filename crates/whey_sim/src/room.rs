@@ -285,6 +285,20 @@ pub enum EntityDef {
         #[serde(default)]
         ink: Option<Cond>,
     },
+    /// Ringmaster Squeak, floating over his gallery at `at`. Stepping into `red` swaps you with
+    /// the heavyweight on `blue`; standing in `gallery` gets you sanded (tile rects x, y, w, h).
+    /// See [`crate::squeak`].
+    Squeak {
+        at: char,
+        red: (i32, i32, i32, i32),
+        blue: (i32, i32, i32, i32),
+        gallery: (i32, i32, i32, i32),
+    },
+    /// A mage fist resting with its top at `at`, over the corner it punches (tile rect).
+    Fist {
+        at: char,
+        corner: (i32, i32, i32, i32),
+    },
     /// A globold spotter called `id`, keeping its beam on `spots`; `bench: true` is T-Bone,
     /// benching (he gets spotted). See [`crate::spotters`].
     Spotter {
@@ -296,6 +310,11 @@ pub enum EntityDef {
         bench: bool,
         #[serde(default)]
         facing: Facing,
+    },
+    /// A seesaw whose left end (down at rest) stands on the floor at `at`; the right end is
+    /// three tiles over. See [`crate::seesaw`].
+    Seesaw {
+        at: char,
     },
 }
 
@@ -412,7 +431,10 @@ impl EntityDef {
             | EntityDef::Brody { at }
             | EntityDef::SigPlate { at, .. }
             | EntityDef::Clause { at, .. }
-            | EntityDef::Spotter { at, .. } => *at,
+            | EntityDef::Squeak { at, .. }
+            | EntityDef::Fist { at, .. }
+            | EntityDef::Spotter { at, .. }
+            | EntityDef::Seesaw { at } => *at,
         }
     }
 }

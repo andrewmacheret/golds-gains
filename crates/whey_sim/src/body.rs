@@ -205,6 +205,12 @@ pub enum Kind {
     Brody(crate::brody::BrodyAi),
     /// A globold spotter, or T-Bone on his bench (3-2), see [`crate::spotters`].
     Spotter(crate::spotters::SpotterAi),
+    /// Ringmaster Squeak (3-B), see [`crate::squeak`].
+    Squeak(crate::squeak::SqueakAi),
+    /// One of Squeak's mage fists.
+    Fist(crate::squeak::FistAi),
+    /// The seesaw's up end (3-3), see [`crate::seesaw`].
+    Seesaw(crate::seesaw::SeesawAi),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -341,13 +347,17 @@ impl Body {
     }
 
     pub fn is_enemy(&self) -> bool {
-        matches!(self.kind, Kind::Rat(_) | Kind::Archer(_) | Kind::Logan(_) | Kind::Swarm(_) | Kind::Spotter(_))
+        matches!(
+            self.kind,
+            Kind::Rat(_) | Kind::Archer(_) | Kind::Logan(_) | Kind::Swarm(_) | Kind::Spotter(_) | Kind::Squeak(_)
+        )
     }
 
     pub fn is_armored(&self) -> bool {
         matches!(&self.kind, Kind::Archer(a) if a.armored)
             || matches!(self.kind, Kind::Logan(_))
             || matches!(&self.kind, Kind::Spotter(s) if s.bench || s.spotted)
+            || matches!(self.kind, Kind::Squeak(_))
     }
 
     /// A skeleton rat (awake or a bone pile).

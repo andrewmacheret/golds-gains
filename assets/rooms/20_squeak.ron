@@ -1,0 +1,43 @@
+Room(
+    name: "Ringmaster Squeak",
+    subtitle: "Split decision. Every decision. His decision.",
+    hints: [
+        "A fist punches anyone who steps into its corner, slowly: step in and back out, and it slams the empty corner and rises again. Otto can Freeze Panes ({A2}) it on the way up, and a frozen fist is a platform.",
+        "Uruk climbs the holds ({UP}), hops onto the frozen fist and up to the blue pad by Squeak. Then Andead steps into the red corner: the whistle swaps him with whoever stands on the blue pad.",
+        "Pocket sand blinds Andead. Felyna takes the ladder to the bars and belches ({ATTACK}) the cloud away: Andead sees Squeak and charges. A punched hero gets Swoll Aura ({A1}) through the ropes.",
+    ],
+    tiles: r#"
+########################################
+#f.................#####################
+#..................#####################
+#..................#####################
+#..................|.L..################
+#..................|.L..################
+#................s.|.Lb.################
+#...#################L##################
+#...#################L##################
+#....................L.....g..d........#
+#..H.................L.................#
+#..H.................L.................#
+#..H.................L.................#
+#..H.................L.................#
+#..H.................L.................#
+#..H.................L.................#
+#..H.................L.................#
+#..H.................L.................#
+#..H.................L.................#
+#..H.UAFO.p.n........L..........e......#
+########################################
+########################################
+"#,
+    entities: [
+        Sign(at: 'n', text: "TONIGHT: RINGMASTER SQUEAK VS. ANYONE. PAY-PER-VIEW: YOUR DIGNITY."),
+        Squeak(at: 's', red: (1, 18, 2, 2), blue: (4, 6, 2, 1), gallery: (4, 1, 15, 6)),
+        Fist(at: 'f', corner: (1, 18, 2, 2)),
+        Fist(at: 'g', corner: (27, 18, 2, 2)),
+        Refill(at: 'p', item: Proffee),
+        Refill(at: 'b', item: Beans),
+        Gate(at: 'd', id: "door", size: (1, 11), mode: Door, cond: Down("squeak")),
+        Exit(at: 'e', size: Some((3, 3))),
+    ],
+)

@@ -372,10 +372,46 @@
         felyna: "He breathes. Breathers nap.",
         otto: "Necrotrainer. Shh. He hears everything.",
     ),
+    Squeak: (
+        uruk: "A ringmaster! I'd love to book him.",
+        andead: "(grunt!)",
+        felyna: "Tiny sorcerer, big mouth. Classic.",
+        otto: "Ringmaster. Pay-per-view. Overpriced.",
+    ),
+    Fist: (
+        uruk: "Floating fists! Never skip fist day.",
+        andead: "(grunt)",
+        felyna: "Slow fist. Slow fists can be stopped.",
+        otto: "Mage fist. Freeze it mid-swing: stairs.",
+    ),
+    RedCorner: (
+        uruk: "Red corner! The challenger's side!",
+        andead: "(grunt!)",
+        felyna: "Step in, and the whistle blows. Hm.",
+        otto: "Red corner. It swaps you with blue.",
+    ),
+    BluePad: (
+        uruk: "Blue corner. Heavyweights only. Me!",
+        andead: "(grunt!)",
+        felyna: "A pad for big boys. I'm not one.",
+        otto: "Blue pad. Weight class: not me.",
+    ),
+    Sand: (
+        uruk: "Pocket sand! The OLDEST trick!",
+        andead: "(grunt)",
+        felyna: "Dust. I could blow that away.",
+        otto: "Particulates. Visibility zero.",
+    ),
     Spotter: (
         uruk: "Never lift without a spotter. Or fight one.",
         andead: "(grunt!)",
         felyna: "It watches its buddy. Who watches IT?",
         otto: "Trace precedents. Top of the chain first.",
+    ),
+    Seesaw: (
+        uruk: "Drop sets! From the TOP rope!",
+        andead: "(grunt!)",
+        felyna: "Little end, little cat. I see the plan.",
+        otto: "Mass times height. Freeze it: stairs.",
     ),
 }

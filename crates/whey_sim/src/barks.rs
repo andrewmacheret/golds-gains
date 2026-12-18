@@ -90,12 +90,20 @@ pub enum Thing {
     Waiver,
     /// Brody the Necrotrainer, behind his desk (2-B).
     Brody,
+    /// Ringmaster Squeak, his mage fists, the red corner, the blue pad and his pocket sand (3-B).
+    Squeak,
+    Fist,
+    RedCorner,
+    BluePad,
+    Sand,
     /// A globold spotter, or T-Bone benching under its beam (3-2).
     Spotter,
+    /// The seesaw in the kettlebell corner (3-3).
+    Seesaw,
 }
 
 impl Thing {
-    pub const ALL: [Thing; 60] = [
+    pub const ALL: [Thing; 66] = [
         Thing::Lever,
         Thing::StiffLever,
         Thing::HeavyLever,
@@ -155,7 +163,13 @@ impl Thing {
         Thing::SigPlate,
         Thing::Waiver,
         Thing::Brody,
+        Thing::Squeak,
+        Thing::Fist,
+        Thing::RedCorner,
+        Thing::BluePad,
+        Thing::Sand,
         Thing::Spotter,
+        Thing::Seesaw,
     ];
 
     /// What the object is, for `docs/BARKS.md`.
@@ -220,7 +234,13 @@ impl Thing {
             Thing::SigPlate => "Signature plate (Brody's waiver)",
             Thing::Waiver => "Brody's waiver (the fine print is on the wall)",
             Thing::Brody => "Brody the Necrotrainer (noise raises his bone piles)",
+            Thing::Squeak => "Ringmaster Squeak (only Andead's charge knocks him out)",
+            Thing::Fist => "Mage fist (punches its corner; frozen, it's a platform)",
+            Thing::RedCorner => "Red corner (the whistle swaps you with the blue pad)",
+            Thing::BluePad => "Blue pad (up by Squeak; only a heavyweight counts)",
+            Thing::Sand => "Pocket sand (Andead can't see through it; a belch clears it)",
             Thing::Spotter => "Globold spotter (nothing it spots can be knocked out)",
+            Thing::Seesaw => "Seesaw (drop onto the up end to launch the down end; frozen, it's a step)",
         }
     }
 }
@@ -252,7 +272,11 @@ pub fn andead_acts_on(t: Thing) -> bool {
         | Thing::Crate
         | Thing::RatHeap
         | Thing::SigPlate
-        | Thing::Spotter => true,
+        | Thing::Squeak
+        | Thing::RedCorner
+        | Thing::BluePad
+        | Thing::Spotter
+        | Thing::Seesaw => true,
         Thing::Buzzer
         | Thing::Bell
         | Thing::CurtainRope
@@ -288,6 +312,8 @@ pub fn andead_acts_on(t: Thing) -> bool {
         | Thing::HeavyBag
         | Thing::Fan
         | Thing::Waiver
+        | Thing::Fist
+        | Thing::Sand
         | Thing::Brody => false,
     }
 }
@@ -516,6 +542,9 @@ fn body_thing(b: &Body) -> Option<Thing> {
         Kind::Bag(_) => Some(Thing::HeavyBag),
         Kind::Brody(_) => Some(Thing::Brody),
         Kind::Spotter(_) => Some(Thing::Spotter),
+        Kind::Squeak(_) => Some(Thing::Squeak),
+        Kind::Fist(_) => Some(Thing::Fist),
+        Kind::Seesaw(_) => Some(Thing::Seesaw),
         Kind::Hero(_)
         | Kind::Jimothy
         | Kind::Clippy
@@ -621,6 +650,9 @@ pub fn spots(w: &World) -> Vec<Spot> {
     }
     for p in &w.waiver.plates {
         v.push(Spot { thing: Thing::SigPlate, rect: tile_rect(p.tx, p.ty, 1, 1) });
+    }
+    for (thing, rect) in crate::squeak::marks(w) {
+        v.push(Spot { thing, rect });
     }
     v
 }

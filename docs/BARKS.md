@@ -9,7 +9,7 @@ The first time a hero comes near a kind of object in a room, they say one short 
 
 Edit the lines in `assets/barks.ron`, then regenerate this file with `UPDATE_BARKS_DOC=1 cargo test -p whey_sim --test barks`.
 
-Rooms: 01 Check-In · 02 DOD's Workshop · 03 Rest Day · 04 DOD's Final Exam · 05 Always Rerack Your Weights · 06 Mirror, Mirror · 07 Nap Time · 08 Fastball Special · 09 Salmonleena · 10 Trent's Totally Legit Meet · 11 Logan the Broserker · 12 Lights Out · 13 Pre-Workout · 14 Fine Print · 15 The Swarm · 16 Brody the Necrotrainer · 17 Grease Monkey · 18 Spotters.
+Rooms: 01 Check-In · 02 DOD's Workshop · 03 Rest Day · 04 DOD's Final Exam · 05 Always Rerack Your Weights · 06 Mirror, Mirror · 07 Nap Time · 08 Fastball Special · 09 Salmonleena · 10 Trent's Totally Legit Meet · 11 Logan the Broserker · 12 Lights Out · 13 Pre-Workout · 14 Fine Print · 15 The Swarm · 16 Brody the Necrotrainer · 17 Grease Monkey · 18 Spotters · 19 Seesaw Session · 20 Ringmaster Squeak.
 
 | Object | Rooms | Uruk | Andead | Felyna | Otto |
 |---|---|---|---|---|---|
@@ -19,7 +19,7 @@ Rooms: 01 Check-In · 02 DOD's Workshop · 03 Rest Day · 04 DOD's Final Exam ·
 | Pin lever | 04, 07 | A locking pin. Pull it, stuff happens. | (grunt!) | A pin, holding something back. | A locking pin. Like a frozen cell. |
 | Padlock | 11 | Padlocked. Nobody gave the leader a key? | (grunt!) | A padlock. No keys grow in this forest. | Padlock. Key lookup returned #N/A. |
 | Breaker (stiff lever: the lights) | 12 | The breaker! Lights back on, by MUSCLE. | (grunt!) | The breaker. Way up, and stiff as a board. | Main breaker. Rusted. Not for noodle arms. |
-| Pressure plate | 03, 04 | A pressure plate. Weigh-in time! | (grunt!) | A pressure plate. Paws on, please. | Pressure plate. Weight in, TRUE out. |
+| Pressure plate | 03, 04, 19 | A pressure plate. Weigh-in time! | (grunt!) | A pressure plate. Paws on, please. | Pressure plate. Weight in, TRUE out. |
 | Lift | 11 | A lift. Needs some real weight on it. | (grunt!) | A lift. It wants a heavy passenger. | A lift. IF(weight >= enough, UP). |
 | Buzzer | 01 | A buzzer. Out of reach. Rude. | (grunt) | A buzzer, way back there. | A buzzer. Needs a hand. A small one. |
 | Bell | 10 | A bell! Ring it for a new PR! | (grunt) | A bell. The judges must love that. | A bell. Needs a hand to ring it. |
@@ -28,7 +28,7 @@ Rooms: 01 Check-In · 02 DOD's Workshop · 03 Rest Day · 04 DOD's Final Exam ·
 | Shower valve (a hand turns it) | 12 | A valve in a pipe box. My hand won't fit. | (grunt) | The shower valve. Behind a grate, of course. | A valve behind a grate. Needs a small hand. |
 | Scale | 05, 16 | A scale! Weigh-in. I'm all muscle. | (grunt!) | A scale. Don't you dare weigh me. | A scale. Finally, real numbers. |
 | Podium scale | 10 | A podium. Tony would be proud. | (grunt!) | A podium with a scale in it. Odd. | Podium scale. Sort by weight, descending. |
-| Door | 02, 03, 04, 05, 06, 09, 10, 12, 14, 16 | Locked door. Leaders find a way. | (grunt) | A shut door. Nature finds a way. | Locked. Opens when something is TRUE. |
+| Door | 02, 03, 04, 05, 06, 09, 10, 12, 14, 16, 19, 20 | Locked door. Leaders find a way. | (grunt) | A shut door. Nature finds a way. | Locked. Opens when something is TRUE. |
 | Hatch (1-tile door) | 09 | A tiny hatch. Not for these shoulders. | (grunt) | A little hatch. Critter-sized. | A tiny hatch. Row height: 1. |
 | Shutter | 01 | A shutter. Closed for business. Rude. | (grunt) | A metal shutter. Cold, like a city. | A security shutter. Very secure. Good. |
 | Curtain | 04 | A curtain. Something's backstage. | (grunt) | A curtain. What's behind it, I wonder? | A curtain. Hiding rows, like me. |
@@ -40,19 +40,19 @@ Rooms: 01 Check-In · 02 DOD's Workshop · 03 Rest Day · 04 DOD's Final Exam ·
 | Cracked wall | 02, 05 | Cracked wall. Skipped its leg day. | (grunt!) | Cracked wall. It's on its last legs. | Cracked. One good hit and it's gone. |
 | Mirror | 06, 11, 12, 17 | A mirror! Hello, gorgeous. | (grunt!) | A mirror. I'm looking feline fine. | A mirror. I'm not running into that. |
 | Cobweb | 02, 06 | Cobwebs. Who skipped cleaning day? | (grunt) | Webs. Nothing a little heat can't fix. | Spiders. Nope. Nope nope nope. |
-| Bars | 01, 02, 03, 04, 05, 07, 09, 10, 11, 12, 18 | Bars. My traps would never fit. | (grunt) | Bars. Not even a kitten could squeeze. | Bars. Clippy-sized gaps, I calculated. |
-| Climbing holds | 12, 18 | Climbing holds! Chalk up, it's go time. | (grunt) | Holds. My arms are more twig than tree. | Climbing holds? I'll wait for an elevator. |
-| Ladder or chain | 01, 03, 06, 07, 13, 15, 16, 18 | A ladder. Leaders go first. Follow me! | (grunt!) | A ladder. Climbing is for cats anyway. | A ladder. Rows go up. I can do rows. |
+| Bars | 01, 02, 03, 04, 05, 07, 09, 10, 11, 12, 18, 20 | Bars. My traps would never fit. | (grunt) | Bars. Not even a kitten could squeeze. | Bars. Clippy-sized gaps, I calculated. |
+| Climbing holds | 12, 18, 20 | Climbing holds! Chalk up, it's go time. | (grunt) | Holds. My arms are more twig than tree. | Climbing holds? I'll wait for an elevator. |
+| Ladder or chain | 01, 03, 06, 07, 13, 15, 16, 18, 20 | A ladder. Leaders go first. Follow me! | (grunt!) | A ladder. Climbing is for cats anyway. | A ladder. Rows go up. I can do rows. |
 | Cat flap | 03, 14, 18 | What is this, a door for cats? | (grunt) | If I sits, I could fits. | I'm too big and Clippy is too weak to fit through that. |
 | Hanging rope | 04 | A rope. Not even good for climbing. | (grunt) | A hemp rope. Highly flammable. | A rope. Something's hanging by a thread. |
-| Vent or mousehole | 04, 08, 16 | A tiny tunnel. Too small for these lats. | (grunt) | A raccoon-sized hole. Hmm, Jimothy... | A mousehole. Not a fan of mice. |
+| Vent or mousehole | 04, 08, 16, 19 | A tiny tunnel. Too small for these lats. | (grunt) | A raccoon-sized hole. Hmm, Jimothy... | A mousehole. Not a fan of mice. |
 | Salt on the floor | 12 | Salt on the floor. Electrolytes! | (grunt) | Salt. Pete won't go near it. Smart Pete. | Salt. Hostile to gastropods. Noted. |
 | Protein station (Uruk) | 03, 06, 07, 08, 12, 14, 15, 17, 18 | My Uplink station! Ask me how! | (grunt) | Uplink powder. Smells like a pyramid. | Uplink station. Uruk's thing, not mine. |
 | Turkey leg (Andead) | 01, 05, 06, 11, 18 | A turkey leg. Andead's kind of protein. | (grunt!) | A turkey leg. My cat would approve. | Turkey leg. Andead's fuel. Not mine. |
-| Bowl of beans (Felyna) | 04, 06, 07, 11, 13, 15, 16, 18 | Beans. Keep those away from me. | (grunt) | Beans! Hold your noses, friends. | Beans. Felyna's fuel. Stand back. |
-| Outlet (Otto) | 02, 04, 07, 08, 09, 10, 12, 13 | An outlet. For nerds. | (grunt) | An outlet. Not very green of you. | An outlet! My battery's best friend. |
+| Bowl of beans (Felyna) | 04, 06, 07, 11, 13, 15, 16, 18, 20 | Beans. Keep those away from me. | (grunt) | Beans! Hold your noses, friends. | Beans. Felyna's fuel. Stand back. |
+| Outlet (Otto) | 02, 04, 07, 08, 09, 10, 12, 13, 19 | An outlet. For nerds. | (grunt) | An outlet. Not very green of you. | An outlet! My battery's best friend. |
 | Burrito (Andead, Felyna) | 02 | A burrito? Bad macros, bro. | (grunt!) | Bean burrito! I'm burrito-ly excited. | A bean burrito. Not near my laptop. |
-| Proffee (Uruk, Otto) | 03, 05, 11, 16, 17 | Proffee. Liquid leadership. | (grunt) | Protein coffee? Seattle would riot. | Proffee. Caffeine is a valid fuel. |
+| Proffee (Uruk, Otto) | 03, 05, 11, 16, 17, 20 | Proffee. Liquid leadership. | (grunt) | Protein coffee? Seattle would riot. | Proffee. Caffeine is a valid fuel. |
 | Gassy Cola (Felyna, Otto) | 01 | Gassy Cola? Empty calories, bro. | (grunt) | Gassy Cola. Bubbles for days. | Cola. Caffeine, my old friend. |
 | Gainz Bar (Uruk, Andead) | – | A Gainz Bar! Ask me about my downline. | (grunt!) | A Gainz Bar. Mostly sawdust, I bet. | Gainz Bar. Not on my meal plan. |
 | Cheat day platter (everyone) | – | Cheat day platter! Team bonding time. | (grunt!) | Cheat day platter! Something for all. | A platter. Shared resources. Nice. |
@@ -72,4 +72,10 @@ Rooms: 01 Check-In · 02 DOD's Workshop · 03 Rest Day · 04 DOD's Final Exam ·
 | Signature plate (Brody's waiver) | 14 | Sign here. With my whole body. | (grunt!) | A place to put my mark. Paw. Whatever. | Signature plate. Mind the clauses. |
 | Brody's waiver (the fine print is on the wall) | 14 | A waiver! I waive everything. Got a pen? | (grunt) | Never sign anything you haven't sniffed. | Terms and conditions. Finally, some reading. |
 | Brody the Necrotrainer (noise raises his bone piles) | 16 | A fellow coach! He'll LOVE my pitch. | (grunt) | He breathes. Breathers nap. | Necrotrainer. Shh. He hears everything. |
+| Ringmaster Squeak (only Andead's charge knocks him out) | 20 | A ringmaster! I'd love to book him. | (grunt!) | Tiny sorcerer, big mouth. Classic. | Ringmaster. Pay-per-view. Overpriced. |
+| Mage fist (punches its corner; frozen, it's a platform) | 20 | Floating fists! Never skip fist day. | (grunt) | Slow fist. Slow fists can be stopped. | Mage fist. Freeze it mid-swing: stairs. |
+| Red corner (the whistle swaps you with the blue pad) | 20 | Red corner! The challenger's side! | (grunt!) | Step in, and the whistle blows. Hm. | Red corner. It swaps you with blue. |
+| Blue pad (up by Squeak; only a heavyweight counts) | 20 | Blue corner. Heavyweights only. Me! | (grunt!) | A pad for big boys. I'm not one. | Blue pad. Weight class: not me. |
+| Pocket sand (Andead can't see through it; a belch clears it) | 20 | Pocket sand! The OLDEST trick! | (grunt) | Dust. I could blow that away. | Particulates. Visibility zero. |
 | Globold spotter (nothing it spots can be knocked out) | 18 | Never lift without a spotter. Or fight one. | (grunt!) | It watches its buddy. Who watches IT? | Trace precedents. Top of the chain first. |
+| Seesaw (drop onto the up end to launch the down end; frozen, it's a step) | 19 | Drop sets! From the TOP rope! | (grunt!) | Little end, little cat. I see the plan. | Mass times height. Freeze it: stairs. |

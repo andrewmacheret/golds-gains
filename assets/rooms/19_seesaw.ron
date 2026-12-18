@@ -1,0 +1,41 @@
+Room(
+    name: "Seesaw Session",
+    subtitle: "What goes down must send something up.",
+    hints: [
+        "Only Jimothy (10 lb) fits through the vent beside the seesaw. Felyna summons him ({INTERACT}) and walks him onto the seesaw's low end. The mousehole high above him leads to the gate switch.",
+        "Land on the seesaw's high end to launch whoever is on the low end. The launch grows with the drop and with the weight difference, so it takes Uruk falling from the high ledge. He gets up there by super-jumping ({JUMP}) off Andead's Back Day ({A1}).",
+        "Jimothy runs along the mousehole and stands on the switch at the end. Clippy weighs nothing, so he can't work it. The gate step is too high for most jumps, so Otto charges at the outlet and freezes the seesaw ({A2}) once it swings back to rest: its high end becomes a step.",
+    ],
+    tiles: r#"
+########################################
+########################################
+########################################
+########################################
+########################################
+################..######################
+################..######################
+################..######################
+################..######################
+################..######################
+################==#########............#
+###k...........#..#########............#
+##############.#..#########............#
+##############.#..#########............#
+##############.#..d.......#............#
+##############.#..........#............#
+##############.#........e.#............#
+##############.#..#########............#
+##############.#.......................#
+##############s..............o.a..UAFO.#
+##############=#########################
+##############.#########################
+"#,
+    entities: [
+        Sign(at: 'a', text: "KETTLEBELLS ARE NOT TOYS. SEESAWS ARE NOT KETTLEBELLS."),
+        Refill(at: 'o', item: Outlet),
+        Seesaw(at: 's'),
+        Button(at: 'k', id: "switch", latch: true),
+        Gate(at: 'd', id: "door", size: (1, 3), mode: Door, cond: Button("switch"), latch: true),
+        Exit(at: 'e'),
+    ],
+)

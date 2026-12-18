@@ -1,0 +1,111 @@
+# Seesaw Session: the mousehole to the gate switch is high over the seesaw's low end, and only
+# Jimothy fits down there. Uruk, falling from the high ledge, launches him up to it. Then the
+# gate step is too high for anyone but Uruk, until Otto freezes the seesaw into a step.
+
+as otto
+walk_to 29                 # charge at the outlet
+expect otto pips 1
+
+as felyna
+walk_to 20                 # in the crawlspace, right of the hall
+tap I                      # Jimothy! Go!
+expect jimothy alive
+press L                    # through the vent, onto the low end
+until jimothy before 14 within 200
+release
+expect jimothy at 14 19
+
+as andead
+walk_to 16
+tap 1                      # Back Day
+expect braced
+
+as uruk
+walk_to 17
+tap J
+wait 10
+press L
+until on andead within 90
+release
+tap J                      # super-jump to the high ledge
+until grounded within 90
+expect uruk above 10
+walk_to 17
+tap DJ                     # drop onto the high end: 250 lb of difference
+as felyna
+press L                    # steer Jimothy into the mousehole as he flies past
+until seesaw right within 90
+until jimothy before 3.2 within 300
+release
+until button switch pressed within 30  # his 10 lb on the switch: the ring gate opens
+expect gate door open
+tap 3                      # the panther (Jimothy goes home)
+tap 3                      # and back to an elf
+
+as uruk
+walk_to 20                 # off the low end: the kettlebell swings it back to rest
+expect seesaw left
+
+as otto
+walk_to 16
+cast freeze seesaw         # its high end is a step now
+expect seesaw frozen
+
+as uruk                    # he can make that from the floor
+walk_to 17
+tap J
+press R
+until grounded within 60
+release
+expect above 17            # through the gate
+walk_to 25                 # (Andead follows him when nobody steers him)
+
+as andead
+tap 1                      # stand up from Back Day
+walk_to 16
+tap J
+wait 4
+press R
+until past 16.7 within 30
+release
+until grounded within 60
+expect above 18.5           # on the step
+tap J
+press R
+until grounded within 60
+release
+expect above 17            # through the gate
+walk_to 24.5
+
+as otto
+walk_to 16
+tap J
+wait 4
+press R
+until past 16.7 within 30
+release
+until grounded within 60
+expect above 18.5
+tap J
+press R
+until grounded within 60
+release
+expect above 17            # through the gate
+walk_to 24.5
+
+as felyna
+walk_to 16
+tap J
+wait 4
+press R
+until past 16.7 within 30
+release
+until grounded within 60
+expect above 18.5
+tap J
+press R
+until grounded within 60
+release
+expect above 17            # through the gate
+walk_to 24.5
+until cleared within 60

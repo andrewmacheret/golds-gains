@@ -99,6 +99,26 @@ impl Runner {
                 "frozen" => w.bodies.iter().any(|b| matches!(b.kind, Kind::Bag(_)) && b.frozen),
                 s => return Err(format!("bad bag state {s:?}")),
             },
+            "seesaw" => match *rest.first().ok_or("seesaw left|right|frozen")? {
+                "left" => crate::seesaw::low_left(w).ok_or("no seesaw")?,
+                "right" => !crate::seesaw::low_left(w).ok_or("no seesaw")?,
+                "frozen" => crate::seesaw::frozen(w),
+                s => return Err(format!("bad seesaw state {s:?}")),
+            },
+            "squeak" => match *rest.first().ok_or("squeak sanded|out")? {
+                "sanded" => crate::squeak::sanded(w),
+                "out" => crate::squeak::out(w),
+                s => return Err(format!("bad squeak state {s:?}")),
+            },
+            "fist" => {
+                let n: usize = num(rest.first(), "fist number")?;
+                let (top, frozen) = crate::squeak::fist(w, n).ok_or_else(|| format!("no fist #{n}"))?;
+                match *rest.get(1).ok_or("fist frozen|above <row>")? {
+                    "frozen" => frozen,
+                    "above" => top < px((num::<f32>(rest.get(2), "tile row")? * 16.0) as i32),
+                    s => return Err(format!("bad fist state {s:?}")),
+                }
+            }
             "brody" => match *rest.first().ok_or("brody asleep|listening|robbed")? {
                 "asleep" => crate::brody::asleep(w),
                 "listening" => crate::brody::listening(w),
@@ -302,6 +322,8 @@ impl Runner {
                         | ("plate", Kind::Plate)
                         | ("jimothy", Kind::Jimothy)
                         | ("bag", Kind::Bag(_))
+                        | ("fist", Kind::Fist(_))
+                        | ("seesaw", Kind::Seesaw(_))
                 )
             }
         }

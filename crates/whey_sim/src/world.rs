@@ -674,9 +674,14 @@ impl World {
                     term: *term,
                     ink: ink.clone(),
                 }),
+                EntityDef::Squeak { red, blue, gallery, .. } => {
+                    crate::squeak::spawn(&mut w, tx, ty, *red, *blue, *gallery)
+                }
+                EntityDef::Fist { corner, .. } => crate::squeak::spawn_fist(&mut w, ty, *corner),
                 EntityDef::Spotter { id, spots, bench, facing, .. } => {
                     crate::spotters::spawn(&mut w, tx, ty, id, spots.as_deref(), *bench, facing.dir())
                 }
+                EntityDef::Seesaw { .. } => crate::seesaw::spawn(&mut w, tx, ty),
             }
         }
         // Gates first (a `Not(..)` bridge starts out), then settle everything onto the floor so
@@ -706,6 +711,7 @@ impl World {
         npcs::update(self);
         crate::bag::update(self);
         physics::update(self);
+        crate::seesaw::update(self);
         heroes::post_physics(self);
         enemies::projectiles(self);
         enemies::clouds(self);
@@ -891,7 +897,7 @@ impl World {
         if b.is_enemy() && b.asleep && b.flight.is_none() {
             return true;
         }
-        if matches!(b.kind, Kind::Crate(_)) {
+        if matches!(b.kind, Kind::Crate(_) | Kind::Seesaw(_)) {
             return true;
         }
         i == HeroId::Andead.index() && self.heroes[1].braced && !self.heroes[1].downed
@@ -1012,6 +1018,7 @@ impl World {
             Kind::Swarm(_) => crate::swarm::hit(self, i, dmg),
             Kind::Brody(_) => crate::brody::hit(self, i),
             Kind::Spotter(_) => crate::spotters::hit(self, i, dmg),
+            Kind::Squeak(_) => crate::squeak::hit(self, i, dmg),
             Kind::Rat(_) | Kind::Archer(_) | Kind::Logan(_) => {
                 if self.bodies[i].is_armored() || (self.bodies[i].is_plated() && dmg < heroes::ANDEAD_HIT) {
                     self.emit_at(Ev::Tink, i);

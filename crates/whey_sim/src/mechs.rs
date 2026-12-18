@@ -71,7 +71,10 @@ pub fn eval(w: &World, c: &Cond) -> bool {
         Cond::All(v) => v.iter().all(|c| eval(w, c)),
         Cond::Any(v) => v.iter().any(|c| eval(w, c)),
         Cond::Not(c) => !eval(w, c),
-        Cond::Down(id) => w.bodies.iter().any(|b| matches!(&b.kind, Kind::Dummy(d) if &d.id == id && d.down)),
+        Cond::Down(id) => {
+            w.bodies.iter().any(|b| matches!(&b.kind, Kind::Dummy(d) if &d.id == id && d.down))
+                || crate::squeak::down(w, id)
+        }
         Cond::Fused => w.fused,
         Cond::Signed => crate::waiver::signed(w),
     }
