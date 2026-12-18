@@ -9,7 +9,7 @@ The first time a hero comes near a kind of object in a room, they say one short 
 
 Edit the lines in `assets/barks.ron`, then regenerate this file with `UPDATE_BARKS_DOC=1 cargo test -p whey_sim --test barks`.
 
-Rooms: 01 Check-In · 02 DOD's Workshop · 03 Rest Day · 04 DOD's Final Exam · 05 Always Rerack Your Weights · 06 Mirror, Mirror · 07 Nap Time · 08 Fastball Special · 09 Salmonleena · 10 Trent's Totally Legit Meet · 11 Logan the Broserker · 12 Lights Out · 13 Pre-Workout · 14 Fine Print · 15 The Swarm · 16 Brody the Necrotrainer.
+Rooms: 01 Check-In · 02 DOD's Workshop · 03 Rest Day · 04 DOD's Final Exam · 05 Always Rerack Your Weights · 06 Mirror, Mirror · 07 Nap Time · 08 Fastball Special · 09 Salmonleena · 10 Trent's Totally Legit Meet · 11 Logan the Broserker · 12 Lights Out · 13 Pre-Workout · 14 Fine Print · 15 The Swarm · 16 Brody the Necrotrainer · 17 Grease Monkey.
 
 | Object | Rooms | Uruk | Andead | Felyna | Otto |
 |---|---|---|---|---|---|
@@ -38,7 +38,7 @@ Rooms: 01 Check-In · 02 DOD's Workshop · 03 Rest Day · 04 DOD's Final Exam ·
 | Forklift | 01 | A forklift! I'm certified. Basically. | (grunt) | A forklift. Diesel? Ugh, my lungs. | A forklift. Pallets are just tables. |
 | Rolled-up rope ladder | 01, 07, 13, 15 | A rolled-up ladder. Like my sleeves. | (grunt) | A rope ladder, rolled up tight. | A rolled ladder. Something unrolls it. |
 | Cracked wall | 02, 05 | Cracked wall. Skipped its leg day. | (grunt!) | Cracked wall. It's on its last legs. | Cracked. One good hit and it's gone. |
-| Mirror | 06, 11, 12 | A mirror! Hello, gorgeous. | (grunt!) | A mirror. I'm looking feline fine. | A mirror. I'm not running into that. |
+| Mirror | 06, 11, 12, 17 | A mirror! Hello, gorgeous. | (grunt!) | A mirror. I'm looking feline fine. | A mirror. I'm not running into that. |
 | Cobweb | 02, 06 | Cobwebs. Who skipped cleaning day? | (grunt) | Webs. Nothing a little heat can't fix. | Spiders. Nope. Nope nope nope. |
 | Bars | 01, 02, 03, 04, 05, 07, 09, 10, 11, 12 | Bars. My traps would never fit. | (grunt) | Bars. Not even a kitten could squeeze. | Bars. Clippy-sized gaps, I calculated. |
 | Climbing holds | 12 | Climbing holds! Chalk up, it's go time. | (grunt) | Holds. My arms are more twig than tree. | Climbing holds? I'll wait for an elevator. |
@@ -47,12 +47,12 @@ Rooms: 01 Check-In · 02 DOD's Workshop · 03 Rest Day · 04 DOD's Final Exam ·
 | Hanging rope | 04 | A rope. Not even good for climbing. | (grunt) | A hemp rope. Highly flammable. | A rope. Something's hanging by a thread. |
 | Vent or mousehole | 04, 08, 16 | A tiny tunnel. Too small for these lats. | (grunt) | A raccoon-sized hole. Hmm, Jimothy... | A mousehole. Not a fan of mice. |
 | Salt on the floor | 12 | Salt on the floor. Electrolytes! | (grunt) | Salt. Pete won't go near it. Smart Pete. | Salt. Hostile to gastropods. Noted. |
-| Protein station (Uruk) | 03, 06, 07, 08, 12, 14, 15 | My Uplink station! Ask me how! | (grunt) | Uplink powder. Smells like a pyramid. | Uplink station. Uruk's thing, not mine. |
+| Protein station (Uruk) | 03, 06, 07, 08, 12, 14, 15, 17 | My Uplink station! Ask me how! | (grunt) | Uplink powder. Smells like a pyramid. | Uplink station. Uruk's thing, not mine. |
 | Turkey leg (Andead) | 01, 05, 06, 11 | A turkey leg. Andead's kind of protein. | (grunt!) | A turkey leg. My cat would approve. | Turkey leg. Andead's fuel. Not mine. |
 | Bowl of beans (Felyna) | 04, 06, 07, 11, 13, 15, 16 | Beans. Keep those away from me. | (grunt) | Beans! Hold your noses, friends. | Beans. Felyna's fuel. Stand back. |
 | Outlet (Otto) | 02, 04, 07, 08, 09, 10, 12, 13 | An outlet. For nerds. | (grunt) | An outlet. Not very green of you. | An outlet! My battery's best friend. |
 | Burrito (Andead, Felyna) | 02 | A burrito? Bad macros, bro. | (grunt!) | Bean burrito! I'm burrito-ly excited. | A bean burrito. Not near my laptop. |
-| Proffee (Uruk, Otto) | 03, 05, 11, 16 | Proffee. Liquid leadership. | (grunt) | Protein coffee? Seattle would riot. | Proffee. Caffeine is a valid fuel. |
+| Proffee (Uruk, Otto) | 03, 05, 11, 16, 17 | Proffee. Liquid leadership. | (grunt) | Protein coffee? Seattle would riot. | Proffee. Caffeine is a valid fuel. |
 | Gassy Cola (Felyna, Otto) | 01 | Gassy Cola? Empty calories, bro. | (grunt) | Gassy Cola. Bubbles for days. | Cola. Caffeine, my old friend. |
 | Gainz Bar (Uruk, Andead) | – | A Gainz Bar! Ask me about my downline. | (grunt!) | A Gainz Bar. Mostly sawdust, I bet. | Gainz Bar. Not on my meal plan. |
 | Cheat day platter (everyone) | – | Cheat day platter! Team bonding time. | (grunt!) | Cheat day platter! Something for all. | A platter. Shared resources. Nice. |

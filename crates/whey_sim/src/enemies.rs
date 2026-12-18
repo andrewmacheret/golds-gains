@@ -76,7 +76,12 @@ pub fn update(w: &mut World) {
             continue;
         }
         match b.kind {
-            Kind::Rat(_) => rat(w, i),
+            Kind::Rat(_) => {
+                rat(w, i);
+                if w.bodies[i].is_chained() {
+                    w.bodies[i].vx = 0;
+                }
+            }
             Kind::Archer(_) => archer(w, i),
             Kind::Logan(_) => crate::logan::update(w, i),
             Kind::Brody(_) => crate::brody::update(w, i),

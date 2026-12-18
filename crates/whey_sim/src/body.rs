@@ -106,6 +106,9 @@ pub struct RatAi {
     /// A skeleton rat: no lungs, so gas does nothing. Knocked out, it's a bone pile that noise
     /// reassembles and Otto's Staff can raise.
     pub skeleton: bool,
+    /// Chained to his bench (3-1's Brad): never moves off his spot and can't be carried.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub chained: bool,
 }
 
 /// A training dummy. Exam dummies wear a number (`id`) and are bolted to their props.
@@ -351,6 +354,11 @@ impl Body {
     /// Darts, chalk and thrown things tink off.
     pub fn is_plated(&self) -> bool {
         matches!(&self.kind, Kind::Rat(r) if r.plated)
+    }
+
+    /// A rat chained to his spot.
+    pub fn is_chained(&self) -> bool {
+        matches!(&self.kind, Kind::Rat(r) if r.chained)
     }
 
     pub fn is_dummy(&self) -> bool {

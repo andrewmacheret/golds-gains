@@ -669,6 +669,18 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
   - Darts and chalk bounce off Brad's plate.
 - **If it goes wrong:** a knocked-out Brad naps and can be woken again. Grease lasts until Andead slides through it. Otto flees an awake Brad, so he greases first.
 - **Sign:** "SLIPPERY WHEN SWOLE."
+- **As built (room 17, BUILT):**
+  1. Uruk picks Otto up, jumps onto the shelf (a solid 4-tile block) and sets him down by the Proffee. Both take a pip.
+  2. Otto drops down and greases the 5 tiles toward Brad with DOWN+A1.
+  3. Uruk walks into range, and Andead follows him.
+  4. Felyna goes panther and back to elf near Brad. *Toot.* Brad wakes up.
+  5. Andead charges, hits the grease, slides through Brad (knocking him out) and shatters the bottom of the mirror.
+  - **Deviations:**
+    - **Brad is a new `chained` rat:** he never walks, knockback doesn't move him, and Uruk can't lift him even asleep. Without this, Uruk could carry a 60 lb sleeping rat.
+    - **The shelf is 64 px high**, above Otto's reach off a braced Andead, so only Uruk's ferry gets Otto to the Proffee.
+    - **Brad's plate tinks darts and chalk from every side** (the built plated rule). The bench backing onto the wall is decoration.
+    - **Grease lasts 1200 ticks** and survives Andead walking over it. A dry charge (toot before greasing) just knocks Brad out; grease, then toot again.
+    - **A floor Protein Station** lets Uruk revive anyone Brad bites.
 
 ### 3-2 · Spotters ★4 (new)
 *Teaches buff chains, a dependency-graph puzzle.*
@@ -1139,3 +1151,4 @@ Design calls the build made without the user, for review. Each keeps the room's 
 - **The heavy bag (2-2)** (`bag.rs`, 32×16 px, 700 lb) swings on its chain over a drop and sags 4 px below the floor at the bottom of each swing. Only Freeze Panes stops it. Frozen at the bottom it's a floor, and frozen anywhere else it's too high to step onto. A belch spins the fan (`look: "fan"`, a Gust target).
 - **Silver is saved:** clearing 2-B, 5-2, 5-B or 6-B banks one Silver card for that room in the save slot.
 - **Silver cards** are counted in the world state (`World::silver`), shown top-right on the HUD once you have one, and announced on the clear card of 2-B, 5-2, 5-B and 6-B.
+- **Chained rats (3-1):** a rat with `chained: true` never walks, knockback doesn't move him, and Uruk can't lift him even asleep. Brad's shelf is 64 px high so Otto can't reach his Proffee off Andead's back; Uruk has to ferry him.

@@ -104,7 +104,9 @@ pub fn can_lift(w: &World, carrier: usize, j: usize) -> bool {
                 }
         }
         Kind::Hero(_) | Kind::Jimothy => !fam && carrier < 4,
-        Kind::Rat(_) | Kind::Archer(_) => carrier == URUK && !o.is_armored() && (o.asleep || o.stun > 0),
+        Kind::Rat(_) | Kind::Archer(_) => {
+            carrier == URUK && !o.is_armored() && !o.is_chained() && (o.asleep || o.stun > 0)
+        }
         // Exam dummies are bolted to their props.
         Kind::Dummy(d) => carrier == URUK && d.id.is_empty(),
         // A raised skeleton: Uruk can carry it to where it should march.
@@ -1168,6 +1170,7 @@ pub fn crumble(w: &mut World, i: usize) {
         target: None,
         plated: false,
         skeleton: true,
+        chained: false,
     };
     w.drop_carried(i);
     if let Some(c) = w.bodies[i].carried_by {

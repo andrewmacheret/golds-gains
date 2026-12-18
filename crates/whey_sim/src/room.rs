@@ -180,6 +180,9 @@ pub enum EntityDef {
         /// A skeleton rat: gas does nothing; knocked out it's a bone pile that noise reassembles.
         #[serde(default)]
         skeleton: bool,
+        /// Chained to his bench: he never leaves his spot, and nobody can carry him off.
+        #[serde(default)]
+        chained: bool,
     },
     /// Something over 150 lb that only Andead's Meathooks move: dragged or pushed along the
     /// floor, never up a ladder. In a pit it's a bridge. `look` picks the sprite (`"crate"`).

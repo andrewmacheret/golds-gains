@@ -1,0 +1,59 @@
+# Grease Monkey: Brad naps chained to his bench, plated against darts and chalk, and the
+# exit is behind the gym mirror six tiles behind him. Only Andead's charge breaks a mirror,
+# and a dry charge stops at Brad. Uruk carries Otto up to the Proffee, Otto greases the floor
+# between Andead and Brad, and Felyna's toot wakes Brad: Andead slides right through him and
+# on into the mirror.
+
+as uruk                    # Spot Me: Otto up to the Proffee on the shelf
+walk_to 10
+face right
+tap I
+expect carrying
+walk_to 5
+press L
+tap J
+until grounded within 90
+release
+expect above 16
+power 0
+tap I                      # set him down on the shelf
+expect empty
+
+as otto
+walk_to 2
+expect otto pips 1         # a Battery
+
+as uruk
+walk_to 2                  # Swoll for Uruk too
+expect uruk pips 1
+
+as otto                    # down, and grease the floor in front of Brad
+walk_to 20
+face right
+press D
+tap 1
+release
+expect otto pips 0
+
+as uruk                    # Andead follows Uruk into position
+walk_to 17
+wait 60
+
+as felyna                  # panther and back: *TOOT*
+walk_to 22
+tap 3
+wait 20
+tap 3
+until enemy 0 awake within 30
+until enemy 0 asleep within 300     # Andead slides right through him
+until andead past 37 within 120     # and on through the mirror
+
+as otto                    # everyone out through the broken mirror
+walk_to 36
+as felyna
+walk_to 36
+as uruk
+walk_to 36
+as andead
+walk_to 36
+until cleared within 60

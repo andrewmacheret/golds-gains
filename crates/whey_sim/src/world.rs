@@ -582,7 +582,7 @@ impl World {
                     b.place_on_tile(tx, ty);
                     w.bodies.push(b);
                 }
-                EntityDef::Rat { name, asleep, facing, plated, skeleton, .. } => {
+                EntityDef::Rat { name, asleep, facing, plated, skeleton, chained, .. } => {
                     let names: &[&str] = if *skeleton {
                         &["Ribs", "Tibia", "Femurt", "Patella", "Mandy Bull", "Coccyx"]
                     } else {
@@ -603,6 +603,7 @@ impl World {
                         target: None,
                         plated: *plated,
                         skeleton: *skeleton,
+                        chained: *chained,
                     };
                     let mut b = Body::new(Kind::Rat(ai), 14, 18, 2, RAT_WEIGHT);
                     b.place_on_tile(tx, ty);
