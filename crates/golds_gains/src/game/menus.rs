@@ -359,7 +359,7 @@ impl Game {
     }
 
     /// Write the slot being played.
-    fn autosave(&mut self) {
+    pub(super) fn autosave(&mut self) {
         let Some(n) = self.slot else { return };
         self.slots[n] = Slot::Saved(Box::new(self.progress.clone()));
         if let Some(dir) = &self.save_dir

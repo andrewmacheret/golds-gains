@@ -69,6 +69,11 @@ fn entry(key: &str, name: &str) -> Option<&'static (&'static str, &'static str, 
     ROOMS.get(num.checked_sub(1)?)
 }
 
+/// A room's code on the campaign list (`P1`, `1-B2`, `F`), if it's on it.
+pub fn room_code(key: &str, name: &str) -> Option<&'static str> {
+    entry(key, name).map(|e| e.0)
+}
+
 /// The track for a room.
 pub fn room_track(def: &RoomDef) -> &str {
     if let Some(id) = def.music.as_deref().filter(|id| whey_music::track(id).is_some()) {
@@ -88,6 +93,7 @@ pub fn cue(screen: Screen, def: &RoomDef) -> &str {
         | Screen::Options { from: Origin::Title, .. }
         | Screen::Remap { from: Origin::Title, .. } => TITLE,
         Screen::End => CREDITS,
+        Screen::Scene { music: Some(id) } => id,
         _ => room_track(def),
     }
 }

@@ -14,6 +14,7 @@ mod hotreload;
 mod music;
 mod players;
 mod saves;
+mod scenes;
 mod settings;
 mod sfx;
 mod voices;
@@ -144,11 +145,14 @@ fn main() -> AppExit {
     app.run()
 }
 
-/// `--check`: the art compiles, the barks, music and voice recordings load, every room has
+/// `--check`: the art compiles, the barks, scenes, music and voice recordings load, every room has
 /// a track and every room's golden solution replay still clears it.
 fn check(assets: &std::path::Path) -> Result<usize, String> {
-    Art::load(assets).map_err(|e| format!("art: {e}"))?;
+    let art = Art::load(assets).map_err(|e| format!("art: {e}"))?;
     whey_sim::barks::Barks::load(assets)?;
+    scenes::Scenes::load(assets)?
+        .check(|s| art.sprite(s).is_some(), whey_view::story::PANELS)
+        .map_err(|e| format!("scenes: {e}"))?;
     audio::check_recordings(assets)?;
     let rooms = whey_sim::room_files(assets);
     if rooms.is_empty() {

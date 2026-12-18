@@ -537,8 +537,13 @@ mod tests {
             assert!(self.g.players.list.is_empty());
         }
 
-        /// Wait out the room's title card, then press Enter to start the room.
+        /// Skip any story scene (Esc), wait out the room's title card, then press Enter to
+        /// start the room.
         fn skip_card(&mut self) {
+            if let Screen::Scene { .. } = self.g.screen {
+                self.frame(&[KeyCode::Escape]);
+                self.frame(&[]);
+            }
             assert!(matches!(self.g.screen, Screen::Card { .. }), "no title card: {:?}", self.g.screen);
             for _ in 0..CARD_MIN_TICKS {
                 self.frame(&[]);

@@ -147,6 +147,7 @@ impl Sound {
     /// Voice this frame's new barks and speech bubbles.
     pub fn speak(&mut self, commands: &mut Commands, game: &mut Game, clips: &mut Assets<AudioSource>) {
         let barks = std::mem::take(&mut game.voices);
+        let said = std::mem::take(&mut game.said);
         let speech = self.speech.update(&game.world);
         let gain = self.gain(game.settings.voice_volume);
         if !self.enabled || gain <= 0.0 {
@@ -161,6 +162,7 @@ impl Sound {
             })
             .collect();
         lines.extend(speech);
+        lines.extend(said);
         for line in lines {
             let Some(handle) = self.clip(&line, clips) else { continue };
             if let Some(old) = self.speaking.remove(&line.speaker) {

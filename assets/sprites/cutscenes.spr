@@ -1,0 +1,220 @@
+# Story scenes: the friends at the table, the dice, extra portraits and pictograms.
+# Storyboard panels are composed from these (and the game's own sprites) in
+# crates/whey_view/src/story.rs; dialog lines live in assets/scenes.ron.
+
+# --- The four friends, waist up behind the table (Session Zero) -------------
+
+# Uruk's player: headband, tank top, arms.
+sprite cut.friend.a
+outline k
+frame 8
+....bbbb....
+...bbbbbb...
+...rrrrrr...
+...ssssss...
+...skssks...
+...ssssss...
+....smms....
+.....ss.....
+..ssggggss..
+.sssggggsss.
+.ssgggggggss
+ssgggggggggss
+ss.ggggggg.ss
+end
+
+# Felyna's player: long hair, flannel.
+sprite cut.friend.b
+outline k
+frame 8
+...oooooo...
+..oooooooo..
+..oossssoo..
+..oskssksoo.
+..oossssoo..
+.ooo.smms.oo.
+.ooo.sss.ooo.
+.oorrRrrRrroo
+..rrRrrRrrRr.
+.rrrRrrRrrRrr
+.rrrRrrRrrRrr
+.ssrRrrRrrRss
+end
+
+# Otto's player: glasses, pocket protector.
+sprite cut.friend.c
+outline k
+frame 8
+...kkkkkk...
+..kkkkkkkk..
+..kssssssk..
+..kkkskkkk..
+..sklsklsk..
+..ssssssss..
+...ssmmss...
+.....ss.....
+..uuuwwuuu..
+.uuuuwwuuuu.
+.uuuuuuurtuu
+.uuuuuuuuuuu
+.ssuuuuuuuss
+end
+
+# Andrew, the DM: beard, hoodie, a sheet of notes.
+sprite cut.friend.d
+outline k
+frame 8
+....pppp....
+...pppppp...
+..ppssssPp..
+..pskssksP..
+..pbsssbsP..
+..pbbbbbbP..
+...bbmmbb...
+....bbbb....
+..ppppppPp..
+.pppppppPpp.
+.ppppPPppppp
+.ppppppppppp
+.sspppppppss
+end
+
+# A d20 (the number is drawn on top).
+sprite cut.d20
+outline k
+frame 8
+.......y.......
+.....yyyyy.....
+...yyyyyyyyy...
+.yyyyyYYYyyyyy.
+yyyyyYYYYYyyyyy
+yyyyYYYYYYYyyyy
+yyyYYYYYYYYYyyy
+yyYYYYYYYYYYYyy
+yyyYYYYYYYYYyyy
+yyyyYYYYYYYyyyy
+yyyyyYYYYYyyyyy
+.yyyyyYYYyyyyy.
+...yyyyyyyyy...
+.....yyyyy.....
+.......y.......
+end
+
+# A pizza slice for the table.
+sprite cut.pizza
+outline k
+frame 8
+oooooooo
+OrrOrOrO
+.yyyyyy.
+.yyryyy.
+..yyyy..
+..yyry..
+...yy...
+...y....
+end
+
+# --- Portraits (16x16, like hud.spr's) ---------------------------------------
+
+sprite portrait.flo
+outline k
+stitch
+rim
+frame 8
+.....ppp........
+...pppPppp......
+..ppppppPppyk...
+..pppppppyy.....
+..pPppppyppp....
+...ppppppp......
+.ppppppppppp....
+vvppvvvvvvvpvv..
+.vpYYYYvYYYYv...
+..pYwkYYYwkYv...
+..ppYYvvvYYvv...
+...pvvvkkkvv....
+....pvvvvvvv....
+....yyyrwwyy....
+...yyyyrwwyyy...
+..yyyyyrwwyyyy..
+end
+
+# --- Pictograms Andead "speaks" in (9x9 ink, like hud.spr's) -----------------
+
+sprite picto.dice
+frame 8
+kkkkkkkkk
+k.......k
+k.k...k.k
+k.......k
+k...k...k
+k.......k
+k.k...k.k
+k.......k
+kkkkkkkkk
+end
+
+sprite picto.food
+frame 8
+....kkkk.
+...kkkkkk
+..kkkkkkk
+..kkkkkkk
+..kkkkkk.
+..kkkkk..
+.k.......
+k.k......
+.k.......
+end
+
+sprite picto.star
+frame 8
+....k....
+....k....
+...kkk...
+kkkkkkkkk
+.kkkkkkk.
+..kkkkk..
+..kk.kk..
+.kk...kk.
+.k.....k.
+end
+
+sprite picto.stairs
+frame 8
+.......kk
+.......kk
+.....kkkk
+.....kkkk
+...kkkkkk
+...kkkkkk
+.kkkkkkkk
+.kkkkkkkk
+kkkkkkkkk
+end
+
+sprite picto.card
+frame 8
+kkkkkkkkk
+k.......k
+k.kkkkk.k
+k.......k
+k.kkk...k
+k.......k
+k.....kkk
+k.....kkk
+kkkkkkkkk
+end
+
+sprite picto.thumbs
+frame 8
+...kk....
+...kk....
+..kkk....
+.kkkkkkk.
+.kkkkkkkk
+kkkkkkkk.
+kkkkkkkkk
+kkkkkkkk.
+.kkkkkk..
+end

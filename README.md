@@ -100,6 +100,13 @@ Slots live next to the settings file as `slot1.ron` to `slot3.ron`. A damaged sl
 as `slotN.damaged.ron` the next time that slot is saved, and the game never crashes over a bad
 file. Starting a new game on a used slot asks first.
 
+**Story scenes.** A new game opens on *Session Zero*: four friends at a D&D table, four natural
+twenties, and a gym that's too real to be fake. Scenes are dialog boxes with portraits (Andead
+answers in pictograms) and storyboard panels. Any joined player's button types out a line, then
+moves on; Esc or Start skips the scene. Each scene plays once per save slot (only when playing
+a slot, so `--room` and PgUp/PgDn skip them). Scenes live in `assets/scenes.ron`, triggered by
+`new_game`, a zone (`zone:1`) or a room code (`room:1-B1`); `--check` validates them.
+
 ### Options
 
 Options opens from the title menu and the pause menu, and every change is saved at once.

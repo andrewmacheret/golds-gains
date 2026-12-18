@@ -9,6 +9,7 @@ pub mod glyph;
 pub mod help;
 pub mod menus;
 pub mod scene;
+pub mod story;
 pub mod ui;
 
 use whey_art::{Art, Blit, Canvas, Rgba};

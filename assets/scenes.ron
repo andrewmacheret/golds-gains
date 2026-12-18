@@ -1,0 +1,53 @@
+// Story scenes: dialog with portraits between rooms. See crates/golds_gains/src/scenes.rs.
+//
+// `at`: "new_game" (before the first room of a new slot), "zone:<P|1..6|F>" (before a
+// zone's first room), "room:<code>" (before that room; codes from music::ROOMS, e.g.
+// "1-B1") or "ending" (after the MIL finale, before the credits).
+// A line is (who: <cast id, or none for the narrator>, text: "...", picto: [...], panel: "...").
+// Andead talks in pictograms (`picto.<name>` sprites); his `text` is only his grunt.
+// A `panel` shows a storyboard panel (crates/whey_view/src/story.rs) from that line on;
+// scenes without one play over the room. Keep scenes short, in the campaign's voice.
+(
+    cast: [
+        (id: "uruk", name: "URUK", voice: "uruk", portrait: "portrait.uruk"),
+        (id: "andead", name: "ANDEAD", voice: "andead", portrait: "portrait.andead"),
+        (id: "felyna", name: "FELYNA", voice: "felyna", portrait: "portrait.felyna"),
+        (id: "otto", name: "OTTO", voice: "otto", portrait: "portrait.otto"),
+        (id: "clippy", name: "CLIPPY", voice: "clippy", portrait: "portrait.clippy"),
+        // At the table, before the gym: the players, and Andrew the DM.
+        (id: "andrew", name: "ANDREW (THE DM)", voice: "other", portrait: "cut.friend.d"),
+        (id: "p_uruk", name: "URUK'S PLAYER", voice: "uruk", portrait: "cut.friend.a"),
+        (id: "p_felyna", name: "FELYNA'S PLAYER", voice: "felyna", portrait: "cut.friend.b"),
+        (id: "p_otto", name: "OTTO'S PLAYER", voice: "otto", portrait: "cut.friend.c"),
+        (id: "flo", name: "FLO", voice: "flo", portrait: "portrait.flo"),
+    ],
+    scenes: [
+        (
+            id: "intro",
+            title: "SESSION ZERO",
+            at: "new_game",
+            music: "main_theme",
+            lines: [
+                (panel: "table", text: "FRIDAY NIGHT. FOUR FRIENDS, ONE KITCHEN TABLE AND FAR TOO MANY SNACKS."),
+                (who: "andrew", text: "WELCOME TO SESSION ZERO. TONIGHT'S DUNGEON IS... A GYM."),
+                (who: "p_uruk", text: "FINALLY. MY CLERIC WORSHIPS TONY. AND GAINS. MOSTLY GAINS."),
+                (who: "p_otto", text: "I MADE A SPREADSHEET FOR OUR LOOT. IT HAS TABS."),
+                (who: "p_felyna", text: "CAN MY DRUID TURN INTO A PANTHER? ASKING FOR A PANTHER."),
+                (who: "andrew", text: "EVERYBODY ROLL A D20. FOR, UH... INITIATIVE."),
+                (panel: "roll", text: "CLATTER. CLATTER. CLATTER. CLATTER..."),
+                (text: "FOUR NATURAL TWENTIES."),
+                (who: "p_otto", text: "THAT'S ONE IN A HUNDRED AND SIXTY THOUSAND. I'M ADDING A TAB."),
+                (panel: "whisk", text: "THE LIGHTS FLICKER. THE TABLE TILTS. SOMEBODY SMELLS PROTEIN POWDER."),
+                (panel: "lobby", text: "THEY WAKE UP ON RUBBER FLOORING, UNDER A HUMMING NEON SIGN."),
+                (who: "uruk", text: "BRO. BRO! WE'RE OUR CHARACTERS. LOOK AT THESE TRAPS!"),
+                (who: "felyna", text: "THIS IS TOO REAL TO BE FAKE. THE CARPET SMELLS LIKE FEET AND DESTINY."),
+                (who: "andead", text: "(grunt?)", picto: ["question", "food"]),
+                (who: "otto", text: "ANDREW SAYS HE'S A ZOMBIE NOW. AND HUNGRY. CLASSIC DM."),
+                (who: "flo", text: "WELCOME TO GOLDS GAINS! NO MEMBERSHIP? NO PROBLEM. YOU JUST CAN'T LEAVE!"),
+                (who: "flo", text: "EARN A GOLD MEMBERSHIP CARD AND THE DOOR OPENS. FOUR SILVERS MAKE A GOLD!"),
+                (who: "uruk", text: "A PYRAMID OF CARDS? BROS, I KNOW AN OPPORTUNITY WHEN I SEE ONE."),
+            ],
+        ),
+    ],
+    credits: [],
+)

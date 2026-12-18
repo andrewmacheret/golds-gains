@@ -416,6 +416,7 @@ Bosses (8): training dummy, Trent, Logan, Brody, Squeak, Hydra-Shawn, DOD, MIL. 
 - **Palette:** a custom ~32-color palette shared by everything, so the game looks unified on a low budget.
 - **Animation:** 4–8 frame loops for core actions. Squash and stretch on jumps and throws. Expressive idles (Andead's jaw falls off, Otto checks a spreadsheet, Felyna's familiars nuzzle, Uruk flexes at mirrors).
 - **UI:** a custom pixel font. Dialog boxes with portraits. Andead "speaks" in pictograms.
+- **Story scenes (built):** `assets/scenes.ron` holds the cast and the scenes; each plays once per save slot, outside the room sim, so replays and determinism never see it. A line types out over a dialog box with the speaker's portrait and name tag (Andead's lines are pictograms, voiced as grunts) and pushes a voice line. Any joined player's press finishes the line, then advances; Esc or Start skips the scene. Lines can bring up 2x-scaled storyboard panels drawn in `whey_view::story` (the intro's table, dice roll, whisk and gym lobby); scenes without one play over the dimmed room. A scene triggers on `new_game`, on a zone's first room (`zone:<P|1..6|F>`) or on a room code (`room:1-B1`), so scenes for rooms that don't exist yet attach when the rooms land. The intro, *Session Zero*, plays before the first room of a new game.
 - **Pipeline (recommended):**
   - Sprites are authored by the AI build sessions as **palette-indexed text sprite files** that are compiled into texture atlases.
   - They're version-controlled, editable, consistent, and need no extra software.

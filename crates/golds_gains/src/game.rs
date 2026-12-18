@@ -18,10 +18,12 @@ pub use self::menus::{MENU_ITEMS, MenuItem, OPTION_ITEMS, OptionItem};
 use crate::hotreload::Watcher;
 use crate::players::{Device, DeviceState, Players};
 use crate::saves::{SLOTS, Save, Slot};
+use crate::scenes::Scenes;
 use crate::settings::Settings;
 use crate::sfx::sfx_for;
 
 mod menus;
+mod story;
 
 /// All timers count 60 Hz ticks.
 const CLEARED_TICKS: u32 = 180;
@@ -121,6 +123,10 @@ pub enum Screen {
         sel: usize,
     },
     End,
+    /// A story scene's dialog (see [`story`]); `music` is the scene's own track, if it has one.
+    Scene {
+        music: Option<&'static str>,
+    },
 }
 
 impl Screen {
@@ -235,6 +241,11 @@ pub struct Game {
     keycaps: Vec<(DeviceKind, whey_view::glyph::Act, String)>,
     /// Menus ignore input until every key is let go (after rebinding a key that's still down).
     input_lock: bool,
+    scenes: Scenes,
+    /// The scene playing, if any.
+    story: Option<story::Story>,
+    /// Scene lines started this frame, for their voices; the shell drains them.
+    pub said: Vec<crate::voices::Line>,
 }
 
 /// Find a room by number (`2` matches `02_rerack`, else the 2nd file), file key, or part of the key.
@@ -272,6 +283,7 @@ impl Game {
         let room_path = rooms[room_idx].clone();
         let def = RoomDef::load(&room_path).map_err(|e| e.to_string())?;
         let barks = Barks::load(assets)?;
+        let scenes = Scenes::load(assets)?;
         Ok(Game {
             assets: assets.to_path_buf(),
             world: World::new(&def),
@@ -313,6 +325,9 @@ impl Game {
             controls_gen: 0,
             keycaps: Vec::new(),
             input_lock: false,
+            scenes,
+            story: None,
+            said: Vec::new(),
         })
         .map(|mut g| {
             g.refresh_slots();
@@ -439,6 +454,7 @@ impl Game {
         self.rooms = whey_sim::room_files(&self.assets);
         if self.room_idx + 1 < self.rooms.len() && self.load_room(self.room_idx + 1) {
             self.show_card();
+            self.play_room_scenes();
         } else {
             self.save_recording();
             self.screen = Screen::End;
@@ -591,6 +607,7 @@ impl Game {
             Screen::Cleared { t } => self.cleared_frame(inp, t + steps),
             Screen::RestDay { sel } => self.rest_day_frame(inp, sel),
             Screen::End => self.end_frame(inp),
+            Screen::Scene { .. } => self.scene_frame(inp, steps),
         }
         self.prev_held = inp.devices.iter().map(|(d, st)| (*d, st.held)).collect();
         self.poll_t += steps;
@@ -720,6 +737,7 @@ impl Game {
         if start && !self.players.list.is_empty() {
             self.sounds.push(Sfx::Blip);
             self.start_playing(Device::KeysA);
+            self.play_room_scenes();
             self.players.mask_all();
         }
     }
@@ -1186,6 +1204,7 @@ impl Game {
                 ui::the_end(c, art, self.frame, hud.device.unwrap_or(md));
                 draw_toast(c, art, &hud, 330);
             }
+            Screen::Scene { .. } => self.draw_scene(c),
             Screen::Menu { .. }
             | Screen::MenuHelp
             | Screen::Slots { .. }
@@ -1401,7 +1420,9 @@ mod tests {
         click(&mut g, press(Device::KeysA, Buttons::JUMP));
         assert_eq!(g.screen, Screen::TITLE);
         click(&mut g, press(Device::KeysA, Buttons::JUMP));
-        assert!(matches!(g.screen, Screen::Card { .. }));
+        assert!(matches!(g.screen, Screen::Scene { .. }), "a new game opens on the intro");
+        click(&mut g, FrameInput { pause: true, ..idle() });
+        assert!(matches!(g.screen, Screen::Card { .. }), "Esc skips it");
         click(&mut g, FrameInput { pause: true, ..idle() });
         choose(&mut g, PauseItem::Quit);
         assert!(g.quit);
@@ -1693,6 +1714,121 @@ mod tests {
             g.frame(&idle(), 1);
         }
         assert!(g.voices.contains(&proffee), "a new visit does: {:?}", g.voices);
+    }
+
+    /// A lobby playing save slot 1, with nobody joined yet.
+    fn slot_lobby() -> Game {
+        let mut g = lobby();
+        g.slot = Some(0);
+        g.progress = Save::default();
+        g
+    }
+
+    /// Press `inp` (resting on `rest` in between) until the scene moves on. Returns the
+    /// presses it took.
+    fn next_line_with(g: &mut Game, inp: &FrameInput, rest: &FrameInput) -> usize {
+        let at = g.scene_at();
+        for n in 1..10 {
+            for _ in 0..12 {
+                g.frame(rest, 1);
+            }
+            g.frame(inp, 1);
+            g.frame(rest, 1);
+            if g.scene_at() != at {
+                return n;
+            }
+        }
+        panic!("stuck on {at:?}")
+    }
+
+    fn next_line(g: &mut Game, inp: &FrameInput) -> usize {
+        next_line_with(g, inp, &idle())
+    }
+
+    #[test]
+    fn the_intro_plays_once_per_slot_on_a_joined_players_presses() {
+        let mut g = slot_lobby();
+        let rest = FrameInput { devices: vec![(Device::Pad(0), DeviceState::default())], ..idle() };
+        let pad = |b: Buttons| {
+            let mut inp = press(Device::Pad(0), b);
+            inp.devices.push((Device::KeysA, DeviceState::default()));
+            inp
+        };
+        for _ in 0..2 {
+            g.frame(&pad(Buttons::JUMP), 1);
+            g.frame(&rest, 1);
+        }
+        assert_eq!(g.screen, Screen::Scene { music: Some("main_theme") });
+        assert_eq!(g.scene_at(), Some(("intro".into(), 0)));
+        // Only the joined pad moves it on: a keyboard nobody plays on doesn't.
+        for _ in 0..200 {
+            g.frame(&rest, 1);
+        }
+        let mut stray = press(Device::KeysB, Buttons::JUMP);
+        stray.devices.push((Device::Pad(0), DeviceState::default()));
+        g.frame(&stray, 1);
+        g.frame(&rest, 1);
+        assert_eq!(g.scene_at(), Some(("intro".into(), 0)));
+        assert_eq!(next_line_with(&mut g, &pad(Buttons::A1), &rest), 1, "typed out already");
+        assert_eq!(g.scene_at(), Some(("intro".into(), 1)));
+        assert!(g.said.iter().any(|l| l.speaker == whey_sfx::voice::Speaker::Other), "the DM speaks up");
+        assert_eq!(next_line_with(&mut g, &pad(Buttons::A1), &rest), 2, "one press types it out, the next moves on");
+        while matches!(g.screen, Screen::Scene { .. }) {
+            next_line_with(&mut g, &pad(Buttons::A1), &rest);
+        }
+        assert!(matches!(g.screen, Screen::Card { .. }), "then the room's card");
+        assert!(g.progress.scenes.contains("intro"));
+        assert!(g.slots[0].save().is_some_and(|s| s.scenes.contains("intro")), "saved with the slot");
+        // Back to the title and in again: straight to the card.
+        g.return_to_title();
+        g.screen = Screen::TITLE;
+        g.frame(&pad(Buttons::JUMP), 1);
+        assert!(matches!(g.screen, Screen::Card { .. }), "seen already: {:?}", g.screen);
+    }
+
+    #[test]
+    fn scenes_skip_on_esc_or_start_and_need_a_slot() {
+        for skip in [
+            FrameInput { pause: true, ..idle() },
+            FrameInput { devices: vec![(Device::KeysA, DeviceState { start: true, ..Default::default() })], ..idle() },
+        ] {
+            let mut g = slot_lobby();
+            click(&mut g, FrameInput { enter: true, ..idle() });
+            assert!(matches!(g.screen, Screen::Scene { .. }));
+            next_line(&mut g, &FrameInput { enter: true, ..idle() });
+            click(&mut g, skip);
+            assert!(matches!(g.screen, Screen::Card { .. }));
+            assert!(g.progress.scenes.contains("intro"), "skipped counts as seen");
+        }
+        let mut g = lobby();
+        click(&mut g, FrameInput { enter: true, ..idle() });
+        assert!(matches!(g.screen, Screen::Card { .. }), "no slot, no scenes");
+    }
+
+    #[test]
+    fn draws_story_scenes() {
+        let shots = std::env::var_os("GG_SHOTS").map(PathBuf::from);
+        let mut g = slot_lobby();
+        let mut c = Canvas::new(whey_view::W, whey_view::H);
+        click(&mut g, FrameInput { enter: true, ..idle() });
+        let mut n = 0;
+        while let Some((id, line)) = g.scene_at() {
+            for _ in 0..45 {
+                g.frame(&idle(), 1);
+            }
+            if !g.line_done() {
+                click(&mut g, FrameInput { enter: true, ..idle() });
+            }
+            g.draw(&mut c);
+            if let Some(dir) = &shots {
+                std::fs::create_dir_all(dir).unwrap();
+                c.save_png(&dir.join(format!("scene-{id}-{line:02}.png"))).unwrap();
+            }
+            click(&mut g, FrameInput { enter: true, ..idle() });
+            n += 1;
+            assert!(n < 100);
+        }
+        assert!(n >= 10);
     }
 
     #[test]

@@ -26,6 +26,8 @@ pub struct Save {
     pub silver: BTreeMap<String, u32>,
     /// Collectibles picked up, by id.
     pub collectibles: BTreeSet<String>,
+    /// Story scenes already played (ids from assets/scenes.ron).
+    pub scenes: BTreeSet<String>,
 }
 
 /// What's in a slot file.
