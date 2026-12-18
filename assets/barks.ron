@@ -36,6 +36,12 @@
         felyna: "A padlock. No keys grow in this forest.",
         otto: "Padlock. Key lookup returned #N/A.",
     ),
+    Breaker: (
+        uruk: "The breaker! Lights back on, by MUSCLE.",
+        andead: "(grunt!)",
+        felyna: "The breaker. Way up, and stiff as a board.",
+        otto: "Main breaker. Rusted. Not for noodle arms.",
+    ),
 
     // Buttons and targets.
     PressurePlate: (
@@ -73,6 +79,12 @@
         andead: "(grunt)",
         felyna: "A target. I aim to please.",
         otto: "A target. Hit rate so far: 0%.",
+    ),
+    Valve: (
+        uruk: "A valve in a pipe box. My hand won't fit.",
+        andead: "(grunt)",
+        felyna: "The shower valve. Behind a grate, of course.",
+        otto: "A valve behind a grate. Needs a small hand.",
     ),
 
     // Scales.

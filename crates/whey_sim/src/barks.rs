@@ -28,6 +28,7 @@ pub enum Thing {
     HeavyLever,
     Pin,
     Padlock,
+    Breaker,
     // Buttons and targets.
     PressurePlate,
     Lift,
@@ -35,6 +36,7 @@ pub enum Thing {
     Bell,
     CurtainRope,
     Target,
+    Valve,
     // Scales.
     Scale,
     Podium,
@@ -84,18 +86,20 @@ pub enum Thing {
 }
 
 impl Thing {
-    pub const ALL: [Thing; 52] = [
+    pub const ALL: [Thing; 54] = [
         Thing::Lever,
         Thing::StiffLever,
         Thing::HeavyLever,
         Thing::Pin,
         Thing::Padlock,
+        Thing::Breaker,
         Thing::PressurePlate,
         Thing::Lift,
         Thing::Buzzer,
         Thing::Bell,
         Thing::CurtainRope,
         Thing::Target,
+        Thing::Valve,
         Thing::Scale,
         Thing::Podium,
         Thing::Door,
@@ -147,12 +151,14 @@ impl Thing {
             Thing::HeavyLever => "Heavy lever",
             Thing::Pin => "Pin lever",
             Thing::Padlock => "Padlock",
+            Thing::Breaker => "Breaker (stiff lever: the lights)",
             Thing::PressurePlate => "Pressure plate",
             Thing::Lift => "Lift",
             Thing::Buzzer => "Buzzer",
             Thing::Bell => "Bell",
             Thing::CurtainRope => "Curtain rope",
             Thing::Target => "Target",
+            Thing::Valve => "Shower valve (a hand turns it)",
             Thing::Scale => "Scale",
             Thing::Podium => "Podium scale",
             Thing::Door => "Door",
@@ -207,6 +213,7 @@ pub fn andead_acts_on(t: Thing) -> bool {
         | Thing::HeavyLever
         | Thing::Pin
         | Thing::Padlock
+        | Thing::Breaker
         | Thing::PressurePlate
         | Thing::Lift
         | Thing::Scale
@@ -227,6 +234,7 @@ pub fn andead_acts_on(t: Thing) -> bool {
         | Thing::Bell
         | Thing::CurtainRope
         | Thing::Target
+        | Thing::Valve
         | Thing::Door
         | Thing::Hatch
         | Thing::Shutter
@@ -375,6 +383,7 @@ fn lever_thing(heavy: bool, stiff: bool, look: Option<&str>) -> Thing {
     match look {
         Some("pin") => Thing::Pin,
         Some("padlock") => Thing::Padlock,
+        Some("breaker") => Thing::Breaker,
         _ if heavy => Thing::HeavyLever,
         _ if stiff => Thing::StiffLever,
         _ => Thing::Lever,
@@ -385,6 +394,7 @@ fn button_thing(target: bool, only: Option<Hit>, look: Option<&str>) -> Option<T
     match (target, look) {
         (true, Some("buzzer")) => Some(Thing::Buzzer),
         (true, Some("bell")) => Some(Thing::Bell),
+        (true, Some("valve")) => Some(Thing::Valve),
         (true, Some("curtain_rope")) => Some(Thing::CurtainRope),
         // A gust target is the revolving door's jam: the door itself barks.
         (true, None) if only == Some(Hit::Gust) => None,
@@ -432,8 +442,20 @@ pub fn prop_thing(sprite: &str) -> Option<Thing> {
 pub const DECOR_PROPS: &[&str] = &["desk", "vending_machine"];
 
 /// Every look a room may give a lever, button or gate, and so a bark (see the classifiers above).
-pub const KNOWN_LOOKS: &[&str] =
-    &["pin", "padlock", "buzzer", "bell", "curtain_rope", "lift", "shutter", "curtain", "revdoor", "pallet"];
+pub const KNOWN_LOOKS: &[&str] = &[
+    "pin",
+    "padlock",
+    "buzzer",
+    "bell",
+    "curtain_rope",
+    "lift",
+    "shutter",
+    "curtain",
+    "revdoor",
+    "pallet",
+    "breaker",
+    "valve",
+];
 
 fn refill_thing(r: Refill) -> Thing {
     match r {

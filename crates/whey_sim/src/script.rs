@@ -60,6 +60,7 @@ fn subject(s: &str) -> Option<usize> {
     match s {
         "clippy" => Some(crate::body::CLIPPY),
         "jimothy" => Some(crate::body::JIMOTHY),
+        "pete" => Some(crate::body::PETE),
         _ => HeroId::parse(s).map(|h| h.index()),
     }
 }

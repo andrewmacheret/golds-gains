@@ -1,0 +1,92 @@
+# Lights Out: pitch dark until the breaker's back on. Sweet Pete lights what he crawls near.
+# A skeleton rat waits behind the locker-room mirror, the outlet and the shower valve are
+# past it, and the stiff breaker is up two runs of climbing holds in the shower.
+
+as felyna                  # the rat sees her through the glass and comes to the mirror
+walk_to 11
+until enemy 0 before 14 within 300
+tap DI                     # Sweet Pete
+expect pete alive
+press R                    # crawl up to the glass: the rat lights up and Andead charges
+until enemy 0 asleep within 300
+release
+tap 3                      # back home, Pete
+expect not pete alive
+
+as otto                    # through the broken mirror, past the bone pile, to the outlet
+walk_to 23
+tap 3                      # Clippy
+expect clippy alive
+press U
+until clippy above 12 within 300
+release
+press R
+until clippy past 24.5 within 300
+wait 4
+release
+tap I                      # turn the valve: the shower washes the salt away
+expect gate salt_step open
+expect gate salt_ledge open
+tap 3
+
+as felyna                  # Pete into the shower and up beside the lower holds
+walk_to 26
+tap DI
+press R
+until pete past 32 within 600
+wait 6                     # snug against the pillar
+release
+press U
+until pete above 13 within 300
+release
+
+as uruk                    # up the lit holds to the step
+walk_to 32
+press U
+tap J
+until uruk climbing within 60
+until not uruk climbing within 300
+release                    # a hop off the top, and right onto the step
+press R
+until uruk grounded within 60
+release
+expect uruk above 12
+
+as felyna                  # Pete across the washed step and up beside the top holds
+press U                    # up to the corner,
+until pete above 12 within 60
+wait 12
+release
+press R                    # across the washed step,
+until pete past 33 within 60
+wait 4
+release
+press U                    # and up beside the top holds
+until pete above 7 within 300
+release
+
+as uruk                    # to the top and the breaker
+press U
+until uruk climbing within 10
+until not uruk climbing within 300
+release
+press R
+until uruk grounded within 60
+release
+walk_to 36
+tap I
+expect lever breaker on    # LIGHTS!
+
+as felyna
+tap 3
+walk_to 1.5
+
+as otto
+walk_to 1.5
+
+as uruk                    # down off the ledge and out
+walk_to 1.5 900
+
+as andead
+walk_to 1.5
+until cleared within 60

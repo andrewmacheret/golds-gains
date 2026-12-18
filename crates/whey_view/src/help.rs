@@ -216,7 +216,7 @@ pub const HEROES: [HeroHelp; 4] = [
             ),
             learned(
                 &[Act::Down, Act::A1],
-                "POWERPOINT SLIDE",
+                "PPT SLIDE",
                 Pip,
                 "GREASES THE FLOOR AHEAD. A CHARGING ANDEAD SLIDES THROUGH EVERYONE TO THE WALL.",
                 whey_sim::Ability::Slide,

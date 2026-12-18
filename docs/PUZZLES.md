@@ -479,6 +479,19 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
   - A reassembled skeleton can be charged again.
   - A downed hero is revived by Uruk at the Protein Station.
 - **Sign:** "SHOWERS ARE NOT A SALT FLAT. STOP TAKING THE SALT."
+- **As built (room 12, BUILT):**
+  1. Pete lights the skeleton rat, which stands behind a gym mirror. Andead sees it through the glass and charges, breaking the mirror and knocking the rat into a bone pile.
+  2. Otto sends Clippy through the pipe grate to turn the valve. The water washes the salt away.
+  3. Felyna steers Pete into the shower and up the wall to light the lower holds, and Uruk climbs to a one-tile step.
+  4. Pete crosses and climbs to light the upper holds. Uruk climbs on and pulls the stiff breaker. The lights come on and the exit door opens.
+  - **Deviations:**
+    - The mirror in front of the rat keeps Andead essential, because it blocks chalk and darts.
+    - The valve is a hand-only target inside a grated pipe box, so only Clippy reaches it. This also covers "Andead would smash the valve".
+    - The climb is two pillars with a step between them.
+    - An extra salt strip on the shower ceiling and a stall wall keep Pete from lighting the upper holds early.
+    - The exit is a door that the breaker opens.
+    - Otto never meets the rat, because it's behind the glass.
+  - **Known alternate:** Uruk can super-jump off a braced Andead to skip the lower holds. It still needs all four heroes and is no simpler.
 
 ### 2-2 · Pre-Workout ★3 (new)
 *Teaches Uruk's Supplement Problem as a jump budget.*
@@ -1066,5 +1079,6 @@ Design calls the build made without the user, for review. Each keeps the room's 
 - **The Swarm (2-4)** is one body (`swarm.rs`): drained, pouring, then out as a mass that chases the nearest *running* hero. Sleeping Gas turns it into a 40×32 heap you can stand on. Andead's charge scatters it back down the drain, and any toot, belch or snack nearby wakes it.
 - **PowerPoint Slide** (Otto, DOWN + {A1}, 1 Battery, learned at the Zone 3 vending machine): greases his tile and up to 4 tiles ahead (one patch at a time). A charging Andead who reaches it goes *slick*: he knocks out every awake enemy he passes through and stops only at a wall, which uses up the grease.
 - **Super Clippy** (from Squeak): Clippy can pull stiff levers and carry items up to 25 lb.
+- **2-1 adds two barked objects,** the breaker (a stiff lever with `look: "breaker"`) and the shower valve (a hand-only target with `look: "valve"`).
 - **Silver is saved:** clearing 2-B, 5-2, 5-B or 6-B banks one Silver card for that room in the save slot.
 - **Silver cards** are counted in the world state (`World::silver`), shown top-right on the HUD once you have one, and announced on the clear card of 2-B, 5-2, 5-B and 6-B.

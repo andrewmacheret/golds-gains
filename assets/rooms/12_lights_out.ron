@@ -1,0 +1,48 @@
+Room(
+    name: "Lights Out",
+    subtitle: "Somebody pulled the breaker. Somebody also took all the salt.",
+    hints: [
+        "It's pitch dark, and Andead only charges what he can see. Felyna's Sweet Pete ({DOWN}+{INTERACT}) lights up everything near him. The skeleton rat presses up against the mirror to get at you: light it up and Andead goes straight through the glass.",
+        "Pete can light the lower holds any time, but salt on the step and up top sends him home. Otto charges up at the outlet past the mirror and sends Clippy ({A3}) through the pipe grate to turn the shower valve ({INTERACT}): the water washes the salt away.",
+        "Uruk only grabs holds he can see ({UP}). Park Pete beside the lower holds and climb to the step. Then {SWAP} to Felyna, crawl Pete across the step and up beside the top holds, and finish the climb. The breaker is stiff: Uruk pulls it ({INTERACT}).",
+    ],
+    dark: true,
+    lights: Some(Lever("breaker")),
+    tiles: r#"
+########################################
+####.........#.............#c..........#
+####.........#.............#...........#
+####.........#.............#......z.k..#
+####.........#.............#.....H######
+####.........#.............#.....H######
+####.........#.............#.....H######
+####.........#.............#.....H######
+####.........#.............#.....H######
+####.........#.............#.....H######
+####.........#.............#.....H######
+####.........#..........####.....x######
+####.........#..........|v##....H#######
+####.........#..........####....H#######
+####.........M.............#....H#######
+####.........M.............#....H#######
+####.........M.............#....H#######
+####.........M.............#....H#######
+#..d.........M..................H#######
+#e..s.UAFO.a.M..r......o........H#######
+########################################
+########################################
+"#,
+    entities: [
+        Sign(at: 'a', text: "SHOWERS ARE NOT A SALT FLAT. STOP TAKING THE SALT."),
+        Refill(at: 's', item: Station),
+        Refill(at: 'o', item: Outlet),
+        Rat(at: 'r', facing: Left, skeleton: true),
+        Button(at: 'v', id: "valve", target: true, latch: true, only: Some(Hand), look: Some("valve")),
+        Gate(at: 'x', id: "salt_step", size: (1, 1), mode: Salt, cond: Button("valve"), latch: true),
+        Gate(at: 'z', id: "salt_ledge", size: (5, 1), mode: Salt, cond: Button("valve"), latch: true),
+        Gate(at: 'c', id: "salt_ceiling", size: (11, 1), mode: Salt, cond: Button("valve"), latch: true),
+        Lever(at: 'k', id: "breaker", stiff: true, look: Some("breaker")),
+        Gate(at: 'd', id: "exit_door", size: (1, 2), mode: Door, cond: Lever("breaker"), latch: true),
+        Exit(at: 'e', size: Some((2, 2))),
+    ],
+)
