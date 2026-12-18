@@ -7,8 +7,8 @@ use whey_view::Hud;
 use whey_view::story::{self, Dialog, PICTO_TICKS};
 
 use super::{FrameInput, Game, Screen};
-use crate::music;
 use crate::voices;
+use crate::{music, scenes};
 
 /// A press only counts once a line has been up this long, so one press can't eat two lines.
 const LINE_MIN_TICKS: u32 = 8;
@@ -20,6 +20,8 @@ const TYPED: u32 = 100_000;
 pub(super) enum After {
     /// The room's title card.
     Card,
+    /// The credits roll (after the ending).
+    Credits,
 }
 
 pub(super) struct Story {
@@ -190,8 +192,46 @@ impl Game {
         let after = self.story.take().map_or(After::Card, |s| s.after);
         match after {
             After::Card => self.show_card(),
+            After::Credits => self.screen = Screen::Credits { t: 0 },
         }
         self.players.mask_all();
+    }
+
+    /// After the finale's clear, in a save slot: the ending (once per slot), then the
+    /// credits. Returns false elsewhere, so the plain end screen shows.
+    pub(super) fn play_ending(&mut self) -> bool {
+        if self.slot.is_none() || self.room_codes().get(self.room_idx).copied().flatten() != Some(scenes::FINALE) {
+            return false;
+        }
+        let queue: Vec<usize> = self
+            .scenes
+            .ending()
+            .into_iter()
+            .filter(|&i| !self.progress.scenes.contains(&self.scenes.scenes[i].id))
+            .collect();
+        if !self.start_story(queue, After::Credits, false) {
+            self.screen = Screen::Credits { t: 0 };
+        }
+        true
+    }
+
+    /// The credits roll: Esc or Start skips; once it has rolled, any press goes to the title.
+    pub(super) fn credits_frame(&mut self, inp: &FrameInput, t: u32, steps: u32) {
+        let t = t.saturating_add(steps);
+        self.screen = Screen::Credits { t };
+        let k = self.menu_keys(inp);
+        let skip = inp.pause || k.back || inp.devices.iter().any(|(_, st)| st.start);
+        let done = t >= story::credits_len(&self.scenes.credits);
+        if skip || (done && (k.ok || self.card_key(inp))) {
+            self.sounds.push(Sfx::Blip);
+            self.load_room(0);
+            self.return_to_title();
+        }
+    }
+
+    pub(super) fn draw_credits(&self, c: &mut Canvas, t: u32) {
+        let device = self.players.list.first().map(|p| p.device.kind()).unwrap_or(self.menu_device);
+        story::credits(c, &self.view.art, &self.scenes.credits, t, device);
     }
 
     /// The scene playing and its line, for tests.

@@ -105,7 +105,9 @@ twenties, and a gym that's too real to be fake. Scenes are dialog boxes with por
 answers in pictograms) and storyboard panels. Any joined player's button types out a line, then
 moves on; Esc or Start skips the scene. Each scene plays once per save slot (only when playing
 a slot, so `--room` and PgUp/PgDn skip them). Scenes live in `assets/scenes.ron`, triggered by
-`new_game`, a zone (`zone:1`) or a room code (`room:1-B1`); `--check` validates them.
+`new_game`, a zone (`zone:1`) or a room code (`room:1-B1`); `--check` validates them. Every
+zone opens with a short scene and every boss gets a line or two first. Clearing the finale (MIL)
+in a slot plays the ending, then the credits roll (Esc or Start skips).
 
 ### Options
 

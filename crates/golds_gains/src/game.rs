@@ -127,6 +127,10 @@ pub enum Screen {
     Scene {
         music: Option<&'static str>,
     },
+    /// The credits roll after the ending, `t` ticks in.
+    Credits {
+        t: u32,
+    },
 }
 
 impl Screen {
@@ -457,7 +461,9 @@ impl Game {
             self.play_room_scenes();
         } else {
             self.save_recording();
-            self.screen = Screen::End;
+            if !self.play_ending() {
+                self.screen = Screen::End;
+            }
         }
         self.players.mask_all();
     }
@@ -608,6 +614,7 @@ impl Game {
             Screen::RestDay { sel } => self.rest_day_frame(inp, sel),
             Screen::End => self.end_frame(inp),
             Screen::Scene { .. } => self.scene_frame(inp, steps),
+            Screen::Credits { t } => self.credits_frame(inp, t, steps),
         }
         self.prev_held = inp.devices.iter().map(|(d, st)| (*d, st.held)).collect();
         self.poll_t += steps;
@@ -1205,6 +1212,7 @@ impl Game {
                 draw_toast(c, art, &hud, 330);
             }
             Screen::Scene { .. } => self.draw_scene(c),
+            Screen::Credits { t } => self.draw_credits(c, t),
             Screen::Menu { .. }
             | Screen::MenuHelp
             | Screen::Slots { .. }
@@ -1784,6 +1792,53 @@ mod tests {
         g.screen = Screen::TITLE;
         g.frame(&pad(Buttons::JUMP), 1);
         assert!(matches!(g.screen, Screen::Card { .. }), "seen already: {:?}", g.screen);
+    }
+
+    #[test]
+    fn the_ending_plays_then_the_credits_roll_back_to_the_title() {
+        let shots = std::env::var_os("GG_SHOTS").map(PathBuf::from);
+        let shoot = |g: &Game, name: String| {
+            let mut c = Canvas::new(whey_view::W, whey_view::H);
+            g.draw(&mut c);
+            if let Some(dir) = &shots {
+                std::fs::create_dir_all(dir).unwrap();
+                c.save_png(&dir.join(format!("{name}.png"))).unwrap();
+            }
+        };
+        let enter = || FrameInput { enter: true, ..idle() };
+        let mut g = slot_lobby();
+        click(&mut g, enter());
+        click(&mut g, FrameInput { pause: true, ..idle() });
+        assert!(matches!(g.screen, Screen::Card { .. }));
+        assert!(!g.play_ending(), "only after the finale");
+        assert!(g.start_story(g.scenes.ending(), story::After::Credits, false));
+        while let Some((id, line)) = g.scene_at() {
+            for _ in 0..45 {
+                g.frame(&idle(), 1);
+            }
+            shoot(&g, format!("scene-{id}-{line:02}"));
+            next_line(&mut g, &enter());
+        }
+        assert!(matches!(g.screen, Screen::Credits { .. }), "{:?}", g.screen);
+        assert!(g.progress.scenes.contains("ending"));
+        assert_eq!(crate::music::cue(g.screen, &g.def), crate::music::CREDITS);
+        click(&mut g, enter());
+        assert!(matches!(g.screen, Screen::Credits { .. }), "Jump can't cut the roll short");
+        let len = whey_view::story::credits_len(&g.scenes.credits);
+        for _ in 0..len / 2 {
+            g.frame(&idle(), 1);
+        }
+        shoot(&g, "credits-mid".into());
+        for _ in 0..len {
+            g.frame(&idle(), 1);
+        }
+        shoot(&g, "credits-end".into());
+        click(&mut g, enter());
+        assert!(matches!(g.screen, Screen::Menu { .. }), "{:?}", g.screen);
+        // Esc skips the roll.
+        g.screen = Screen::Credits { t: 0 };
+        click(&mut g, FrameInput { pause: true, ..idle() });
+        assert!(matches!(g.screen, Screen::Menu { .. }));
     }
 
     #[test]

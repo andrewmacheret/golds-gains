@@ -21,6 +21,8 @@ use crate::music;
 
 /// Every zone, in story order.
 pub const ZONES: [&str; 8] = ["P", "1", "2", "3", "4", "5", "6", "F"];
+/// The last room's code: clearing it plays the ending and the credits.
+pub const FINALE: &str = "F";
 
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(default)]
@@ -127,6 +129,11 @@ impl Scenes {
     fn at(&self, t: &Trigger) -> impl Iterator<Item = usize> + '_ {
         let t = t.clone();
         (0..self.scenes.len()).filter(move |&i| Trigger::parse(&self.scenes[i].at).as_ref() == Some(&t))
+    }
+
+    /// The scenes (indices) that play after the finale, before the credits.
+    pub fn ending(&self) -> Vec<usize> {
+        self.at(&Trigger::Ending).collect()
     }
 
     /// The scenes (indices) that play before room `idx`, given every room's code (`None` for

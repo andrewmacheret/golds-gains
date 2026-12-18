@@ -92,7 +92,7 @@ pub fn cue(screen: Screen, def: &RoomDef) -> &str {
         | Screen::Title { .. }
         | Screen::Options { from: Origin::Title, .. }
         | Screen::Remap { from: Origin::Title, .. } => TITLE,
-        Screen::End => CREDITS,
+        Screen::End | Screen::Credits { .. } => CREDITS,
         Screen::Scene { music: Some(id) } => id,
         _ => room_track(def),
     }

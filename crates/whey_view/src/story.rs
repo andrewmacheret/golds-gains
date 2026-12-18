@@ -10,7 +10,7 @@ use crate::ui::{big_text, big_width, hint_centred};
 use crate::{W, draw_sprite};
 
 /// Storyboard panels scenes can show (`panel: "..."` in assets/scenes.ron).
-pub const PANELS: &[&str] = &["table", "roll", "whisk", "lobby"];
+pub const PANELS: &[&str] = &["table", "roll", "whisk", "lobby", "stairs", "home"];
 
 /// Width of the dialog text, for wrapping.
 pub const TEXT_W: i32 = 500;
@@ -114,6 +114,8 @@ pub fn panel(c: &mut Canvas, art: &Art, name: &str, t: u32) {
         "roll" => roll(&mut p, art, t),
         "whisk" => whisk(&mut p, art, t),
         "lobby" => lobby(&mut p, art, t),
+        "stairs" => stairs(&mut p, art, t),
+        "home" => home(&mut p, art, t),
         _ => p.clear(art.color("bg_mid")),
     }
     let big = p.scaled(2);
@@ -162,11 +164,21 @@ const FRIENDS: [&str; 4] = ["cut.friend.a", "cut.friend.b", "cut.friend.c", "cut
 
 /// Friday night: four friends at the kitchen table.
 fn table(p: &mut Canvas, art: &Art, t: u32) {
+    kitchen(p, art, t, false);
+}
+
+/// The kitchen table, at night or (`dawn`) the morning after.
+fn kitchen(p: &mut Canvas, art: &Art, t: u32, dawn: bool) {
     let (ink, cream) = (art.color("ink"), art.color("cream"));
     p.clear(art.color("bg_mid"));
-    // A window with the moon.
-    p.panel(14, 12, 34, 30, art.color("bg_deep"), art.color("brown"));
-    p.disc(38, 22, 5, cream, 255);
+    // A window with the moon, or the sun coming up.
+    if dawn {
+        p.panel(14, 12, 34, 30, art.color("pink"), art.color("brown"));
+        p.disc(24, 40, 8, art.color("gold"), 255);
+    } else {
+        p.panel(14, 12, 34, 30, art.color("bg_deep"), art.color("brown"));
+        p.disc(38, 22, 5, cream, 255);
+    }
     p.fill_rect(31, 12, 1, 30, art.color("brown"));
     // The lamp and its pool of light.
     p.line(120, 0, 120, 14, ink);
@@ -275,4 +287,85 @@ fn lobby(p: &mut Canvas, art: &Art, t: u32) {
     if t < 12 {
         p.fill_rect_a(0, 0, 240, 114, art.color("cream"), (230 - t * 19) as u8);
     }
+}
+
+/// The fallen minions wave the heroes off as they climb the stairs to a glowing exit.
+fn stairs(p: &mut Canvas, art: &Art, t: u32) {
+    p.clear(art.color("bg_deep"));
+    for ty in 0..6 {
+        for tx in 0..15 {
+            draw_sprite(p, art, "bg.wall", 0, tx * 16, ty * 16, &Blit::default());
+        }
+    }
+    floor(p, art, 96);
+    // Five steps up to the door.
+    for k in 0..5 {
+        let (x, y) = (100 + k * 26, 96 - (k + 1) * 13);
+        p.fill_rect(x, y, 240 - x, 96 - y, art.color("brown_dark"));
+        p.fill_rect(x, y, 240 - x, 2, art.color("orange"));
+    }
+    p.disc(220, 18, 30, art.color("gold"), 50);
+    p.panel(206, 3, 28, 28, art.color("cream"), art.color("gold_dark"));
+    p.text(211, 13, "EXIT", art.color("ink"));
+    for (k, who) in ["rat.idle", "skel.idle", "salmonleena.idle"].iter().enumerate() {
+        let wave = ((t / 10 + k as u32) % 2) as i32;
+        draw_sprite(p, art, who, t, 14 + k as i32 * 24, 95 - wave, &Blit::default());
+    }
+    for (k, hero) in ["uruk", "andead", "felyna", "otto"].iter().enumerate() {
+        let x = 86 + (t as i32 * 2 / 3 - k as i32 * 18).max(0);
+        if x >= 194 {
+            continue; // through the door
+        }
+        let y = if x < 100 { 95 } else { 95 - ((x - 100) / 26 + 1).min(5) * 13 };
+        draw_sprite(p, art, &format!("{hero}.idle"), t + k as u32 * 7, x, y, &Blit::default());
+    }
+}
+
+/// Back at the kitchen table, as the sun comes up, four d20s still showing 20.
+fn home(p: &mut Canvas, art: &Art, t: u32) {
+    kitchen(p, art, t, true);
+    if t < 12 {
+        p.fill_rect_a(0, 0, 240, 114, art.color("cream"), (230 - t * 19) as u8);
+    }
+}
+
+/// Ticks per pixel the credits scroll.
+const CREDITS_SPEED: u32 = 2;
+
+fn credit_height(line: &str) -> i32 {
+    match line {
+        "" => 10,
+        l if l.starts_with("# ") => 26,
+        _ => 13,
+    }
+}
+
+/// Ticks until the credits have rolled up to their last line.
+pub fn credits_len(lines: &[String]) -> u32 {
+    let h: i32 = lines.iter().map(|l| credit_height(l)).sum();
+    (h + crate::H as i32 / 2) as u32 * CREDITS_SPEED
+}
+
+/// The credits roll, `t` ticks in: `# ` lines are gold headings, the rest cream, and an
+/// empty line is a gap. Holds on the last line once it reaches the middle of the screen.
+pub fn credits(c: &mut Canvas, art: &Art, lines: &[String], t: u32, device: DeviceKind) {
+    let (ink, gold, cream) = (art.color("ink"), art.color("gold"), art.color("cream"));
+    c.clear(art.color("bg_deep"));
+    let scroll = (t.min(credits_len(lines)) / CREDITS_SPEED) as i32;
+    let mut y = crate::H as i32 - scroll;
+    for line in lines {
+        let h = credit_height(line);
+        if y > -h && y < crate::H as i32 {
+            if let Some(head) = line.strip_prefix("# ") {
+                big_text(c, W as i32 / 2 - big_width(head, 2) / 2, y + 6, head, 2, gold, ink);
+            } else {
+                c.text(W as i32 / 2 - text_width(line) / 2, y, line, cream);
+            }
+        }
+        y += h;
+    }
+    let done = t >= credits_len(lines);
+    let hints: &[(Act, &str)] = if done { &[(Act::Jump, "TITLE")] } else { &[(Act::Pause, "SKIP")] };
+    c.fill_rect_a(0, 340, W as i32, 20, ink, 220);
+    hint_centred(c, art, 346, hints, device, gold);
 }
