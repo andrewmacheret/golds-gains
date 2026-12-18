@@ -1,7 +1,7 @@
 //! HUD and full-screen cards (title, banner, pause, clear, end).
 
 use whey_art::{Art, Blit, Canvas, Rgba, font};
-use whey_sim::body::{CLIPPY, Form, Kind};
+use whey_sim::body::{CLIPPY, Form, Kind, PETE};
 use whey_sim::heroes::{ANDEAD, FELYNA, OTTO, URUK};
 use whey_sim::room::RoomDef;
 use whey_sim::world::Charge;
@@ -109,9 +109,11 @@ fn hero_status(art: &Art, w: &World, h: usize, claimed: bool) -> (String, Rgba) 
         URUK if hs.haste > 0 => (format!("PRE x{}", hs.haste), art.color("gold")),
         ANDEAD if hs.charge != Charge::Idle => ("CHARGE!".into(), art.color("red")),
         ANDEAD if hs.hauling => ("HAULING".into(), art.color("gold")),
+        ANDEAD if hs.hooked.is_some() => ("HOOKED".into(), art.color("gold")),
         ANDEAD if hs.braced => ("BRACED".into(), art.color("gold")),
         ANDEAD if !claimed && !hs.anchored => ("FOLLOW".into(), art.color("grey_light")),
         FELYNA if hs.familiar => ("JIMOTHY".into(), art.color("gas")),
+        FELYNA if w.bodies[PETE].alive => ("PETE".into(), art.color("gas")),
         FELYNA if hs.form != Form::Elf => (hs.form.name().to_uppercase(), art.color("gas")),
         OTTO if hs.fleeing => ("NOPE!".into(), art.color("red")),
         OTTO if hs.frozen.is_some() => ("FROZEN".into(), art.color("blue")),
@@ -137,6 +139,8 @@ mod keys {
     ];
     pub const BRACED: &[Key] = &[(A1, "STAND UP", false)];
     pub const ANDEAD: &[Key] = &[(Attack, "SMASH", true), (A1, "BACK DAY", false), (Interact, "LEVER", false)];
+    pub const HOOK: &[Key] = &[(Interact, "HOOK CRATE", false), (Attack, "SMASH", true), (A1, "BACK DAY", false)];
+    pub const HOOKED: &[Key] = &[(LeftRight, "DRAG / PUSH", false), (Interact, "LET GO", false)];
     pub const HAUL: &[Key] = &[(Interact, "HAUL URUK", false), (Attack, "SMASH", true), (A1, "BACK DAY", false)];
     pub const HAULING: &[Key] = &[(LeftRight, "DRAG TO HIS REFILL", false), (Interact, "LET GO", false)];
     pub const DOWNED: &[Key] = &[(Jump, "HOLD: BACK TO START", false)];
@@ -148,13 +152,33 @@ mod keys {
         (A3, "PANTHER", false),
         (Interact, "JIMOTHY", false),
     ];
+    /// Felyna once she has Sweet Pete: DOWN + INTERACT calls him ("+" joins two keycaps).
+    pub const ELF_PETE: &[Key] = &[
+        (Attack, "BELCH", true),
+        (A1, "FLAME", true),
+        (A2, "SLEEP", true),
+        (A3, "PANTHER", false),
+        (Interact, "JIMOTHY", false),
+        (Down, "+", false),
+        (Interact, "PETE", false),
+    ];
+    pub const PETE: &[Key] = &[(Move, "STEER PETE", false), (A3, "RECALL", false)];
     pub const PANTHER: &[Key] = &[(Attack, "POUNCE", false), (A3, "ELF (TOOT!)", false)];
     pub const CLIPPY: &[Key] = &[(Move, "CLIPPY", false), (Interact, "USE", false), (A3, "RECALL", false)];
     pub const AIM: &[Key] = &[(LeftRight, "PICK A FRIEND, LET GO TO CAST", false)];
     pub const OTTO: &[Key] =
         &[(Attack, "SLICER", false), (A1, "SHEET", true), (A2, "FREEZE", true), (A3, "CLIPPY", true)];
+    /// Otto facing a bone pile with the Staff: DOWN + A3 raises it.
+    pub const STAFF: &[Key] = &[
+        (Attack, "SLICER", false),
+        (A1, "SHEET", true),
+        (A2, "FREEZE", true),
+        (A3, "CLIPPY", true),
+        (Down, "+", false),
+        (A3, "RAISE", true),
+    ];
     #[cfg(test)]
-    pub const ALL: [&[Key]; 16] = [
+    pub const ALL: [&[Key]; 21] = [
         SET_DOWN,
         CARRY,
         CLIMB,
@@ -170,6 +194,11 @@ mod keys {
         CLIPPY,
         AIM,
         OTTO,
+        ELF_PETE,
+        PETE,
+        HOOK,
+        HOOKED,
+        STAFF,
         &[],
     ];
 }
@@ -178,7 +207,7 @@ mod keys {
 fn needs(name: &str) -> Option<Ability> {
     Some(match name {
         "CHALK" => Ability::ChalkBullet,
-        "SLEEP GAS" => Ability::SleepingGas,
+        "SLEEP GAS" | "SLEEP" => Ability::SleepingGas,
         "SHEET" => Ability::ProtectSheet,
         "FREEZE" => Ability::FreezePanes,
         "PITCH" => Ability::MlmPitch,
@@ -215,15 +244,20 @@ fn state_keys(w: &World, h: usize) -> &'static [Key] {
         URUK => keys::URUK,
         ANDEAD if hs.braced => keys::BRACED,
         ANDEAD if hs.hauling => keys::HAULING,
+        ANDEAD if hs.hooked.is_some() => keys::HOOKED,
         ANDEAD if whey_sim::heroes::can_haul(w) => keys::HAUL,
+        ANDEAD if w.knows(Ability::Meathooks) && whey_sim::heroes::hookable(w).is_some() => keys::HOOK,
         ANDEAD => keys::ANDEAD,
         FELYNA if hs.familiar => keys::JIMOTHY,
+        FELYNA if w.bodies[PETE].alive => keys::PETE,
         FELYNA => match hs.form {
+            Form::Elf if w.knows(Ability::Pete) => keys::ELF_PETE,
             Form::Elf => keys::ELF,
             Form::Panther => keys::PANTHER,
         },
         _ if w.bodies[CLIPPY].alive => keys::CLIPPY,
         _ if hs.aim.is_some() => keys::AIM,
+        _ if w.knows(Ability::Staff) && whey_sim::heroes::bone_pile(w).is_some() => keys::STAFF,
         _ => keys::OTTO,
     }
 }
@@ -243,10 +277,24 @@ fn menu_pills(hud: &Hud) -> Vec<(Act, &'static str)> {
 fn hints_width(pills: &[(Act, &str)], keys: &[Key], d: DeviceKind) -> i32 {
     let mut wpx = glyph::hint_row_width(pills, d) + pills.len() as i32;
     for (k, (a, name, cost)) in keys.iter().enumerate() {
-        wpx += if k == 0 { 15 } else { 10 } + glyph::keycap_width(d, *a) + 3 + whey_art::canvas::text_width(name) + 1;
+        wpx += gap_before(keys, k) + glyph::keycap_width(d, *a);
+        wpx += if *name == "+" {
+            2 + whey_art::canvas::text_width("+") + 1
+        } else {
+            3 + whey_art::canvas::text_width(name) + 1
+        };
         wpx += if *cost { 9 } else { 0 };
     }
     wpx
+}
+
+/// Space before bottom-row entry `k`: wide between entries, tight after a "+" combo joiner.
+fn gap_before(keys: &[Key], k: usize) -> i32 {
+    match k {
+        0 => 15,
+        _ if keys[k - 1].1 == "+" => 2,
+        _ => 10,
+    }
 }
 
 /// The bottom row while playing: menu and swap pills, then P1's hero's own buttons.
@@ -266,9 +314,10 @@ pub fn play_hints(c: &mut Canvas, art: &Art, w: &World, hud: &Hud) {
         x += 15;
         for (k, (a, name, cost)) in keys.iter().enumerate() {
             if k > 0 {
-                x += 10;
+                x += gap_before(&keys, k);
             }
-            x += glyph::keycap(c, art, x, 348, d, *a) + 3;
+            x += glyph::keycap(c, art, x, 348, d, *a);
+            x += if *name == "+" { 2 } else { 3 };
             x += c.text_outline(x, 348, name, cream, art.color("ink"));
             if *cost {
                 draw_sprite_centred(c, art, PIP_ICONS[h], 0, x + 5, 351, &Blit::default());
@@ -298,7 +347,14 @@ pub fn top_strip(c: &mut Canvas, art: &Art, def: &RoomDef, w: &World, hud: &Hud)
         c.fill_rect_a(320 - tw / 2 - 3, 40, tw + 6, 11, ink, 220);
         c.text(320 - tw / 2, 42, t, art.color("cream"));
     }
-    let _ = (def, w);
+    if w.silver > 0 {
+        let s = format!("x{}", w.silver);
+        let tw = whey_art::canvas::text_width(&s);
+        c.fill_rect_a(618 - tw, 26, tw + 20, 13, ink, 170);
+        draw_sprite_centred(c, art, "silver_card", 0, 627, 32, &Blit::default());
+        c.text(620 - tw, 29, &s, art.color("grey_light"));
+    }
+    let _ = def;
 }
 
 /// The room's title card: number, name and subtitle, and once a key will start the room, a
@@ -320,6 +376,11 @@ pub fn banner(c: &mut Canvas, art: &Art, def: &RoomDef, hud: &Hud) {
     let name = def.name.to_uppercase();
     big_text(c, 320 - big_width(&name, 2) / 2, y + 18, &name, 2, art.color("gold"), ink);
     centred(c, y + 40, &def.subtitle, art.color("cream"), ink);
+    let arrivals = whey_sim::ability::arrivals(&def.key);
+    if !arrivals.is_empty() {
+        let t = if let Card::Up { t, .. } = hud.card { t } else { 0 };
+        reward_panel(c, art, y + 80, &def.key, &arrivals, false, t);
+    }
     if prompt {
         let s = if hud.device == Some(DeviceKind::Pad) { "PRESS ANY BUTTON" } else { "PRESS ANY KEY" };
         centred(c, y + 56, s, art.color("teal"), ink);
@@ -575,30 +636,59 @@ pub fn players_menu(c: &mut Canvas, art: &Art, slots: &[Slot], device: DeviceKin
     hint_centred(c, art, 346, &[(Act::LeftRight, "CHANGE HERO"), (Act::Pause, "BACK")], device, gold);
 }
 
-/// The room-clear card, with a reward card under it when the room teaches something.
+/// The Silver card a room hands over, as a reward-card row: its number and a line about it.
+fn silver_row(key: &str) -> Option<(String, &'static str)> {
+    let n = whey_sim::ability::room_number(key)?;
+    let i = whey_sim::ability::SILVER_ROOMS.iter().position(|&r| r == n)?;
+    let blurb = match i {
+        3 => "THAT'S ALL FOUR. THE VENDING MACHINE BY THE EXIT TAKES SILVER.",
+        _ => "COLLECT ALL FOUR. THE VENDING MACHINE BY THE EXIT TAKES SILVER.",
+    };
+    Some((format!("SILVER CARD #{}", i + 1), blurb))
+}
+
+/// A reward panel at `y`: the intro line, one row per ability, and the room's Silver card
+/// if `silver`. Returns its height.
+fn reward_panel(c: &mut Canvas, art: &Art, y: i32, key: &str, abilities: &[Ability], silver: bool, frame: u32) -> i32 {
+    let ink = art.color("ink");
+    let silver = silver.then(|| silver_row(key)).flatten();
+    let rows = abilities.len() as i32 + silver.is_some() as i32;
+    let h = 26 + rows * 30;
+    c.panel(60, y, 520, h, art.color("ink_soft"), art.color("gold"));
+    centred(c, y + 8, whey_sim::ability::reward_intro(key), art.color("gold"), ink);
+    for (k, a) in abilities.iter().enumerate() {
+        let ry = y + 26 + k as i32 * 30;
+        let help = &help::HEROES[a.hero()];
+        draw_sprite_centred(c, art, help.forms[0], frame, 86, ry + 14, &Blit::default());
+        c.text_outline(110, ry + 2, a.name(), art.color(help.colour), ink);
+        c.text_outline(110, ry + 13, a.blurb(), art.color("cream"), ink);
+    }
+    if let Some((name, blurb)) = silver {
+        let ry = y + 26 + abilities.len() as i32 * 30;
+        draw_sprite_centred(c, art, "silver_card", frame, 86, ry + 14, &Blit::default());
+        c.text_outline(110, ry + 2, &name, art.color("grey_light"), ink);
+        c.text_outline(110, ry + 13, blurb, art.color("cream"), ink);
+    }
+    h
+}
+
+/// The room-clear card, with a reward card under it when the room teaches something or hands
+/// over a Silver card.
 pub fn cleared(c: &mut Canvas, art: &Art, def: &RoomDef, ticks: u32, frame: u32, d: DeviceKind) {
     let ink = art.color("ink");
     let rewards = whey_sim::ability::rewards(&def.key);
-    dim(c, art, if rewards.is_empty() { 140 } else { 190 });
-    let top = if rewards.is_empty() { 120 } else { 60 };
+    let silver = whey_sim::ability::silver_reward(&def.key);
+    let card = !rewards.is_empty() || silver;
+    dim(c, art, if card { 190 } else { 140 });
+    let top = if card { 60 } else { 120 };
     let s = "ROOM CLEAR!";
     big_text(c, 320 - big_width(s, 4) / 2, top, s, 4, art.color("gold"), ink);
     centred(c, top + 40, &def.name.to_uppercase(), art.color("cream"), ink);
     let secs = ticks / 60;
     centred(c, top + 54, &format!("TIME {}:{:02}", secs / 60, secs % 60), art.color("grey_light"), ink);
     let mut y = top + 80;
-    if !rewards.is_empty() {
-        let h = 26 + rewards.len() as i32 * 30;
-        c.panel(60, y, 520, h, art.color("ink_soft"), art.color("gold"));
-        centred(c, y + 8, whey_sim::ability::reward_intro(&def.key), art.color("gold"), ink);
-        for (k, a) in rewards.iter().enumerate() {
-            let ry = y + 26 + k as i32 * 30;
-            let help = &help::HEROES[a.hero()];
-            draw_sprite_centred(c, art, help.forms[0], frame, 86, ry + 14, &Blit::default());
-            c.text_outline(110, ry + 2, a.name(), art.color(help.colour), ink);
-            c.text_outline(110, ry + 13, a.blurb(), art.color("cream"), ink);
-        }
-        y += h + 14;
+    if card {
+        y += reward_panel(c, art, y, &def.key, &rewards, silver, frame) + 14;
     }
     if (frame / 30).is_multiple_of(2) {
         hint_centred(c, art, y, &[(Act::Jump, "CONTINUE")], d, art.color("gold"));
@@ -645,9 +735,16 @@ mod tests {
             let w = whey_art::canvas::text_width(a.blurb());
             assert!(110 + w <= 574, "{a:?}: {w} px");
         }
-        for n in [4, 9, 10, 11] {
-            let s = whey_sim::ability::reward_intro(&format!("{n:02}_x"));
+        for n in [4, 9, 10, 11, 12, 16, 17, 20, 25, 27, 30, 35] {
+            let key = format!("{n:02}_x");
+            let s = whey_sim::ability::reward_intro(&key);
             assert!(whey_art::canvas::text_width(s) <= 510, "{s}");
+            if let Some((name, blurb)) = silver_row(&key) {
+                assert!(
+                    110 + whey_art::canvas::text_width(&name).max(whey_art::canvas::text_width(blurb)) <= 574,
+                    "{blurb}"
+                );
+            }
         }
     }
 }

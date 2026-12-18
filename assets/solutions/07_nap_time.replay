@@ -1,12 +1,12 @@
 room: 07_nap_time
 ticks: 3773
-hash: 9c7b7de45cd400ea
-check: 600 ccf5b23152a84d8f
-check: 1200 be2d0668fdf39951
-check: 1800 75a5d5afdf2dd839
-check: 2400 2dd6522d38b1790d
-check: 3000 a4d2705397d47dcf
-check: 3600 ef4492de4926d33a
+hash: 91cff3f6c70ea064
+check: 600 13a30f0dac9fa7d9
+check: 1200 583b412d6fa347ee
+check: 1800 2863e13c4f28d818
+check: 2400 31df9f7a76bbd28f
+check: 3000 43e50501f7feab5c
+check: 3600 8de3e04548fbb6f7
 ---
 0 F L
 59 F .

@@ -311,8 +311,9 @@ for now (saving progress comes later).
     mid-air as a step, roll a mirror in front of him so the ricochets fill his lift and snap his
     chain, pitch him Uplink, gas him while he listens, and SMASH the cage lock.
 
-Each room has one sign, and it's only there for flavor. Stuck? Open the menu for hints, or press
-F10 to watch the solution. Both are opt-in.
+Each room has one sign, and it's only there for flavor. Stuck? Open the menu and choose **Show
+hint** (or press F1 while paused) for the next hint, or press F10 to watch the solution. Both are
+opt-in.
 
 The first time a hero gets near something you can interact with, they say a short line about it
 (once per room), so you know what it is and who might handle it. Every line is in

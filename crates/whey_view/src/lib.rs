@@ -106,6 +106,7 @@ impl View {
         scene::bodies(c, art, w, &self.fx, hud);
         scene::projectiles(c, art, w);
         self.fx.draw(c, art);
+        scene::darkness(c, art, w);
         scene::overlays(c, art, w, hud, formulas);
         scene::signs(c, art, w, hud);
         scene::speech(c, art, w, &hud.barks);

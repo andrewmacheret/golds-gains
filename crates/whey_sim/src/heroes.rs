@@ -36,7 +36,7 @@ const URUK_THROWS: [(i32, i32); 4] = [(0, 0), (32, -48), (48, -64), (56, -88)];
 fn speed(w: &World, i: usize) -> i32 {
     match i {
         URUK => pxf(24),
-        ANDEAD if w.heroes[ANDEAD].hauling => pxf(12),
+        ANDEAD if w.heroes[ANDEAD].hauling || w.heroes[ANDEAD].hooked.is_some() => pxf(12),
         ANDEAD => pxf(18),
         FELYNA => match w.heroes[FELYNA].form {
             Form::Elf => pxf(22),
@@ -45,6 +45,7 @@ fn speed(w: &World, i: usize) -> i32 {
         OTTO => pxf(20),
         JIMOTHY => pxf(26),
         CLIPPY => px(2),
+        PETE => px(1),
         _ => pxf(10),
     }
 }
@@ -80,6 +81,10 @@ fn lift_limit(i: usize) -> Option<i32> {
     }
 }
 
+/// Super Clippy (after Squeak's Ring of Mage Fist) carries plates up to 25 lb and pulls stiff
+/// levers.
+pub const SUPER_CLIPPY_LIFT: i32 = 250;
+
 pub fn can_lift(w: &World, carrier: usize, j: usize) -> bool {
     let Some(limit) = lift_limit(carrier) else { return false };
     let o = &w.bodies[j];
@@ -88,14 +93,23 @@ pub fn can_lift(w: &World, carrier: usize, j: usize) -> bool {
     }
     let fam = carrier == JIMOTHY || carrier == CLIPPY;
     let ok_kind = match &o.kind {
-        Kind::Plate => o.weight <= if fam { 50 } else { limit },
+        Kind::Plate => {
+            o.weight
+                <= if carrier == CLIPPY && w.knows(Ability::SuperClippy) {
+                    SUPER_CLIPPY_LIFT
+                } else if fam {
+                    50
+                } else {
+                    limit
+                }
+        }
         Kind::Hero(_) | Kind::Jimothy => !fam && carrier < 4,
         Kind::Rat(_) | Kind::Archer(_) => carrier == URUK && !o.is_armored() && (o.asleep || o.stun > 0),
         // Exam dummies are bolted to their props.
         Kind::Dummy(d) => carrier == URUK && d.id.is_empty(),
-        Kind::Npc(_) => false,
-        Kind::Clippy => false,
-        Kind::Logan(_) => false,
+        // A raised skeleton: Uruk can carry it to where it should march.
+        Kind::Minion(_) => carrier == URUK,
+        Kind::Npc(_) | Kind::Clippy | Kind::Pete | Kind::Crate(_) | Kind::Logan(_) | Kind::Swarm(_) => false,
     };
     if !ok_kind {
         return false;
@@ -259,7 +273,8 @@ fn lever_at(w: &World, i: usize) -> Option<usize> {
 
 /// Pull a lever. A stiff one is rusted solid: only Uruk or Andead have the muscle.
 fn pull(w: &mut World, i: usize, li: usize) {
-    if w.levers[li].stiff && i != URUK && i != ANDEAD {
+    let super_clippy = i == CLIPPY && w.knows(Ability::SuperClippy);
+    if w.levers[li].stiff && i != URUK && i != ANDEAD && !super_clippy {
         let line = match i {
             CLIPPY => "It looks like you're pulling a lever. It's too stiff!",
             JIMOTHY => "*mrrp?* (too stiff)",
@@ -301,8 +316,14 @@ pub fn down(w: &mut World, hi: usize) {
             w.bodies[ANDEAD].resize_feet(16, ANDEAD_H);
         }
     }
+    if hi == ANDEAD {
+        unhook(w);
+    }
     if hi == FELYNA && w.heroes[FELYNA].familiar {
         dismiss_familiar(w, JIMOTHY);
+    }
+    if hi == FELYNA && w.bodies[PETE].alive {
+        dismiss_familiar(w, PETE);
     }
     if hi == OTTO && w.bodies[CLIPPY].alive {
         dismiss_familiar(w, CLIPPY);
@@ -344,11 +365,17 @@ pub fn dismiss_familiar(w: &mut World, i: usize) {
 fn summon(w: &mut World, fam: usize, owner: usize) {
     let (cx, y, facing) = {
         let o = &w.bodies[owner];
-        (o.cx(), if fam == CLIPPY { o.y - px(12) } else { o.bottom() - px(10) }, o.facing)
+        let y = match fam {
+            CLIPPY => o.y - px(12),
+            PETE => o.bottom() - px(6),
+            _ => o.bottom() - px(10),
+        };
+        (o.cx(), y, o.facing)
     };
+    let half = w.bodies[fam].w * SUB / 2;
     let b = &mut w.bodies[fam];
     b.alive = true;
-    b.x = cx - px(5);
+    b.x = cx - half;
     b.y = y;
     b.vx = 0;
     b.vy = 0;
@@ -524,14 +551,34 @@ pub fn update(w: &mut World) {
     if w.bodies[CLIPPY].alive {
         familiar(w, CLIPPY, OTTO);
     }
+    if w.bodies[PETE].alive {
+        familiar(w, PETE, FELYNA);
+    }
     andead_ai(w);
     haul(w);
+    hook(w);
+    minions(w);
     otto_flee(w);
     darts(w);
 }
 
 fn control(w: &mut World, i: usize) {
     if i == URUK {
+        // Swap away mid-pitch and Uruk just keeps talking, until somebody takes him back.
+        let u = &w.bodies[URUK];
+        let keep = w.heroes[URUK].pitching
+            && !w.heroes[URUK].claimed
+            && !w.heroes[URUK].downed
+            && u.grounded
+            && !u.frozen
+            && u.carried_by.is_none()
+            && u.flight.is_none()
+            && u.stun == 0;
+        if keep {
+            brake(w, URUK);
+            mlm_pitch(w);
+            return;
+        }
         w.heroes[URUK].pitching = false;
     }
     if w.heroes[i].downed {
@@ -591,10 +638,15 @@ fn control(w: &mut World, i: usize) {
         return;
     }
     // Channeling a familiar: the hero stands still, the familiar gets the input.
-    if (i == FELYNA && w.heroes[FELYNA].familiar) || (i == OTTO && w.bodies[CLIPPY].alive) {
+    if (i == FELYNA && (w.heroes[FELYNA].familiar || w.bodies[PETE].alive)) || (i == OTTO && w.bodies[CLIPPY].alive) {
         brake(w, i);
         if w.pressed(i, Buttons::A3) {
-            dismiss_familiar(w, if i == FELYNA { JIMOTHY } else { CLIPPY });
+            let fam = match i {
+                OTTO => CLIPPY,
+                _ if w.bodies[PETE].alive => PETE,
+                _ => JIMOTHY,
+            };
+            dismiss_familiar(w, fam);
         }
         return;
     }
@@ -624,7 +676,7 @@ fn control(w: &mut World, i: usize) {
         mlm_pitch(w);
         return;
     }
-    let hauling = i == ANDEAD && w.heroes[ANDEAD].hauling;
+    let hauling = i == ANDEAD && (w.heroes[ANDEAD].hauling || w.heroes[ANDEAD].hooked.is_some());
     if w.held(i, Buttons::UP) && w.bodies[i].carrying.is_none() && !hauling && can_climb_here(w, i) {
         w.heroes[i].climbing = true;
         w.bodies[i].fly = true;
@@ -681,7 +733,7 @@ fn jump(w: &mut World, i: usize) {
             return;
         }
         let mut v = jump_velocity(i);
-        if v == 0 || (i == ANDEAD && w.heroes[ANDEAD].hauling) {
+        if v == 0 || (i == ANDEAD && (w.heroes[ANDEAD].hauling || w.heroes[ANDEAD].hooked.is_some())) {
             w.heroes[i].jump_buffer = 0;
             return;
         }
@@ -767,7 +819,8 @@ fn climbable(w: &World, i: usize, t: crate::tiles::Tile) -> bool {
         Tile::Ladder => {
             !(i == FELYNA && w.heroes[FELYNA].form != Form::Elf) && !(i == ANDEAD && w.heroes[ANDEAD].braced)
         }
-        Tile::Holds => i == URUK,
+        // Nobody climbs holds they can't see.
+        Tile::Holds => i == URUK && w.lit(w.bodies[i].cx(), w.bodies[i].cy()),
         _ => false,
     }
 }
@@ -963,17 +1016,29 @@ fn andead_actions(w: &mut World) {
             stop_haul(w, None);
             return;
         }
+        if w.heroes[ANDEAD].hooked.is_some() {
+            unhook(w);
+            return;
+        }
         if can_haul(w) {
             w.heroes[ANDEAD].hauling = true;
             w.emit_at(Ev::Pickup(ANDEAD as u16), URUK);
             w.say(ANDEAD, "hrrng. GAINS.", 50);
             return;
         }
+        if let Some(c) = hookable(w) {
+            let dx = w.bodies[c].x - w.bodies[ANDEAD].x;
+            w.heroes[ANDEAD].hooked = Some(c as u16);
+            w.heroes[ANDEAD].hook_dx = dx;
+            w.emit_at(Ev::Pickup(c as u16), ANDEAD);
+            w.say(ANDEAD, "HOOKS.", 40);
+            return;
+        }
         if let Some(l) = lever_at(w, ANDEAD) {
             pull(w, ANDEAD, l);
         }
     }
-    if w.heroes[ANDEAD].hauling {
+    if w.heroes[ANDEAD].hauling || w.heroes[ANDEAD].hooked.is_some() {
         return;
     }
     if w.pressed(ANDEAD, Buttons::A1) && w.bodies[ANDEAD].grounded {
@@ -990,6 +1055,148 @@ fn andead_actions(w: &mut World) {
     }
     if w.heroes[ANDEAD].action > 0 {
         w.bodies[ANDEAD].vx = 0;
+    }
+}
+
+/// Logan's Meathooks: a heavy thing right in front of Andead, on the same floor.
+pub fn hookable(w: &World) -> Option<usize> {
+    if !w.knows(Ability::Meathooks) {
+        return None;
+    }
+    let a = &w.bodies[ANDEAD];
+    let ah = &w.heroes[ANDEAD];
+    if !a.grounded || ah.braced || ah.climbing || ah.hauling || ah.charge != Charge::Idle || a.frozen {
+        return None;
+    }
+    let r = if a.facing > 0 {
+        (a.right(), a.y, a.right() + px(6), a.bottom())
+    } else {
+        (a.x - px(6), a.y, a.x, a.bottom())
+    };
+    (FIRST_ENTITY..w.bodies.len()).find(|&j| {
+        let c = &w.bodies[j];
+        matches!(c.kind, Kind::Crate(_))
+            && c.alive
+            && c.grounded
+            && !c.frozen
+            && c.overlaps_rect(r)
+            && (c.bottom() - a.bottom()).abs() <= px(4)
+    })
+}
+
+pub fn unhook(w: &mut World) {
+    if let Some(c) = w.heroes[ANDEAD].hooked.take() {
+        w.bodies[c as usize].vx = 0;
+    }
+}
+
+/// Hooked: the crate moves at Andead's pace, dragged or pushed.
+fn hook(w: &mut World) {
+    let Some(c) = w.heroes[ANDEAD].hooked else { return };
+    let c = c as usize;
+    let (a, b) = (&w.bodies[ANDEAD], &w.bodies[c]);
+    let ok = !w.heroes[ANDEAD].downed
+        && !a.frozen
+        && !b.frozen
+        && a.carried_by.is_none()
+        && a.flight.is_none()
+        && b.alive
+        && (b.x - a.x - w.heroes[ANDEAD].hook_dx).abs() <= px(6)
+        && (b.bottom() - a.bottom()).abs() <= px(4);
+    if !ok {
+        unhook(w);
+        return;
+    }
+    w.bodies[c].vx = w.bodies[ANDEAD].vx;
+}
+
+/// The Staff of the Necrotrainer: an asleep skeleton rat (a bone pile) right in front of Otto.
+pub fn bone_pile(w: &World) -> Option<usize> {
+    let o = &w.bodies[OTTO];
+    let r = if o.facing > 0 {
+        (o.cx(), o.y - px(4), o.right() + tiles(1), o.bottom() + px(2))
+    } else {
+        (o.x - tiles(1), o.y - px(4), o.cx(), o.bottom() + px(2))
+    };
+    (FIRST_ENTITY..w.bodies.len()).find(|&j| {
+        let b = &w.bodies[j];
+        b.alive && b.is_skeleton() && b.asleep && b.carried_by.is_none() && b.flight.is_none() && b.overlaps_rect(r)
+    })
+}
+
+const MINION_NAMES: [&str; 5] = ["Sklevis Pressley", "Skelly Clarkson", "Bone Jovi", "Bonald McBonald", "Lady Jawjaw"];
+pub const MINION_WEIGHT: i32 = 600;
+const MINION_SPEED: i32 = 128;
+
+fn raise(w: &mut World, j: usize) {
+    for k in FIRST_ENTITY..w.bodies.len() {
+        if matches!(w.bodies[k].kind, Kind::Minion(_)) {
+            crumble(w, k);
+        }
+    }
+    let Kind::Rat(r) = &w.bodies[j].kind else { return };
+    let rat = r.name.clone();
+    let name = MINION_NAMES[w.rng.below(MINION_NAMES.len() as u32) as usize].to_string();
+    let f = w.bodies[OTTO].facing;
+    let b = &mut w.bodies[j];
+    b.kind = Kind::Minion(MinionAi { name: name.clone(), rat, marching: true });
+    b.asleep = false;
+    b.facing = f;
+    b.hp = 1;
+    b.max_hp = 1;
+    b.weight = MINION_WEIGHT;
+    b.stun = 0;
+    w.emit_at(Ev::Raise(j as u16), j);
+    w.say(j, &format!("{name}, reporting!"), 60);
+    w.say(OTTO, "RISE! (please?)", 50);
+}
+
+/// A minion takes one hit, then it's a bone pile again.
+pub fn crumble(w: &mut World, i: usize) {
+    let Kind::Minion(m) = &w.bodies[i].kind else { return };
+    let ai = RatAi {
+        state: RatState::Patrol,
+        cooldown: 0,
+        name: m.rat.clone(),
+        target: None,
+        plated: false,
+        skeleton: true,
+    };
+    w.drop_carried(i);
+    if let Some(c) = w.bodies[i].carried_by {
+        w.drop_carried(c as usize);
+    }
+    let b = &mut w.bodies[i];
+    b.kind = Kind::Rat(ai);
+    b.hp = 2;
+    b.max_hp = 2;
+    b.weight = crate::world::RAT_WEIGHT;
+    b.vx = 0;
+    b.asleep = false;
+    crate::enemies::put_to_sleep(w, i);
+    w.emit_at(Ev::Crumble(i as u16), i);
+}
+
+/// Raised skeletons march straight ahead until something stops them.
+fn minions(w: &mut World) {
+    for i in FIRST_ENTITY..w.bodies.len() {
+        let b = &w.bodies[i];
+        let Kind::Minion(m) = &b.kind else { continue };
+        if !b.alive || b.frozen {
+            continue;
+        }
+        if b.carried_by.is_some() {
+            if let Kind::Minion(m) = &mut w.bodies[i].kind {
+                m.marching = true;
+            }
+            continue;
+        }
+        if b.flight.is_some() || !b.grounded || b.stun > 0 {
+            continue;
+        }
+        let marching = m.marching;
+        let b = &mut w.bodies[i];
+        b.vx = if marching { b.facing * MINION_SPEED } else { approach(b.vx, 0, 48) };
     }
 }
 
@@ -1035,6 +1242,9 @@ fn felyna_actions(w: &mut World) {
             if w.pressed(FELYNA, Buttons::INTERACT) {
                 if let Some(l) = lever_at(w, FELYNA) {
                     pull(w, FELYNA, l);
+                } else if w.bodies[FELYNA].grounded && w.held(FELYNA, Buttons::DOWN) && w.knows(Ability::Pete) {
+                    summon(w, PETE, FELYNA);
+                    w.say(FELYNA, "Sweet Pete! Glow, baby.", 50);
                 } else if w.bodies[FELYNA].grounded {
                     summon(w, JIMOTHY, FELYNA);
                     w.say(FELYNA, "Jimothy! Go!", 40);
@@ -1325,6 +1535,11 @@ fn otto_actions(w: &mut World) {
         }
         return;
     }
+    if w.pressed(OTTO, Buttons::A1) && w.held(OTTO, Buttons::DOWN) && w.bodies[OTTO].grounded && w.knows(Ability::Slide)
+    {
+        slide(w);
+        return;
+    }
     if w.pressed(OTTO, Buttons::A1) && w.knows(Ability::ProtectSheet) {
         if w.heroes[OTTO].pips == 0 {
             out_of_pips(w, OTTO);
@@ -1350,6 +1565,17 @@ fn otto_actions(w: &mut World) {
         }
         return;
     }
+    if w.pressed(OTTO, Buttons::A3)
+        && w.bodies[OTTO].grounded
+        && w.held(OTTO, Buttons::DOWN)
+        && w.knows(Ability::Staff)
+        && let Some(j) = bone_pile(w)
+    {
+        if spend(w, OTTO) {
+            raise(w, j);
+        }
+        return;
+    }
     if w.pressed(OTTO, Buttons::A3) && w.bodies[OTTO].grounded {
         if !spend(w, OTTO) {
             return;
@@ -1366,6 +1592,43 @@ fn otto_actions(w: &mut World) {
     if w.pressed(OTTO, Buttons::ATTACK) {
         slicer(w);
     }
+}
+
+/// Tiles of floor a PowerPoint Slide greases: Otto's own and this many more ahead.
+pub const GREASE_AHEAD: i32 = 4;
+
+/// The floor patch Otto would grease from where he stands: the row under his feet, from his
+/// tile forward while there's open floor.
+pub fn grease_patch(w: &World) -> Option<crate::world::Grease> {
+    let o = &w.bodies[OTTO];
+    let ty = to_tile(o.bottom());
+    let f = if o.facing < 0 { -1 } else { 1 };
+    let x = to_tile(o.cx());
+    let floor = |x: i32| w.grid.get(x, ty).blocks(false) && !w.grid.get(x, ty - 1).blocks(false);
+    if !floor(x) {
+        return None;
+    }
+    let mut end = x;
+    while (end - x).abs() < GREASE_AHEAD && floor(end + f) {
+        end += f;
+    }
+    Some(crate::world::Grease { ty, x0: x.min(end), x1: x.max(end) })
+}
+
+/// PowerPoint Slide: grease the floor ahead (1 Battery, one patch at a time). Only Andead's
+/// charge cares: on grease it slides right through whatever it hits.
+fn slide(w: &mut World) {
+    let Some(g) = grease_patch(w) else {
+        w.say(OTTO, "Nothing here to grease.", 50);
+        w.emit_at(Ev::Fizzle, OTTO);
+        return;
+    };
+    if !spend(w, OTTO) {
+        return;
+    }
+    w.grease = Some(g);
+    w.emit(Ev::Grease, (g.x0 + g.x1 + 1) * 8, g.ty * 16);
+    w.say(OTTO, "Next slide!", 40);
 }
 
 fn cast_bubble(w: &mut World, t: Target) {
@@ -1549,6 +1812,10 @@ fn familiar(w: &mut World, i: usize, owner: usize) {
         return;
     }
     let input = if w.heroes[owner].claimed { w.cur[owner] } else { Buttons::NONE };
+    if i == PETE {
+        crawl(w, input);
+        return;
+    }
     if i == CLIPPY {
         let s = speed(w, i);
         let b = &mut w.bodies[i];
@@ -1580,8 +1847,39 @@ fn familiar(w: &mut World, i: usize, owner: usize) {
     }
 }
 
+/// Sweet Pete crawls over any surface (floors, walls, ceilings) but can't let go of it.
+fn crawl(w: &mut World, input: Buttons) {
+    let s = speed(w, PETE);
+    let (dx, dy) = (input.dx() * s, input.dy() * s);
+    let r = w.bodies[PETE].rect();
+    let shifted = |ox: i32, oy: i32| (r.0 + ox, r.1 + oy, r.2 + ox, r.3 + oy);
+    let ok = |q: (i32, i32, i32, i32)| {
+        !w.rect_blocked(q, false) && w.rect_blocked((q.0 - px(1), q.1 - px(1), q.2 + px(1), q.3 + px(1)), false)
+    };
+    let (vx, vy) = if ok(shifted(dx, dy)) {
+        (dx, dy)
+    } else if dx != 0 && ok(shifted(dx, 0)) {
+        (dx, 0)
+    } else if dy != 0 && ok(shifted(0, dy)) {
+        (0, dy)
+    } else {
+        (0, 0)
+    };
+    let b = &mut w.bodies[PETE];
+    b.vx = vx;
+    b.vy = vy;
+    if input.dx() != 0 {
+        b.facing = input.dx();
+    }
+}
+
 fn andead_ai(w: &mut World) {
     let a = ANDEAD;
+    if w.heroes[a].slick && w.heroes[a].charge != Charge::Charging {
+        // The slide's over, and so is the grease.
+        w.heroes[a].slick = false;
+        w.grease = None;
+    }
     let b = &w.bodies[a];
     if w.heroes[a].downed || b.frozen || b.carried_by.is_some() || b.flight.is_some() {
         w.heroes[a].charge = Charge::Idle;
@@ -1606,8 +1904,9 @@ fn andead_ai(w: &mut World) {
                 w.heroes[a].anchored = false;
                 w.bodies[a].facing = if dir == 0 { w.bodies[a].facing } else { dir };
                 w.drop_carried(a);
-                // Mid-haul he drops Uruk like a bad habit.
+                // Mid-haul he drops Uruk like a bad habit (and the hooks).
                 stop_haul(w, None);
+                unhook(w);
                 w.emit_at(Ev::ChargeAlert, a);
                 w.say(a, "!", 40);
                 return;
@@ -1619,6 +1918,11 @@ fn andead_ai(w: &mut World) {
             return;
         }
         Charge::Charging => {
+            if !w.heroes[a].slick && w.on_grease(a) {
+                w.heroes[a].slick = true;
+                w.emit_at(Ev::Slick, a);
+                w.say(a, "WHOA-OA-OA!", 50);
+            }
             let f = w.bodies[a].facing;
             w.bodies[a].vx = f * CHARGE_SPEED;
             // Crash through breakables ahead.
@@ -1683,7 +1987,7 @@ pub fn charge_target(w: &World) -> Option<usize> {
     let mut best: Option<(i32, usize)> = None;
     for j in FIRST_ENTITY..w.bodies.len() {
         let e = &w.bodies[j];
-        if !e.is_awake_enemy() || e.carried_by.is_some() {
+        if !e.is_awake_enemy() || e.carried_by.is_some() || !w.lit(e.cx(), e.cy()) {
             continue;
         }
         let dx = (e.cx() - ax).abs();
@@ -1709,8 +2013,8 @@ fn otto_flee(w: &mut World) {
     let mut near: Option<(i32, usize)> = None;
     for j in FIRST_ENTITY..w.bodies.len() {
         let e = &w.bodies[j];
-        let rat = matches!(e.kind, Kind::Rat(_)) || e.is_costume_up();
-        if !rat || !e.is_awake_enemy() || e.carried_by.is_some() {
+        let rat = matches!(e.kind, Kind::Rat(_) | Kind::Swarm(_)) || e.is_costume_up();
+        if !rat || !e.is_awake_enemy() || e.carried_by.is_some() || !w.lit(e.cx(), e.cy()) {
             continue;
         }
         let dx = (e.cx() - o.cx()).abs();
@@ -1800,18 +2104,29 @@ pub fn post_physics(w: &mut World) {
             }
         }
     }
-    // Andead's charge ends at the first thing he hits.
+    // Andead's charge ends at the first thing he hits. On grease he slides through it instead,
+    // flattening anything awake on the way, until a wall stops him.
     if w.heroes[ANDEAD].charge == Charge::Charging {
         let a = &w.bodies[ANDEAD];
         let f = a.facing;
+        let slick = w.heroes[ANDEAD].slick;
         let hit = (FIRST_ENTITY..w.bodies.len()).find(|&j| {
             let e = &w.bodies[j];
-            (e.alive && e.is_enemy() || e.is_costume_up()) && e.carried_by.is_none() && e.overlaps(a)
+            (e.alive && e.is_enemy() || e.is_costume_up())
+                && e.carried_by.is_none()
+                && e.overlaps(a)
+                && (!slick || e.is_awake_enemy() || e.is_costume_up())
         });
         if let Some(j) = hit
             && matches!(w.bodies[j].kind, Kind::Logan(_))
         {
             crate::logan::charge_bounce(w, j);
+        } else if let Some(j) = hit
+            && slick
+        {
+            w.hurt(j, ANDEAD_HIT, None);
+            w.emit_at(Ev::ChargeHit, ANDEAD);
+            w.say(ANDEAD, "WHEEEE!", 40);
         } else if let Some(j) = hit {
             w.hurt(j, ANDEAD_HIT, Some((f * px(4), -px(3))));
             if w.bodies[j].alive && !w.bodies[j].is_armored() {
@@ -1866,6 +2181,69 @@ pub fn post_physics(w: &mut World) {
     if w.bodies[CLIPPY].alive && (w.heroes[OTTO].downed || w.bodies[OTTO].frozen) {
         dismiss_familiar(w, CLIPPY);
     }
+    if w.bodies[PETE].alive
+        && (w.heroes[FELYNA].downed
+            || w.bodies[FELYNA].carried_by.is_some()
+            || w.bodies[FELYNA].frozen
+            || w.heroes[FELYNA].form != Form::Elf)
+    {
+        dismiss_familiar(w, PETE);
+    }
+    // Salt shrivels Pete straight back to Felyna.
+    if w.bodies[PETE].alive && touches(w, PETE, crate::tiles::Tile::Salt) {
+        w.say(PETE, "*sizzle*", 40);
+        dismiss_familiar(w, PETE);
+    }
+    // Meathooks: whichever of the two hit a wall holds the other back.
+    if let Some(c) = w.heroes[ANDEAD].hooked {
+        let c = c as usize;
+        let dx = w.heroes[ANDEAD].hook_dx;
+        if w.bodies[c].wall != 0 && !w.rect_blocked(moved(&w.bodies[ANDEAD], w.bodies[c].x - dx), false) {
+            w.bodies[ANDEAD].x = w.bodies[c].x - dx;
+        } else if w.bodies[ANDEAD].wall != 0 && !w.rect_blocked(moved(&w.bodies[c], w.bodies[ANDEAD].x + dx), false) {
+            w.bodies[c].x = w.bodies[ANDEAD].x + dx;
+        }
+        if !w.bodies[c].grounded {
+            unhook(w);
+        }
+    }
+    // A crate whose middle passes over a gap drops straight into it, lined up to bridge it.
+    for i in FIRST_ENTITY..w.bodies.len() {
+        let b = &w.bodies[i];
+        if !matches!(b.kind, Kind::Crate(_)) || !b.alive || !b.grounded || b.carried_by.is_some() || b.frozen {
+            continue;
+        }
+        let tx = to_tile(b.cx());
+        let x = tiles(tx);
+        let below = (x, b.bottom(), x + tiles(1), b.bottom() + px(1));
+        let gap = !w.rect_blocked(below, false)
+            && !w
+                .bodies
+                .iter()
+                .enumerate()
+                .any(|(j, o)| j != i && o.alive && w.is_platform_body(j) && o.overlaps_rect(below));
+        if gap && x != b.x && !w.rect_blocked(moved(b, x), false) {
+            if w.heroes[ANDEAD].hooked == Some(i as u16) {
+                unhook(w);
+            }
+            let b = &mut w.bodies[i];
+            b.x = x;
+            b.vx = 0;
+            b.grounded = false;
+        }
+    }
+    // A minion that walks into something stops there for good.
+    for i in FIRST_ENTITY..w.bodies.len() {
+        let wall = w.bodies[i].wall;
+        if wall != 0
+            && w.bodies[i].flight.is_none()
+            && let Kind::Minion(m) = &mut w.bodies[i].kind
+            && m.marching
+        {
+            m.marching = false;
+            w.bodies[i].vx = 0;
+        }
+    }
     // Panther pounce hits.
     if w.heroes[FELYNA].form == Form::Panther && w.heroes[FELYNA].action > 0 {
         let f = w.bodies[FELYNA].facing;
@@ -1884,15 +2262,28 @@ pub fn post_physics(w: &mut World) {
     }
 }
 
+fn moved(b: &Body, x: i32) -> (i32, i32, i32, i32) {
+    (x, b.y, x + b.w * SUB, b.bottom())
+}
+
+/// Whether body `i` overlaps any tile of type `t`.
+fn touches(w: &World, i: usize, t: crate::tiles::Tile) -> bool {
+    let r = w.bodies[i].rect();
+    (to_tile(r.1)..=to_tile(r.3 - 1)).any(|ty| (to_tile(r.0)..=to_tile(r.2 - 1)).any(|tx| w.grid.get(tx, ty) == t))
+}
+
 /// Fell off the bottom of the room. Heroes, plates and the rest go back to where they started
 /// the room, unhurt; enemies come back there asleep. Familiars just vanish.
 pub fn pit(w: &mut World, i: usize) {
     let (x, y) = (to_px(w.bodies[i].cx()), tiles(w.grid.h) / SUB - 8);
     w.emit(Ev::Pit(i as u16), x, y);
     w.drop_carried(i);
-    if matches!(w.bodies[i].kind, Kind::Jimothy | Kind::Clippy) {
+    if w.bodies[i].is_familiar() {
         dismiss_familiar(w, i);
         return;
+    }
+    if Some(i as u16) == w.heroes[ANDEAD].hooked {
+        unhook(w);
     }
     let b = &mut w.bodies[i];
     (b.x, b.y) = b.spawn;
@@ -1918,5 +2309,7 @@ pub fn pit(w: &mut World, i: usize) {
     } else if w.bodies[i].is_enemy() {
         w.bodies[i].hp = w.bodies[i].max_hp;
         crate::enemies::put_to_sleep(w, i);
+    } else if matches!(w.bodies[i].kind, Kind::Minion(_)) {
+        crumble(w, i);
     }
 }

@@ -45,6 +45,8 @@ pub enum GateMode {
     /// A gym mirror that rolls into place when the condition holds. Shattered, it rolls back
     /// in whole the next time the condition turns on.
     Mirror,
+    /// Salt that lies there until the condition holds (the shower runs), then washes away.
+    Salt,
 }
 
 /// What can press a target button.
@@ -173,6 +175,16 @@ pub enum EntityDef {
         /// A Bro Rat with a front plate: only Andead's charge or SMASH knocks it out.
         #[serde(default)]
         plated: bool,
+        /// A skeleton rat: gas does nothing; knocked out it's a bone pile that noise reassembles.
+        #[serde(default)]
+        skeleton: bool,
+    },
+    /// Something over 150 lb that only Andead's Meathooks move: dragged or pushed along the
+    /// floor, never up a ladder. In a pit it's a bridge. `look` picks the sprite (`"crate"`).
+    Crate {
+        at: char,
+        #[serde(default)]
+        look: Option<String>,
     },
     Archer {
         at: char,
@@ -233,6 +245,12 @@ pub enum EntityDef {
         at: char,
         lift: String,
         lock: String,
+        zone: (i32, i32, i32, i32),
+    },
+    /// The Swarm's drain: fifty rats pour out of it when a hero walks into `zone` (tiles x, y,
+    /// w, h). See [`crate::swarm`].
+    Swarm {
+        at: char,
         zone: (i32, i32, i32, i32),
     },
 }
@@ -343,7 +361,9 @@ impl EntityDef {
             | EntityDef::Refill { at, .. }
             | EntityDef::Shake { at }
             | EntityDef::Fountain { at }
-            | EntityDef::Logan { at, .. } => *at,
+            | EntityDef::Crate { at, .. }
+            | EntityDef::Logan { at, .. }
+            | EntityDef::Swarm { at, .. } => *at,
         }
     }
 }
@@ -364,6 +384,11 @@ struct RoomFile {
     /// Music track id (`assets/music/<id>.trk`); by default the room's zone picks it.
     #[serde(default)]
     music: Option<String>,
+    /// Pitch dark until `lights` holds (if ever): only Sweet Pete's glow shows anything.
+    #[serde(default)]
+    dark: bool,
+    #[serde(default)]
+    lights: Option<Cond>,
 }
 
 /// A parsed room, ready to build a `World` from.
@@ -383,6 +408,9 @@ pub struct RoomDef {
     pub entities: Vec<EntityDef>,
     /// Music track override (cosmetic: the sim never reads it).
     pub music: Option<String>,
+    /// Dark until `lights` holds (see [`crate::world::World::lit`]).
+    pub dark: bool,
+    pub lights: Option<Cond>,
 }
 
 impl RoomDef {
@@ -477,6 +505,8 @@ impl RoomDef {
             anchors,
             entities: file.entities,
             music: file.music,
+            dark: file.dark,
+            lights: file.lights,
         })
     }
 

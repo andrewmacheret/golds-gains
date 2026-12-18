@@ -2,7 +2,7 @@
 
 This is the room-by-room plan for the whole game: 27 puzzle rooms and 9 bosses or set pieces, from the lobby to MIL. Each entry gives the "aha," the setup, the one intended solution, each hero's job, what stops the shortcuts, and how every mistake can be undone without restarting the room.
 
-> **Status:** v3, **approved with changes** and reconciled with prototype revision 5. Rooms marked **BUILT** already exist in the prototype.
+> **Status:** v3, **approved with changes** and reconciled with prototype revision 5. Rooms marked **BUILT** already exist in the prototype. Stage 4 batch 1 built the whole Prologue and Zone 1 (P1–1-B2), and §4–§5 describe those rooms as built.
 >
 > **Your decisions:**
 > - 36 rooms.
@@ -16,7 +16,7 @@ This is the room-by-room plan for the whole game: 27 puzzle rooms and 9 bosses o
 > - **Uruk is the only lifter and thrower.** He lifts up to **150 lb**: Felyna, Otto, Jimothy, every weight plate, skeletons, and sleeping or stunned enemies. Nobody lifts Andead until the Belt.
 > - **Andead lifts nothing.** He pulls levers, including stiff ones.
 > - **Rage powers SMASH only.** SMASH is loud and wakes nearby sleepers. It's also the only thing that moves a **heavy lever**.
-> - **Only rat bites and dummy bonks down a hero.** Arrows and blasts knock heroes off ledges instead.
+> - **Only rat bites and dummy bonks down a hero.** Arrows and blasts knock heroes off ledges instead. (Batch 1 adds Logan's 45s, which down a hero on his cage floor.)
 > - **Getting back to the start:** a downed hero can hold Jump for 1 s to return to their start spot, still downed, where Uruk can reach them.
 > - **New in v3:** heavy objects over 150 lb (pallets, crates, racks, booth doors) need **Logan's Meathooks**, Andead's mid-game unlock. See §2.
 
@@ -36,7 +36,7 @@ This is the room-by-room plan for the whole game: 27 puzzle rooms and 9 bosses o
    The only true restart is the rare "everyone who can revive is down" case (rule 4).
 4. **A downed hero stays down until Uruk revives them** with Swoll Aura (1 Swoll). There is no auto-recovery.
    - **Hazard placement:** a hazard may down a hero only where Uruk can reach them and a Swoll refill is reachable. Anywhere else, a hit *shoves* the hero into a pit, which returns them to their start. For example, the Fastball archer's arrows knock heroes off the ledge (your idea).
-   - **Swoll Aura reaches through walls and bars** (radius 4), so a hero downed behind bars can still be revived.
+   - **Swoll Aura reaches through walls and bars** (radius 4 tiles), so a hero downed behind bars can still be revived.
    - **Downed heroes keep their weight.** They still press plates, which is a puzzle tool (P3, 2-3).
    - **If Uruk is downed** (your decision): Andead hauls him (drags him along the floor, which is allowed even before the Meathooks) to any refill that names Uruk, and the smell of protein wakes him. Uruk doesn't get up by himself.
      - If Andead spots an awake enemy mid-haul, he drops Uruk and charges.
@@ -44,7 +44,14 @@ This is the room-by-room plan for the whole game: 27 puzzle rooms and 9 bosses o
      - Every room with a hazard that can down a hero has an Uruk refill that Andead can drag him to along the floor from the start spot.
 5. **Low dexterity, fully deterministic.** No timing windows. Moving things are slow or can be frozen, and throws show an arc preview.
 6. **Everyone starts empty, and refills gate the order.** Each hero holds 1 unit. Where the refills sit, and whom they charge, sets the puzzle's order of operations.
-7. **One flavor sign per room.** Hints live in the pause menu (Clippy, three tiers), and F10 watches the solution.
+7. **One flavor sign per room.** Hints live in the pause menu (Clippy, three tiers; **F1** shows the next one while paused), and F10 watches the solution.
+
+**Uruk's Command** has three words:
+- **"STOP!"** halts a charging Andead.
+- **"HERE!"** walks Andead over to where Uruk is standing, even if someone is playing him, and parks him there. This is how rooms park him (1-1, Trent, Logan, and later 2-4 and 6-4).
+- **"HEEL!"** (pressing Command again) sends him back to following Uruk.
+
+When nobody is playing Andead, he follows Uruk unless he's braced or parked with HERE. A Command also ends his Back Day.
 
 **Passage types** decide who can go where:
 
@@ -77,6 +84,7 @@ This is the room-by-room plan for the whole game: 27 puzzle rooms and 9 bosses o
 | **DOD** | | Hammer of Measure Twice (SMASH shockwave flips and launches objects) | | |
 
 Changes from the GDD:
+- **As built:** a move is learned when its room is cleared, and a reward card on the clear screen announces it. Until then its button does nothing, it's missing from the HUD key guide, and it's greyed out on the help pages.
 - **Armadillo form is cut.** Felyna's forms are elf (140 lb) and panther (95 lb).
 - **Jimothy is 10 lb.** He fits vents and mouseholes, Uruk can throw him, he pulls normal (not stiff) levers, carries one small item, and steals from sleepers.
 - Sleeping Gas and Protect Sheet move to the end of the Prologue, because the built Zone 1 rooms need them.
@@ -101,17 +109,17 @@ Changes from the GDD:
 
 | # | Room | Type | ★ | Status |
 |---|---|---|---|---|
-| P1 | Check-In | room | 1 | new |
+| P1 | Check-In | room | 1 | **BUILT** |
 | P2 | DOD's Workshop | room | 1 | **BUILT** |
-| P3 | Rest Day | room | 2 | new |
-| PB | DOD's Final Exam | boss | 2 | new |
+| P3 | Rest Day | room | 2 | **BUILT** |
+| PB | DOD's Final Exam | boss | 2 | **BUILT** |
 | 1-1 | Always Rerack Your Weights | room | 2 | **BUILT** |
 | 1-2 | Mirror, Mirror | room | 2 | **BUILT** (revision 5) |
-| 1-3 | Nap Time | room | 2 | new |
+| 1-3 | Nap Time | room | 2 | **BUILT** |
 | 1-4 | Fastball Special | room | 3 | **BUILT** |
-| 1-5 | Salmonleena | room | 3 | new |
-| 1-B1 | Trent's Totally Legit Meet | boss (logic) | 3 | new |
-| 1-B2 | Logan the Broserker | boss | 3 | new |
+| 1-5 | Salmonleena | room | 3 | **BUILT** |
+| 1-B1 | Trent's Totally Legit Meet | boss (logic) | 3 | **BUILT** |
+| 1-B2 | Logan the Broserker | boss | 3 | **BUILT** |
 | 2-1 | Lights Out | room | 3 | new |
 | 2-2 | Pre-Workout | room | 3 | new |
 | 2-3 | Fine Print | room | 4 | new |
@@ -144,26 +152,32 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
 
 ## 4. Prologue: Lobby & DOD's Workshop
 
-### P1 · Check-In ★1 (new)
+### P1 · Check-In ★1 (BUILT)
 *Teaches swapping heroes, refills, and that each hero has a job nobody else can do.*
 - **Setup:** the Golds Gains lobby, which has four obstacles in a row:
-  - Flo's front desk, with the buzzer behind bars;
+  - Flo's front desk, with the buzzer up in the wall behind bars;
   - a security shutter;
   - a floor gap, with a forklift holding a pallet of Uplink starter kits above it on a **heavy lever**;
-  - a jammed revolving door, then a tall step up into the Members' Lounge.
+  - a jammed revolving door (its jam sits on the floor row and only turns in a gust), then a tall step up into the Members' Lounge, where a **stiff lever** lowers a rope ladder.
 - **Solution:**
-  1. Felyna and Otto touch the **Gassy Cola** by the door, and Andead eats the **Turkey Leg**.
+  1. Felyna and Otto touch the **Gassy Cola** by the start, and Andead eats the **Turkey Leg** beside it.
   2. Otto sends **Clippy** through the bars to press the buzzer, and the shutter lifts.
   3. **Andead SMASHes** the heavy lever. The forklift drops the pallet into the gap, where it becomes a bridge.
   4. **Felyna belches** the revolving door, which spins it open.
-  5. **Uruk jumps** the 4-tile step into the lounge and kicks down a rope ladder for the others.
+  5. **Uruk jumps** the 4-tile step into the lounge and pulls the stiff lever, which lowers the rope ladder for the others.
 - **Roles:**
   - Otto: Clippy through the bars.
   - Andead: SMASHes the heavy lever.
   - Felyna: Belch.
-  - Uruk: the high jump.
-- **Shortcut blockers:** bars stop Jimothy, only SMASH moves a heavy lever, nobody else can jump 4 tiles, and the door only turns in a gust.
-- **If it goes wrong:** there are no hazards in this room.
+  - Uruk: the high jump and the stiff lever.
+- **Shortcut blockers:**
+  - The bars stop Jimothy, and the buzzer only answers to a hand: a belch reaches it but doesn't ring it.
+  - Only SMASH moves a heavy lever, and nobody (not even Uruk) jumps the gap.
+  - The door only turns in a gust: darts, a thrown Otto and SMASH all leave it jammed.
+  - Nobody else can jump 4 tiles, even off Andead's back.
+  - Felyna's Butt Thruster gets her into the lounge, but the ladder lever is too stiff for her.
+  - The walls go all the way up, so a jump-throw can't put Otto over the shutter or the door.
+- **If it goes wrong:** there are no hazards in this room. Falling in the gap sends you back to the start. A wasted belch or battery is one walk back to the Cola, and a second SMASH flips the lever back but can't take the pallet back.
 - **Sign:** "WELCOME TO GOLDS GAINS. MEMBERSHIP IS FOREVER. (SEE CLAUSE 9.)"
 - **Wall:** "CLIMB OR DIE" is scrawled in dripping blood above the start. It's painted background art (`bg.climb_or_die`), not a sign.
 
@@ -172,49 +186,72 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
 - The prototype room as it is: Felyna burns the web facing away from it, Andead smashes the cracked wall, Clippy goes through the bars, and Uruk super-jumps off Andead to the stiff shelf lever. All four heroes are already required.
 - **Change:** none.
 
-### P3 · Rest Day ★2 (new)
+### P3 · Rest Day ★2 (BUILT)
 *Teaches that downed heroes stay down, that they still weigh on plates, that Swoll Aura revives them, and that the panther is light.*
 - **Setup:**
-  - The exit door stays open only while plate P carries at least 140 lb.
-  - P sits in a sparring cubby inside the door frame. It has cat flaps on both sides, a locked latch behind bars, and DOD's spring-loaded **sparring dummy**, which bonks anyone standing on P.
-  - The only **Protein Station** is past the door, on a high shelf.
-  - There's a **Wall Outlet** at the start.
+  - The exit door is up in a high passage, reached by a ladder from the start. It stays open only while plate P carries at least 140 lb. Past the door, a chute drops to the far floor and the exit.
+  - P sits in DOD's sparring cubby, at floor level right of the start: a latched door, a cat flap, then P with DOD's spring-loaded **sparring dummy** beside it (it bonks anyone standing on P), then a second cat flap on the far side.
+  - The cubby's latch lever is above it, behind bars.
+  - The only **Protein Station** is on a shelf right outside the far cat flap, high above the far floor.
+  - There's a **Proffee** (Uruk + Otto) at the start. It replaces the Wall Outlet, because the haul rule needs an Uruk refill on the floor.
 - **Solution:**
-  1. Otto charges at the outlet, and Clippy flips the cubby latch through the bars.
+  1. Otto charges at the Proffee, and Clippy flips the cubby latch through the bars from beside the ladder.
   2. Panther Felyna (95 lb) slips through the cat flap but is too light for P.
   3. She shifts back to elf (140 lb). *Toot.* The dummy bonks her and she's **downed**, but she's still 140 lb, so the door opens.
-  4. Andead braces under the shelf beyond the door, and Uruk super-jumps up to the Protein Station.
-  5. Back beside the cubby, Uruk's **Swoll Aura** revives Felyna through the wall.
-  6. She shifts to panther and leaves through the far cat flap.
+  4. Everyone else climbs the ladder, goes through the door and down the chute. Nobody needs to wait for her.
+  5. Andead braces under the shelf on the far floor, and Uruk super-jumps off his back up to the Protein Station.
+  6. The shelf is the only spot within the aura's 4 tiles of her, so from there Uruk's **Swoll Aura** revives Felyna through the wall.
+  7. She shifts to panther, leaves through the far cat flap and drops to the far floor. The door shuts behind her, but everyone is already past it.
 - **Roles:**
   - Felyna: panther to get in, elf to weigh enough.
   - Otto: Clippy on the latch.
   - Andead: Back Day.
   - Uruk: the super-jump and the revive.
 - **Shortcut blockers:**
-  - Only the panther fits a cat flap.
-  - Jimothy (10 lb) is too light.
-  - Uruk can't reach the Swoll without the brace.
-- **If it goes wrong:** a hero downed on P stays there safely until Uruk walks back to the station, which never runs out. There's no restart and no soft-lock.
+  - Only the panther fits a cat flap. Thrown heroes bounce off.
+  - The panther (95 lb) and Jimothy (10 lb) are too light for P.
+  - Only Clippy gets at the latch.
+  - Uruk can't reach the shelf without Andead's back.
+  - The aura only reaches her from the shelf, so the brace is needed to reach the revive spot, not the Swoll.
+- **If it goes wrong:**
+  - A downed Felyna can wait on P as long as it takes.
+  - Tapping out early (hold Jump) costs a trip round, not a restart: Uruk drops back, fills up at the Proffee and spots her at the start.
+  - A missed super-jump is just tried again, and a wasted battery is one walk back to the Proffee.
+  - A trapdoor in the cubby floor and a drop-through on the far floor both lead back to the start.
+  - If she gets bonked twice, the shelf station fills Uruk again for another spot.
+  - Gates never close on a body, so the door can't shut on anyone.
+  - There's no restart and no soft-lock.
 - **Sign:** "DOD SAYS: REST DAYS ARE PART OF THE PROGRAM."
 
-### PB · DOD's Final Exam ★2 (boss, new)
-*The Prologue exam: three "questions," each one a training dummy wearing a number. It rewards Chalk Bullet, Sleeping Gas and Protect Sheet, dispensed by the vending machine with DOD's voucher.*
-- **Q1, "Gravity":** dummy #1 hangs by a rope over a plate.
-  - Uruk throws elf Felyna onto the rope-anchor ledge.
+### PB · DOD's Final Exam ★2 (boss, BUILT)
+*The Prologue exam: three "questions," each one a training dummy wearing a number. It rewards Chalk Bullet, Sleeping Gas and Protect Sheet, dispensed by the vending machine with DOD's voucher (a reward card on the clear screen; DOD and the vending machine stand in the exit room).*
+- **Refills:** a Bowl of Beans and a Wall Outlet. There's no Rage refill, since the charge is free.
+- **Q1, "Gravity":** dummy #1 hangs by a rope over a plate in a sealed, barred shaft. The rope-anchor ledge is the exit room's roof.
+  - Uruk jump-throws elf Felyna, full of beans, onto the ledge. (He can also carry her up with a super-jump off Andead's back; that's still Uruk's lift.)
   - She turns her back to the rope and uses Fartflame, and the dummy drops onto the plate.
-- **Q2, "Leverage":** dummy #2 sits behind bars on a tilted rack.
-  - Clippy pulls the pin and it slides into the answer slot.
-- **Q3, "Self-control":** dummy #3 wears a **rat costume**, so it counts as an awake enemy, and a curtain hides it on the far side of an open trapdoor.
-  - Uruk pulls the stiff trapdoor lever *first*, which closes the trapdoor.
-  - Otto's Slicer then cuts the curtain rope.
-  - Andead sees the "rat," charges across the closed trapdoor and flattens dummy #3.
+- **Q2, "Leverage":** dummy #2 sits on a pinned rack in a floating barred cage.
+  - Otto charges at the outlet, and Clippy pulls the pin on the cage floor. The rack tips, and the dummy drops into its answer slot.
+- **Q3, "Self-control":** dummy #3 wears a **rat costume**, so it counts as an awake enemy (Andead charges it and Otto flees it). A curtain hides it on the far side of an open trapdoor.
+  - Uruk jumps onto a 3-tile perch and pulls the stiff trapdoor lever *first*, which closes the trapdoor.
+  - Otto's dart (Apply Slicer) then cuts the curtain rope, which sits in a 1-tile notch.
+  - Andead, waiting under the perch, sees the "rat," charges across the closed trapdoor and flattens dummy #3.
+- The exit opens once all three questions are answered.
 - **Roles:**
-  - Uruk: the throw and the stiff lever.
+  - Uruk: the throw, the perch and the stiff lever.
   - Felyna: Fartflame.
   - Otto: Clippy and Slicer.
   - Andead: the charge.
-- **If it goes wrong:** if the curtain is cut with the trapdoor open, Andead charges into the pit, which returns him to the start unharmed. The curtain falls back down once he's out of the pit, so close the trapdoor and cut it again. There's no restart.
+- **Shortcut blockers:**
+  - Felyna can't bring any Gas up to the ledge herself: a Butt Thruster from the floor falls short, and one off Andead's back burns her only Gas.
+  - Only Clippy fits through the bars to the pin, and Clippy weighs nothing on the answer plates.
+  - Andead won't charge while the curtain hangs, and only a dart cuts its rope.
+  - Only Uruk moves the stiff trapdoor lever.
+  - The exit stays shut until all three are answered.
+- **If it goes wrong:**
+  - If the curtain is cut with the trapdoor open, Andead charges into the pit, which returns him to the start unharmed. The curtain falls back down once he's out of the pit, so close the trapdoor and cut it again. There's no restart.
+  - Cutting first is fine if Andead is out of range. Otto, cornered by the rat at the pit's edge, waits until Uruk closes the trapdoor.
+  - Anyone caught behind the fallen curtain steps on a 100 lb escape plate in the rat's nook, which lifts the curtain so they can walk out.
+  - A Fartflame the wrong way round is one trip back to the beans, a short throw just lands Felyna on the floor, and dismissing Clippy early is one trip to the outlet.
 - **Sign:** "FINAL EXAM. NO TALKING. NO PHONES. NO EATING THE DUMMIES, ANDEAD."
 
 ---
@@ -251,32 +288,40 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
 - **If it goes wrong:** a ladder behind mirror 2 brings back anyone who hops it.
 - **Change:** none.
 
-### 1-3 · Nap Time ★2 (new)
+### 1-3 · Nap Time ★2 (BUILT)
 *Teaches Sleeping Gas, sleepers as platforms, and that noise wakes them.*
 - **Setup:**
-  - Three Bro Rats (Chad, Todd, Blake) pace the middle tier. Their front plates block darts and chalk.
-  - The exit ledge is 3 "rat heights" up.
-  - Andead is on the floor tier, so he can't see the rats.
-  - The **Bowl of Beans** is on the floor tier, and the **Wall Outlet** is across the rats' patrol.
+  - Three Bro Rats (Chad, Todd, Blake) pace the middle tier. Their front plates block darts and chalk, and a belch shoves one without dazing him.
+  - Everyone starts on the floor tier, where nobody can see the bros, so Andead never charges them.
+  - The only way up is a 1-tile step beside the bros' tier, far above the floor.
+  - The exit ledge is three naps up from the step. A rope ladder runs from it to the floor, and it needs both its pin pulled (behind bars by the outlet) and a stiff "lower" lever on the exit ledge.
+  - A **Protein Station** and the **Bowl of Beans** are on the floor tier, and the **Wall Outlet** is at the far end of the bros' patrol.
 - **Solution:**
-  1. Felyna eats the beans *now*. Eating makes her belch, but the rats are awake anyway.
-  2. Uruk carries elf Felyna up to the middle tier.
-  3. She faces away from the rats' path and leaves a Sleeping Gas cloud behind her. The rats walk into it and fall asleep.
-  4. Otto can now cross (he only flees awake enemies), charges at the outlet, and sends Clippy through the bars to unbolt the ladder at the exit.
-  5. Uruk stacks the sleeping rats into a stair.
-  6. Andead's **Back Day** makes the bottom step.
-  7. Everyone climbs. Uruk goes last and lowers the unbolted ladder for Andead.
+  1. Felyna eats the beans, and Andead braces by the wall as a **launch pad**.
+  2. Uruk carries elf Felyna onto Andead's back and super-jumps onto the step by the bros.
+  3. She faces away from the bros' path and leaves a Sleeping Gas cloud behind her. Chad, Todd and Blake walk into it and fall asleep.
+  4. Uruk drops back down and ferries Otto up the same way.
+  5. Otto can now cross (he only flees awake enemies). He tiptoes past the sleepers to the outlet, charges, and sends Clippy through the bars to pull the ladder's pin.
+  6. Uruk stacks the three sleepers into a stair against the step's edge, climbs it onto the exit ledge, and pulls the stiff lever. The unbolted rope ladder drops to the floor.
+  7. Felyna and Otto hop back down to the floor, and they and Andead climb the ladder.
 - **Roles:**
   - Felyna: the gas, and keeping quiet.
-  - Uruk: carrying and stacking.
-  - Andead: the bottom step.
-  - Otto: Clippy unbolts the ladder.
-- **The trap:** panther Felyna climbing the stair and then shifting back to elf **toots** and wakes the stair. Elf form only.
+  - Uruk: the super-jumps, the ferrying, the stacking and the stiff lever.
+  - Andead: the launch pad.
+  - Otto: Clippy pulls the pin.
+- **The trap:** panther Felyna shifting back to elf beside the stair **toots** and wakes it. Elf to panther is silent.
 - **Shortcut blockers:**
-  - Plated rats ignore Slicer and chalk.
-  - Rats on the middle tier never trigger Andead's charge.
-  - The stair is one step short without Andead.
-- **If it goes wrong:** woken rats can be gassed again, because the beans never run out. A downed hero gets revived by Uruk at the **Proffee** by the door.
+  - Chalk and darts tink off the bros' plates, and awake bros can't be picked up.
+  - The bros never set off Andead's charge.
+  - Otto won't tiptoe past awake bros.
+  - Two naps are a step short: no jump from them makes the ledge.
+  - The ladder lever is too stiff for Clippy.
+  - Without Andead's back, Uruk can't reach the step, and even a throw from the top of his jump falls short.
+- **If it goes wrong:**
+  - A cloud blown the wrong way: Felyna hops down for more beans, and Uruk launches her again.
+  - A woken stair: Andead hauls a bitten Uruk to the Station, Uruk throws Felyna over the bros to gas them again, and he launches back up and restacks.
+  - A bitten Felyna taps out, and Uruk fills up at the Station and spots her.
+  - If Uruk bonks his head on the exit ledge and falls, Andead's still braced: launch and climb again.
 - **Sign:** "QUIET HOURS: 5 A.M. TO 5 A.M."
 
 ### 1-4 · Fastball Special ★3 (BUILT)
@@ -288,74 +333,115 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
 - **If it goes wrong:** an unsheeted hit shoves the hero (or Jimothy) into the chasm, which sends a hero back to the start and Jimothy back to Felyna.
 - **Change:** none. Revision 5 built it this way.
 
-### 1-5 · Salmonleena ★3 (new; rewards Freeze Panes)
+### 1-5 · Salmonleena ★3 (BUILT; rewards Freeze Panes)
 *Teaches friendly NPCs that follow rules. Salmonela and Leena are two globolds who want to fuse.*
 - **Rules:**
   - **Salmonela** follows **Jimothy** within 4 tiles. Trash pandas are her spirit animal.
-  - **Leena** backs away from Andead, one tile per step he takes toward her.
+  - **Leena** keeps at least 4 tiles away from Andead, backing off whenever he comes closer. She doesn't need to see him.
   - They fuse when both stand on the **Hug Pad** at the end of a 1-tile-high crawlway.
+  - Nobody else moves them.
 - **Setup:**
-  - Leena sits on a high shelf.
-  - The crawlway gate is behind a grate.
-  - Only Jimothy fits the crawlway.
+  - Leena sits on a walled shelf high in a pillar. Its 1-tile floor drops out when a stiff lever is pulled, landing her on the floor strip below, between the crawlway mouth and a pit.
+  - The stiff lever is on a perch that only Uruk can jump to.
+  - The crawlway gate's lever is behind bars at the left of the gym floor.
+  - Only globolds and Jimothy fit the crawlway. The Hug Pad chamber is down a step a globold can't climb back up, and it has a one-way drain. There's another floor drain by the bars.
+  - Past the pit is the far side, then a step up to the exit.
+  - The only refill is a **Wall Outlet**.
 - **Solution:**
-  1. Otto charges, and Clippy opens the crawlway gate through the grate.
-  2. Uruk pulls the stiff lever that lowers Leena's shelf to the floor.
-  3. Andead walks toward Leena from the far side, which drives her into the crawlway mouth and onto the pad.
-  4. Felyna sends Jimothy in, and Salmonela follows him onto the pad.
-  5. *Fusion!* **Salmonleena** (a hobglobold) gives Otto the *Freeze Panes* scroll ("I LOVE a frozen header row").
+  1. Otto charges, and Clippy opens the crawlway gate through the bars.
+  2. Andead crosses the pit to the far side *before* the shelf drops, and braces so he stays put.
+  3. Uruk jumps up to the perch and pulls the stiff lever, and the shelf drops Leena to the floor.
+  4. Andead stands up and walks toward Leena from the far side, which drives her into the crawlway mouth and onto the pad.
+  5. Felyna sends Jimothy in, and Salmonela follows him onto the pad.
+  6. *Fusion!* **Salmonleena** (a hobglobold) cries "SALMONLEENA! I LOVE a frozen header row!", the exit opens, and Otto gets the *Freeze Panes* scroll on the reward card.
 - **Roles:**
   - Otto: Clippy on the gate.
-  - Uruk: the stiff lever.
+  - Uruk: the perch and the stiff lever.
   - Andead: scares Leena into place.
   - Felyna: Jimothy leads Salmonela.
 - **Shortcut blockers:**
-  - Pulling the lever with Andead nearby scares Leena off the wrong end of the shelf.
-  - The panther doesn't fit the crawlway.
-- **If it goes wrong:** a globold who falls into the pit returns to her spawn. There's no restart.
+  - Dropping the shelf with Andead nearby runs Leena into the pit, and she keeps bolting into it while he's there.
+  - Only globolds and Jimothy fit the crawlway, so the panther doesn't.
+  - Only Uruk jumps up to the shelf lever. Andead has the muscle for it but not the jump, and it's rusted too stiff for Clippy or Jimothy.
+  - The bars keep Jimothy from the crawlway lever.
+  - Only Andead scares Leena, and only Jimothy leads Salmonela.
+- **If it goes wrong:**
+  - A globold who falls into the pit returns to her spawn. Pulling the shelf lever again puts the shelf back, so after that any pit or drain sends Leena home to her shelf for another go.
+  - If Leena bolts onto the far side, Andead walks her back round.
+  - Salmonela led into the pit comes back to her spot.
+  - Sending Jimothy home early just means fetching Salmonela again.
+  - Herding Leena before the gate opens pins her there until it does.
+  - Jimothy and Salmonela can go in first.
+  - There's no restart.
 - **Sign:** "NO HUGGING ON THE GYM FLOOR. (GLOBOLDS EXEMPT.)"
 
-### 1-B1 · Trent's Totally Legit Meet ★3 (boss: a peaceful weight-logic puzzle; rewards MLM Pitch)
+### 1-B1 · Trent's Totally Legit Meet ★3 (boss: a peaceful weight-logic puzzle; BUILT; rewards MLM Pitch)
 *Trent judges a "competition." All three podiums must read their exact target weights at the same time, and then the bell must ring.*
-- **Targets:** **Gold 345, Silver 270, Bronze 150.**
-- **Pieces:** one 25 lb plate. Show Formulas reveals the targets and every hero's weight.
+- **Targets:** **Gold 345, Silver 270, Bronze 150.** They're also on the title card ("Results final, pending Trent.") and in the first hint.
+- **Weights:** Andead 320, Uruk 260, Otto 150, elf Felyna 140, panther Felyna 95, Jimothy 10.
+- **Pieces:** one 25 lb plate. Show Formulas shows every hero's weight and draws each podium's "reading/target" under it.
+- **Podiums:** they form a staircase, so Andead hops up onto Gold himself (nobody can lift him).
 - **The only answer:**
-  - Gold = **Andead + the 25 lb plate**.
-  - Silver = **Uruk + Jimothy** (10 lb).
-  - Bronze = **Otto**.
+  - Gold = **Andead + the 25 lb plate** (320 + 25).
+  - Silver = **Uruk + Jimothy** (260 + 10).
+  - Bronze = **Otto** (150).
   - **Felyna channels Jimothy off the podiums.**
-- **The bell:** it hangs in the judges' booth behind bars. Clippy rings it, using the outlet by the booth.
+- **Solution:**
+  1. Andead hops up the steps onto Gold.
+  2. Uruk carries the 25 up and sets it on Gold, calls **"ANDEAD! HERE!"** so Andead stays on Gold, and steps down onto Silver.
+  3. Felyna summons Jimothy and steers him onto Silver from the floor.
+  4. Otto charges at the outlet under the judges' booth, stands on Bronze, and sends Clippy through the bars to ring the bell.
+- **The bell:** it hangs in the judges' booth behind bars, and only Clippy gets in. It rings for 3 seconds, and the podiums must read true while it rings. Then the exit door latches open.
 - **Uniqueness:**
-  - I checked every hero, form, Jimothy and plate on every podium or off it, and exactly **1** assignment works.
-  - A 10 lb plate would have allowed a second answer, so this room uses a 25.
-  - The build will include an exhaustive search test.
+  - I checked every hero, form, Jimothy and plate on every podium or off it, and exactly **1** assignment works. An exhaustive search test proves it.
+  - A 10 lb plate would allow a second answer only if Gold were 330 (Andead + 10): then the plate and Jimothy could swap podiums. With the 25 and Gold at 345, the answer is unique.
 - **Trent is peaceful**, so Andead doesn't charge him (true to the campaign).
-- **If it goes wrong:** nothing; just step off and try again.
+- **The trap:** Felyna (140) + Jimothy (10) also make Bronze's 150, but then nothing makes Silver's 270.
+- **If it goes wrong:** just step off and try again.
+  - Ring the bell early and the judges forget in three seconds: Otto recharges at the outlet and rings again from Bronze.
+  - A plate set on Silver by mistake can be picked back up.
+- **Reward:** Trent awards everybody gold, and Uruk a starter kit: the **MLM Pitch**.
 - **Sign:** "WORLD'S MOST LEGIT MEET. JUDGES: TRENT, TRENT'S COUSIN, AND TRENT."
 
-### 1-B2 · Logan the Broserker ★3 (boss; rewards Logan's Meathooks)
-*Logan is chained in the middle of the squat cage and hurls 45 lb plates in slow, telegraphed arcs at the nearest hero.*
+### 1-B2 · Logan the Broserker ★3 (boss; BUILT; rewards Logan's Meathooks)
+*Logan is chained in the middle of the squat cage and hurls 45 lb plates in slow, telegraphed arcs at the nearest hero in his cage.*
+- **Setup:**
+  - The crew gears up behind the squat rack, outside the cage, where Logan ignores them. The **Turkey Leg**, the **Bowl of Beans** and the **Proffee** are all there.
+  - Logan only throws at heroes in his cage. Every throw at a hero comes after a "!" and a two-second windup, and a 45 on the cage floor downs a hero.
+  - The gallery is high above the cage, and it's caged off from the exit.
+  - The way out is a heavy padlock on the cage, which drops a bridge over the pit to the exit.
+- **Before anyone goes in:** **Only Andead's charge breaks mirrors**, so Andead has to be kept out of Logan's line of sight. Uruk calls **"ANDEAD! HERE!"** behind the rack, and Andead waits there the whole time.
 - **Phase 1, Freeze the plate:**
-  - Otto (at the Proffee) freezes a hurled plate mid-air.
+  - Uruk walks into the cage as bait, and Logan winds up with a 45 overhead.
+  - Otto (charged at the Proffee, standing on the rack) freezes the plate at the top of its arc.
   - It becomes a step, and Uruk climbs from it to the gallery.
 - **Phase 2, the mirror cart:**
   - Uruk on the gallery pulls a stiff lever that rolls a gym mirror in front of Logan.
-  - Logan hurls plates at his reflection, and they bounce onto a counterweight lift that needs **180 lb** (four 45s).
-  - The lift raises the cage key.
-  - **Only Andead's charge breaks mirrors**, so Andead has to be kept out of Logan's line of sight. Uruk commands him to HEEL behind the rack.
-- **Phase 3, Unchained:** Logan snaps his chain and charges at the nearest hero.
-  1. **Uruk** stands still and gives his first **MLM Pitch**. Logan stops to listen, stunned.
-  2. **Felyna** (at the beans) leaves Sleeping Gas behind her, and Logan nods off.
-  3. **Andead** is released from HEEL. Logan is asleep and doesn't trigger his charge, so Andead walks over and SMASHes the cage lock (turkey leg).
+  - Logan hurls plates at his reflection, and they ricochet onto a counterweight lift that needs **180 lb**. Only plates off the mirror count, so it takes four 45s.
+  - The lift raises the cage key, and Logan snaps his chain.
+- **Phase 3, Unchained:** Logan charges at the nearest hero.
+  1. **Uruk** drops back to the cage floor, stands still and gives his first **MLM Pitch**. Logan stops to listen, stunned.
+  2. **Felyna** (at the beans) walks past him, turns her back and leaves Sleeping Gas, and Logan nods off.
+  3. **Andead** leaves his spot behind the rack and hops into the cage. Logan is asleep and doesn't trigger his charge, so Andead walks over and SMASHes the cage's padlock (turkey leg). The bridge drops, and everyone tiptoes out.
 - **Roles:**
   - Otto: Freeze Panes.
-  - Uruk: the climb, the mirror lever, HEEL and the Pitch.
+  - Uruk: the bait, the climb, the mirror lever, HERE and the Pitch.
   - Andead: SMASH.
   - Felyna: Sleeping Gas.
+- **Shortcut blockers:**
+  - Nobody reaches the gallery without a frozen plate, and nobody but Uruk jumps high enough to reach the frozen plate.
+  - The Pitch doesn't reach him while he's chained ("NO TALKING DURING MY SET!"), and gas only works while he listens.
+  - Andead's charge bounces off him ("CUTE, BRO."), and an Andead in sight shatters the mirror.
+  - The padlock won't budge while he's awake ("NOBODY LEAVES MY CAGE, BRO!"), and nobody but Andead opens it. The pit is too wide to jump, even for the panther.
+  - No Back Day in his cage, so nobody super-jumps up past his plates.
+  - From the gallery, the best jump at the exit hits the cage bars and drops Uruk in the pit.
 - **If it goes wrong:**
-  - A plate hit near the cage downs a hero where Uruk can revive them.
-  - A plate hit on the gallery edge **shoves** the hero into the pit, back to the start.
-  - A shattered mirror re-rolls from its alcove when the lever is pulled again.
+  - A hero plated on the cage floor taps out, and Uruk tops up at the Proffee and spots them.
+  - A plated Uruk taps out, and Andead hauls him to the Proffee.
+  - A plate can **shove** Uruk off the gallery into the pit, back to the start. The frozen plate is still there, so he climbs back up.
+  - A shattered mirror re-rolls from its alcove when the lever is pulled again, once Andead is back behind the rack with HERE.
+  - A woken Logan (a panther toot will do it) is pitched and gassed again. The beans never run out.
+  - Loose plates, and any that fall in the pit, go back on his rack, which never runs dry.
 - **Reward:** Logan, now napping and redeemed, lets Andead keep his two **meathooks**.
 - **Sign:** "DO NOT FEED THE BROSERKER."
 
@@ -451,16 +537,21 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
 - **Solution:**
   1. Felyna (at the beans) leaves Sleeping Gas in the center stall.
   2. **Otto is the bait.** He crosses the middle, the swarm appears, and he flees toward the allies on the far side, straight past the stall. The swarm follows into the cloud and falls asleep in a heap that makes a **ramp**.
-  3. **Uruk** commands Andead to **HEEL** behind the lockers beforehand. Otherwise Andead charges the swarm and scatters it before it reaches the cloud.
+  3. **Uruk** parks Andead behind the lockers beforehand with **"HERE!"**. Otherwise Andead charges the swarm and scatters it before it reaches the cloud.
   4. Andead climbs the heap and braces with **Back Day** on top. Uruk super-jumps to the stiff chain lever, and a ladder drops.
 - **Roles:**
   - Felyna: the gas.
   - Otto: the bait.
-  - Uruk: HEEL and the super-jump.
+  - Uruk: HERE and the super-jump.
   - Andead: Back Day on the heap.
 - **The trap:** any toot or belch wakes the ramp.
 - **If it goes wrong:** the swarm drains back down when nobody is in the middle, so set up and lure it again. A downed hero gets revived at the Proffee.
 - **Sign:** "PLEASE DO NOT FEED THE RATS. THERE ARE ENOUGH RATS."
+- **As built (room 15, BUILT):**
+  - The sleeping swarm is a flat-topped heap (40×32 px), not a ramp: Andead hops onto it and braces with Back Day, and Uruk super-jumps from his back to the stiff chain, pulling it in mid-air.
+  - Felyna eats the beans and gases the middle with her back to the drain. Otto walks up to the rats, bolts (his flaw) and leads them into the cloud right under the chain.
+  - **HERE** replaces HEEL (built rule): Uruk parks Andead behind the lockers before the lure.
+  - A bitten Uruk is hauled by Andead back to the Proffee; the swarm drains back down whenever nobody is in the middle.
 
 ### 2-B · Brody the Necrotrainer ★4 (boss; rewards the Staff and Silver #1)
 - **Setup:**
@@ -845,7 +936,7 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
   - Otto greases the path.
   - Bone Jovi stands on the door plate.
   - Jimothy waits in the booth.
-  - Uruk commands Andead to HEEL in line with the glass.
+  - Uruk parks Andead in line with the glass with "HERE!".
 - **Then:**
   1. Felyna **Telefarts** into the booth and presses the button.
   2. The rats wake, Andead charges, and he slides along the grease straight through the glass.
@@ -900,9 +991,9 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
 
 | Mechanic | First room | Notes |
 |---|---|---|
-| Downed heroes keep their weight; the aura works through walls | P3 | core rule |
-| Cat flaps and passage types | P3 | the passage table above |
-| Friendly NPC follow and avoid rules | 1-5 | Salmonela, Leena, ogres |
+| Downed heroes keep their weight; the aura works through walls | P3 | core rule; built (radius 4 tiles) |
+| Cat flaps and passage types | P3 | the passage table above; built |
+| Friendly NPC follow and avoid rules | 1-5 | Salmonela, Leena, ogres; built for the globolds (Leena keeps 4 tiles from Andead, and an NPC in a pit returns to her spawn) |
 | Supplement dispenser, fountain, jump counter | 2-2 | an existing GDD flaw |
 | Darkness, glow and salt | 2-1 | Pete |
 | Skeleton rats and bone piles | 2-1 | immune to gas |
@@ -923,8 +1014,18 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
 | Camera sightline, keycard, "not personnel" readers | 6-1 | |
 | **Telefart** (Felyna and Jimothy swap) | 6-1 | 1 Gas; noise at both ends; needs room for her form |
 | Jimothy at 10 lb, throwable; armadillo removed | 1-1 / 1-4 | done in revision 5 |
-| Downed Uruk: Andead hauls him to an Uruk refill; "Restart room?" if both are down | P3 | replaces revision 5's "walk it off" |
+| Downed Uruk: Andead hauls him to an Uruk refill; "Restart room?" if both are down | P3 | replaces revision 5's "walk it off"; built |
 | Heavy levers (SMASH only) | P1 | built in revision 5 |
+| Uruk's Command: STOP, HERE, HEEL | 1-1 | built; HERE parks Andead (see §1) |
+| Hit-typed targets: hand only, gust only, blade only | P1 | built: Flo's buzzer, the revolving-door jam, the exam's curtain rope |
+| Gates never close on a body | P3 | built |
+| Sparring dummy: bonks whoever presses its plate | P3 | built; no knockback |
+| Training dummies and the rat costume | PB | built; dummies can't be lifted or darted, and Otto flees the costume |
+| Ability gating and reward cards | PB | built; see §2 |
+| Plated Bro Rats | 1-3 | built; darts and chalk tink off, and a belch shoves without dazing |
+| Hug Pad fusion | 1-5 | built |
+| Podium scales with Show Formulas targets | 1-B1 | built; "reading/target" under each podium |
+| Logan: telegraphed 45s, frozen plates as steps, mirror ricochets, counterweight lift | 1-B2 | built |
 | **Logan's Meathooks:** drag and push heavy objects | 2-2 | free; Andead only |
 | Quasits and recruiting | 6-2 | |
 | Answer dial | 6-3 | |
@@ -944,3 +1045,26 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
 - **Downed Uruk:**
   - Andead hauls him to any refill that names Uruk, and it revives him.
   - If Uruk and Andead are both down, the game offers "Restart room?".
+
+## 14. Calls made while the user was away
+
+Design calls the build made without the user, for review. Each keeps the room's aha and role split.
+
+- Batch 1 as-built deviations are folded into §4–§5 above.
+
+**Zone 2 shared mechanics (batch 2):**
+- **Sweet Pete arrives, not rewarded.** The Lost & Found is at the start of 2-1, so Pete is announced on 2-1's title card instead of a clear screen. The same goes for the PowerPoint Slide at the start of 3-1.
+- **Sweet Pete is free.** Felyna (elf, standing) calls him with DOWN + INTERACT, and {A3} recalls him. She stands still and channels while he's out, like Jimothy. He crawls along floors, walls and ceilings but never lets go, and lights 4 tiles around him. Salt, or Felyna being downed, carried, frozen or shifted, sends him home.
+- **Darkness is per room.** A dark room has one light switch condition. Until it's on, only Pete's glow lights things.
+- **Only lit things count.** Andead charges only enemies he can see in the light, and Uruk's climbing holds only work where they're lit. Ladders work in the dark.
+- **Salt is a gate.** A salt line is a passage only Pete can't cross. A floor valve (or any gate condition) washes it away for good.
+- **Crates weigh 200 lb.** Nobody can lift them, and they drag with friction. A crate whose centre passes over a 1–2 tile gap drops into it and becomes floor.
+- **Meathooks:** Andead's INTERACT next to a crate hooks it (priority: let go, unhook, haul Uruk, hook, lever). He lets go to charge, as the bible says.
+- **Skeleton rats** ignore gas (no lungs). A knockout leaves a bone pile, and any noise within earshot puts it back together, awake.
+- **The Staff** raises one minion from a bone pile (DOWN + {A3}, 1 Battery). It's 60 lb, marches until a wall stops it, and crumbles after one hit. Raising another crumbles the first.
+- **The MLM Pitch keeps going after you swap away** from a pitching Uruk, so one player can run 2-B's "Uruk holds the Pitch while the others act" (bible conflict: the pitch used to stop on release).
+- **The Swarm (2-4)** is one body (`swarm.rs`): drained, pouring, then out as a mass that chases the nearest *running* hero. Sleeping Gas turns it into a 40×32 heap you can stand on. Andead's charge scatters it back down the drain, and any toot, belch or snack nearby wakes it.
+- **PowerPoint Slide** (Otto, DOWN + {A1}, 1 Battery, learned at the Zone 3 vending machine): greases his tile and up to 4 tiles ahead (one patch at a time). A charging Andead who reaches it goes *slick*: he knocks out every awake enemy he passes through and stops only at a wall, which uses up the grease.
+- **Super Clippy** (from Squeak): Clippy can pull stiff levers and carry items up to 25 lb.
+- **Silver is saved:** clearing 2-B, 5-2, 5-B or 6-B banks one Silver card for that room in the save slot.
+- **Silver cards** are counted in the world state (`World::silver`), shown top-right on the HUD once you have one, and announced on the clear card of 2-B, 5-2, 5-B and 6-B.

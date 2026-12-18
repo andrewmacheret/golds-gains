@@ -87,6 +87,8 @@ pub fn gate_tile(mode: GateMode, open: bool, idx: u8) -> Tile {
         (GateMode::Ladder, false) => Tile::Empty,
         (GateMode::Mirror, true) => Tile::Mirror,
         (GateMode::Mirror, false) => Tile::Empty,
+        (GateMode::Salt, true) => Tile::Empty,
+        (GateMode::Salt, false) => Tile::Salt,
     }
 }
 
@@ -117,6 +119,11 @@ pub fn update(w: &mut World) {
         let (tx, ty, wd) = (w.scales[s].tx, w.scales[s].ty, w.scales[s].width);
         let idx = s as u8;
         w.scales[s].reading = standing_on(w, tx, tx + wd, ty, |t| t == Tile::Scale(idx));
+    }
+    // Lights (for good, once they're on).
+    if !w.lights_on && w.lights.as_ref().is_some_and(|c| eval(w, c)) {
+        w.lights_on = true;
+        w.emit(Ev::Lights, w.grid.w * 8, w.grid.h * 8);
     }
     // Gates.
     for g in 0..w.gates.len() {

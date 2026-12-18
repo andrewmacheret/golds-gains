@@ -86,6 +86,16 @@ pub enum Ev {
     Hurl(u16),
     /// Logan snaps his chain.
     ChainSnap(u16),
+    /// The lights come on (a dark room's breaker).
+    Lights,
+    /// Otto raises a skeleton from a bone pile.
+    Raise(u16),
+    /// Otto's PowerPoint Slide greases the floor.
+    Grease,
+    /// Andead hits grease mid-charge and goes sliding.
+    Slick,
+    /// A raised skeleton falls back into its pile.
+    Crumble(u16),
     Clear,
 }
 
@@ -160,6 +170,10 @@ pub struct HeroState {
     pub braced: bool,
     /// Dragging a downed Uruk along the floor.
     pub hauling: bool,
+    /// Logan's Meathooks: the heavy thing he's dragging or pushing, and where it sits relative
+    /// to him (x offset in sub-pixels).
+    pub hooked: Option<u16>,
+    pub hook_dx: i32,
     pub charge: Charge,
     pub calm: i32,
     /// "ANDEAD! HERE!" destination (x in sub-pixels).
@@ -176,6 +190,9 @@ pub struct HeroState {
     pub fleeing: bool,
     /// Pending Apply Slicer darts: ticks until next launch, darts left.
     pub darts: (i32, u8),
+    /// Andead's charge hit grease: he slides through whatever he hits until a wall stops him.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub slick: bool,
 }
 
 impl HeroState {
@@ -200,6 +217,8 @@ impl HeroState {
             pitching: false,
             braced: false,
             hauling: false,
+            hooked: None,
+            hook_dx: 0,
             charge: Charge::Idle,
             calm: 0,
             goto: None,
@@ -211,6 +230,7 @@ impl HeroState {
             frozen: None,
             fleeing: false,
             darts: (0, 0),
+            slick: false,
         }
     }
 }
@@ -402,8 +422,26 @@ pub struct World {
     pub cleared: bool,
     /// Learned abilities usable in this room (see [`crate::ability`]).
     pub known: crate::ability::Known,
+    /// Silver cards in the party's pocket (see [`crate::ability::SILVER_ROOMS`]). Four trade for
+    /// the Gold card that opens the last door.
+    pub silver: u8,
+    /// Pitch dark until `lights` holds (see [`World::lit`]).
+    pub dark: bool,
+    pub lights: Option<crate::room::Cond>,
+    pub lights_on: bool,
+    /// Otto's PowerPoint Slide: one greased floor patch at a time.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub grease: Option<Grease>,
     #[serde(skip)]
     pub events: Vec<Event>,
+}
+
+/// A greased floor patch: the floor's tile row and its tile columns (inclusive).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub struct Grease {
+    pub ty: i32,
+    pub x0: i32,
+    pub x1: i32,
 }
 
 pub const HERO_SIZES: [(i32, i32); 4] = [(12, 26), (16, 28), (10, 22), (10, 20)];
@@ -411,6 +449,12 @@ pub const HERO_WEIGHTS: [i32; 4] = [2600, 3200, 1400, 1500];
 /// Jimothy the raccoon familiar weighs 10 lb: he counts on scales and pressure plates, and Uruk
 /// can carry and throw him like any light object. He lifts one small item (5 lb or less).
 pub const JIMOTHY_WEIGHT: i32 = 100;
+/// A gym rat (or skeleton rat): 60 lb.
+pub const RAT_WEIGHT: i32 = 600;
+/// A heavy crate (or rack, or booth door): 200 lb, too much for Uruk, a job for the Meathooks.
+pub const CRATE_WEIGHT: i32 = 2000;
+/// Sweet Pete's glow, in tiles.
+pub const PETE_GLOW: i32 = 4;
 
 impl World {
     pub fn new(room: &RoomDef) -> World {
@@ -441,6 +485,11 @@ impl World {
             prev: [Buttons::NONE; 4],
             cleared: false,
             known: crate::ability::known_in(&room.key),
+            silver: crate::ability::silver_in(&room.key),
+            dark: room.dark,
+            lights: room.lights.clone(),
+            lights_on: false,
+            grease: None,
             events: Vec::new(),
         };
         for (i, h) in HeroId::ALL.iter().enumerate() {
@@ -457,6 +506,10 @@ impl World {
         clippy.alive = false;
         clippy.fly = true;
         w.bodies.push(clippy);
+        let mut pete = Body::new(Kind::Pete, 8, 6, 1, 0);
+        pete.alive = false;
+        pete.fly = true;
+        w.bodies.push(pete);
 
         for e in &room.entities {
             let (tx, ty) = room.anchor(e.at()).expect("validated anchor");
@@ -523,19 +576,29 @@ impl World {
                     b.place_on_tile(tx, ty);
                     w.bodies.push(b);
                 }
-                EntityDef::Rat { name, asleep, facing, plated, .. } => {
-                    let names = ["Jake", "Blake", "Chad", "Todd", "Kyle", "Spike"];
+                EntityDef::Rat { name, asleep, facing, plated, skeleton, .. } => {
+                    let names: &[&str] = if *skeleton {
+                        &["Ribs", "Tibia", "Femurt", "Patella", "Mandy Bull", "Coccyx"]
+                    } else {
+                        &["Jake", "Blake", "Chad", "Todd", "Kyle", "Spike"]
+                    };
                     let name = name.clone().unwrap_or_else(|| {
-                        let n = w.bodies.iter().filter(|b| matches!(b.kind, Kind::Rat(_))).count();
+                        let n = w
+                            .bodies
+                            .iter()
+                            .filter(|b| b.is_skeleton() == *skeleton && matches!(b.kind, Kind::Rat(_)))
+                            .count();
                         names[n % names.len()].to_string()
                     });
-                    let mut b = Body::new(
-                        Kind::Rat(RatAi { state: RatState::Patrol, cooldown: 0, name, target: None, plated: *plated }),
-                        14,
-                        18,
-                        2,
-                        600,
-                    );
+                    let ai = RatAi {
+                        state: RatState::Patrol,
+                        cooldown: 0,
+                        name,
+                        target: None,
+                        plated: *plated,
+                        skeleton: *skeleton,
+                    };
+                    let mut b = Body::new(Kind::Rat(ai), 14, 18, 2, RAT_WEIGHT);
                     b.place_on_tile(tx, ty);
                     b.asleep = *asleep;
                     b.facing = facing.dir();
@@ -581,10 +644,16 @@ impl World {
                     w.bodies.push(b);
                 }
                 EntityDef::HugPad { .. } => w.hug_pads.push((tx, ty)),
+                EntityDef::Crate { look, .. } => {
+                    let mut b = Body::new(Kind::Crate(look.clone().unwrap_or_default()), 16, 16, 99, CRATE_WEIGHT);
+                    b.place_on_tile(tx, ty);
+                    w.bodies.push(b);
+                }
                 EntityDef::Refill { item, .. } => w.statics.push(Static { kind: StaticKind::Refill(*item), tx, ty }),
                 EntityDef::Shake { .. } => w.statics.push(Static { kind: StaticKind::Shake, tx, ty }),
                 EntityDef::Fountain { .. } => w.statics.push(Static { kind: StaticKind::Fountain, tx, ty }),
                 EntityDef::Logan { lift, lock, zone, .. } => crate::logan::spawn(&mut w, tx, ty, lift, lock, *zone),
+                EntityDef::Swarm { zone, .. } => crate::swarm::spawn(&mut w, tx, ty, *zone),
             }
         }
         // Gates first (a `Not(..)` bridge starts out), then settle everything onto the floor so
@@ -654,6 +723,16 @@ impl World {
         b.alive = false;
     }
 
+    /// Whether anyone can see the point (x, y) (sub-pixels): always, unless the room is dark and
+    /// the lights are off, and then only within Sweet Pete's glow.
+    pub fn lit(&self, x: i32, y: i32) -> bool {
+        if !self.dark || self.lights_on {
+            return true;
+        }
+        let p = &self.bodies[PETE];
+        p.alive && heroes::dist2(x, y, p.cx(), p.cy()) <= (tiles(PETE_GLOW) as i64).pow(2)
+    }
+
     /// Whether a learned ability is usable in this room.
     pub fn knows(&self, a: crate::ability::Ability) -> bool {
         self.known.has(a)
@@ -663,6 +742,13 @@ impl World {
     /// Andead can haul Uruk to a refill, so nobody is left to get anyone up: time to restart.
     pub fn rest_day(&self) -> bool {
         self.heroes[heroes::URUK].downed && self.heroes[heroes::ANDEAD].downed
+    }
+
+    /// Body `i` is standing on Otto's grease.
+    pub fn on_grease(&self, i: usize) -> bool {
+        let (Some(g), b) = (self.grease, &self.bodies[i]) else { return false };
+        let x = to_tile(b.cx());
+        b.grounded && to_tile(b.bottom()) == g.ty && (g.x0..=g.x1).contains(&x)
     }
 
     pub fn hash(&self) -> u64 {
@@ -780,6 +866,9 @@ impl World {
         if b.is_enemy() && b.asleep && b.flight.is_none() {
             return true;
         }
+        if matches!(b.kind, Kind::Crate(_)) {
+            return true;
+        }
         i == HeroId::Andead.index() && self.heroes[1].braced && !self.heroes[1].downed
     }
 
@@ -872,8 +961,13 @@ impl World {
             return true;
         }
         match &self.bodies[i].kind {
-            Kind::Jimothy | Kind::Clippy => {
+            Kind::Jimothy | Kind::Clippy | Kind::Pete => {
                 heroes::dismiss_familiar(self, i);
+                true
+            }
+            Kind::Minion(_) => {
+                self.emit_at(Ev::Hit(i as u16), i);
+                heroes::crumble(self, i);
                 true
             }
             Kind::Dummy(d) => {
@@ -890,6 +984,7 @@ impl World {
                 true
             }
             Kind::Npc(_) => false,
+            Kind::Swarm(_) => crate::swarm::hit(self, i, dmg),
             Kind::Rat(_) | Kind::Archer(_) | Kind::Logan(_) => {
                 if self.bodies[i].is_armored() || (self.bodies[i].is_plated() && dmg < heroes::ANDEAD_HIT) {
                     self.emit_at(Ev::Tink, i);

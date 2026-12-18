@@ -1,10 +1,10 @@
 room: 03_rest_day
 ticks: 2468
-hash: 5886e49fbf5a9304
-check: 600 f0a52d2190e732b6
-check: 1200 f58b99dceb3b3f0e
-check: 1800 cbb97ba72ae28576
-check: 2400 ba53684a220364dd
+hash: fc19998e29f59318
+check: 600 cc215f20bb78b804
+check: 1200 bc214d7149fe559f
+check: 1800 0063eecf40164b8d
+check: 2400 d360e62c63e23f89
 ---
 0 O L
 13 O .

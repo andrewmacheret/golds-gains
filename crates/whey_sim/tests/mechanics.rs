@@ -566,6 +566,7 @@ fn a_knocked_out_rat_naps_can_be_carried_and_wakes_on_noise() {
 fn only_uruk_and_andead_can_pull_a_stiff_lever() {
     let tiles_ = FLAT.replace("O     ", "O   l ");
     let mut w = room(&tiles_, "Exit(at: 'e'), Lever(at: 'l', id: \"s\", stiff: true)");
+    w.known = whey_sim::ability::known_in("20_squeak");
     idle(&mut w, 10);
     tap(&mut w, OTTO, Buttons::A3);
     assert!(w.bodies[body::CLIPPY].alive);
@@ -589,6 +590,87 @@ fn only_uruk_and_andead_can_pull_a_stiff_lever() {
         w.bodies[h].x = tiles(3 + h as i32 * 4);
         idle(&mut w, 30);
     }
+}
+
+#[test]
+fn super_clippy_pulls_a_stiff_lever_and_carries_a_25() {
+    let tiles_ = FLAT.replace("O     ", "O   l ");
+    let mut w = room(&tiles_, "Exit(at: 'e'), Lever(at: 'l', id: \"s\", stiff: true)");
+    w.known = whey_sim::ability::known_in("21_bouldering");
+    idle(&mut w, 10);
+    tap(&mut w, OTTO, Buttons::A3);
+    w.bodies[body::CLIPPY].x = tiles(25);
+    w.bodies[body::CLIPPY].y = tiles(9);
+    idle(&mut w, 2);
+    tap(&mut w, OTTO, Buttons::INTERACT);
+    idle(&mut w, 5);
+    assert!(w.levers[0].on, "after Squeak's ring, Clippy has the muscle");
+    assert_eq!(whey_sim::heroes::SUPER_CLIPPY_LIFT, 250, "a 25 lb plate, not a 45");
+}
+
+/// Andead charges an awake rat, with or without Otto's grease on the floor before it.
+fn greased_charge(grease: bool) -> World {
+    let tiles_ = FLAT.replace("O      ", "O     r");
+    let mut w = room(&tiles_, "Exit(at: 'e'), Rat(at: 'r', asleep: true)");
+    w.known = whey_sim::ability::known_in("17_grease_monkey");
+    idle(&mut w, 5);
+    stand_on(&mut w, ANDEAD, 17);
+    stand_on(&mut w, OTTO, 19);
+    w.bodies[OTTO].facing = 1;
+    w.bodies[ANDEAD].facing = 1;
+    idle(&mut w, 5);
+    if grease {
+        run(&mut w, 2, inp(OTTO, Buttons::DOWN));
+        run(&mut w, 2, inp(OTTO, Buttons::DOWN | Buttons::A1));
+        assert!(w.grease.is_some(), "greased");
+    }
+    stand_on(&mut w, OTTO, 2);
+    idle(&mut w, 5);
+    let rat = (FIRST_ENTITY..w.bodies.len()).find(|&j| w.bodies[j].is_enemy()).unwrap();
+    w.bodies[rat].asleep = false;
+    for _ in 0..400 {
+        idle(&mut w, 1);
+        if w.heroes[ANDEAD].charge == Charge::Idle && w.bodies[ANDEAD].stun > 0 {
+            break;
+        }
+    }
+    idle(&mut w, 2);
+    w
+}
+
+#[test]
+fn powerpoint_slide_greases_the_floor_ahead_for_a_battery() {
+    let w = greased_charge(true);
+    assert_eq!(w.heroes[OTTO].pips, PIP_MAX - 1, "1 Battery");
+    let mut w = room(FLAT, "Exit(at: 'e')");
+    w.known = whey_sim::ability::known_in("17_grease_monkey");
+    idle(&mut w, 5);
+    stand_on(&mut w, OTTO, 19);
+    w.bodies[OTTO].facing = 1;
+    idle(&mut w, 2);
+    run(&mut w, 2, inp(OTTO, Buttons::DOWN));
+    run(&mut w, 2, inp(OTTO, Buttons::DOWN | Buttons::A1));
+    let g = w.grease.expect("greased");
+    assert_eq!((g.x0, g.x1), (19, 19 + whey_sim::heroes::GREASE_AHEAD), "his tile and four ahead");
+    w.known = whey_sim::ability::known_in("16_brody");
+    w.grease = None;
+    run(&mut w, 2, inp(OTTO, Buttons::DOWN));
+    run(&mut w, 2, inp(OTTO, Buttons::DOWN | Buttons::A1));
+    assert!(w.grease.is_none(), "not before the Zone 3 vending machine");
+}
+
+#[test]
+fn a_greased_charge_slides_through_its_target_to_the_wall() {
+    let dry = greased_charge(false);
+    let rat = (FIRST_ENTITY..dry.bodies.len()).find(|&j| dry.bodies[j].is_enemy()).unwrap();
+    assert!(dry.bodies[ANDEAD].cx() < dry.bodies[rat].cx(), "without grease, the charge stops at the rat");
+
+    let w = greased_charge(true);
+    let r = &w.bodies[rat];
+    assert!(r.alive && r.asleep, "flattened on the way through");
+    assert!(w.bodies[ANDEAD].cx() > r.cx() + tiles(3), "and on he slides");
+    assert!(w.bodies[ANDEAD].cx() > tiles(36), "all the way to the wall");
+    assert!(w.grease.is_none() && !w.heroes[ANDEAD].slick, "the grease is used up");
 }
 
 #[test]
@@ -1248,4 +1330,299 @@ fn a_rehang_curtain_drops_again_when_andead_climbs_out_of_the_pit() {
     w.bodies[ANDEAD].y = tiles(13);
     idle(&mut w, 5);
     assert!(!w.buttons[0].pressed, "Andead fell in: the curtain is back down");
+}
+
+// ---- Zone 2: Meathooks, Sweet Pete, darkness, salt, skeletons and the Staff ----
+
+fn dark_room(tiles: &str, entities: &str) -> World {
+    let text = format!("Room(name: \"T\", dark: true, tiles: r#\"\n{tiles}\n\"#, entities: [{entities}])");
+    World::new(&RoomDef::parse(&text, "t").unwrap())
+}
+
+fn first(w: &World, f: impl Fn(&body::Kind) -> bool) -> usize {
+    (FIRST_ENTITY..w.bodies.len()).find(|&j| f(&w.bodies[j].kind)).unwrap()
+}
+
+const DITCH: &str = "\
+########################################
+#                                      #
+#                                      #
+#                                      #
+#                                      #
+#  U     A c                    F O e  #
+##################### ##################
+########################################";
+
+#[test]
+fn meathooks_drag_and_push_a_crate_that_drops_into_a_ditch_as_a_bridge() {
+    let mut w = room(DITCH, "Exit(at: 'e'), Crate(at: 'c')");
+    idle(&mut w, 5);
+    let c = first(&w, |k| matches!(k, body::Kind::Crate(_)));
+    tap(&mut w, URUK, Buttons::INTERACT);
+    w.bodies[URUK].x = w.bodies[c].x - tiles(1);
+    w.bodies[URUK].facing = 1;
+    idle(&mut w, 2);
+    tap(&mut w, URUK, Buttons::INTERACT);
+    assert_eq!(w.bodies[URUK].carrying, None, "nobody lifts a 200 lb crate");
+    w.bodies[URUK].x = tiles(3);
+    w.bodies[ANDEAD].facing = 1;
+    w.bodies[ANDEAD].x = w.bodies[c].x - w.bodies[ANDEAD].w * 256 - px(2);
+    idle(&mut w, 2);
+    tap(&mut w, ANDEAD, Buttons::INTERACT);
+    assert_eq!(w.heroes[ANDEAD].hooked, Some(c as u16), "hooked");
+    let gap = w.bodies[c].x - w.bodies[ANDEAD].x;
+    let x0 = w.bodies[c].x;
+    run(&mut w, 40, inp(ANDEAD, Buttons::LEFT));
+    assert!(w.bodies[c].x < x0 - px(10), "dragged");
+    assert_eq!(w.bodies[c].x - w.bodies[ANDEAD].x, gap, "at arm's length");
+    hold_until(&mut w, ANDEAD, Buttons::RIGHT, 900, |w| w.heroes[ANDEAD].hooked.is_none());
+    idle(&mut w, 20);
+    assert_eq!(w.bodies[c].x, tiles(21), "pushed in, lined up with the ditch");
+    assert_eq!(w.bodies[c].bottom(), tiles(7), "and sitting in it");
+    // Uruk walks straight over it.
+    w.bodies[URUK].x = tiles(18);
+    idle(&mut w, 2);
+    let floor = w.bodies[URUK].bottom();
+    let mut lowest = floor;
+    for _ in 0..90 {
+        w.step(&inp(URUK, Buttons::RIGHT));
+        lowest = lowest.max(w.bodies[URUK].bottom());
+    }
+    assert!(w.bodies[URUK].x > tiles(22), "across");
+    assert_eq!(lowest, floor, "a flush bridge");
+}
+
+#[test]
+fn andead_lets_go_of_a_crate_to_charge() {
+    let tiles_ = "\
+########################################
+#                                      #
+#                                      #
+#  U     A c         r          F O e  #
+########################################";
+    let mut w = room(tiles_, "Exit(at: 'e'), Crate(at: 'c'), Rat(at: 'r', asleep: true, facing: Left)");
+    idle(&mut w, 5);
+    let c = first(&w, |k| matches!(k, body::Kind::Crate(_)));
+    let rat = first(&w, |k| matches!(k, body::Kind::Rat(_)));
+    w.bodies[ANDEAD].facing = 1;
+    w.bodies[ANDEAD].x = w.bodies[c].x - w.bodies[ANDEAD].w * 256 - px(2);
+    idle(&mut w, 2);
+    tap(&mut w, ANDEAD, Buttons::INTERACT);
+    assert!(w.heroes[ANDEAD].hooked.is_some());
+    // The rat wakes up across the room: his flaw wins.
+    w.bodies[rat].asleep = false;
+    w.bodies[rat].stun = 9999;
+    idle(&mut w, 3);
+    assert!(w.bodies[rat].is_awake_enemy());
+    assert_eq!(w.heroes[ANDEAD].hooked, None, "drops the hooks...");
+    assert_ne!(w.heroes[ANDEAD].charge, Charge::Idle, "...and charges");
+}
+
+const DARK: &str = "\
+########################################
+#                                      #
+#                                      #
+#                                      #
+#                                      #
+#  U  A  F        r              O e   #
+########################################";
+
+#[test]
+fn in_the_dark_andead_only_charges_what_sweet_pete_lights() {
+    let mut w = dark_room(DARK, "Exit(at: 'e'), Rat(at: 'r', facing: Left, skeleton: true)");
+    let rat = FIRST_ENTITY;
+    // The rat stays put for the test.
+    w.bodies[rat].stun = 9999;
+    idle(&mut w, 60);
+    assert!(!w.lit(w.bodies[rat].cx(), w.bodies[rat].cy()));
+    assert_eq!(w.heroes[ANDEAD].charge, Charge::Idle, "can't charge what he can't see");
+    w.step(&inp(FELYNA, Buttons::DOWN | Buttons::INTERACT));
+    w.step(&inp(FELYNA, Buttons::NONE));
+    assert!(w.bodies[body::PETE].alive, "Sweet Pete!");
+    // Pete crawls along the floor towards the rat.
+    hold_until(&mut w, FELYNA, Buttons::RIGHT, 900, |w| w.lit(w.bodies[rat].cx(), w.bodies[rat].cy()));
+    w.bodies[rat].stun = 0;
+    idle(&mut w, 2);
+    assert_ne!(w.heroes[ANDEAD].charge, Charge::Idle, "lit up: CHARGE");
+}
+
+#[test]
+fn sweet_pete_crawls_floors_walls_and_ceilings_but_never_lets_go() {
+    let tiles_ = "\
+########################################
+#                                      #
+#                                      #
+#                                      #
+#  U  A  F    #                  O e   #
+########################################";
+    let mut w = room(tiles_, "Exit(at: 'e')");
+    idle(&mut w, 5);
+    w.step(&inp(FELYNA, Buttons::DOWN | Buttons::INTERACT));
+    w.step(&inp(FELYNA, Buttons::NONE));
+    let p = body::PETE;
+    assert!(w.bodies[p].alive);
+    let y0 = w.bodies[p].y;
+    run(&mut w, 30, inp(FELYNA, Buttons::UP));
+    assert_eq!(w.bodies[p].y, y0, "no wall here: he can't climb thin air");
+    assert_eq!(w.bodies[URUK].vx, 0);
+    hold_until(&mut w, FELYNA, Buttons::RIGHT, 600, |w| w.bodies[body::PETE].right() >= tiles(14));
+    run(&mut w, 120, inp(FELYNA, Buttons::UP));
+    assert!(w.bodies[p].y < tiles(4), "up the post");
+    let top = w.bodies[p].y;
+    run(&mut w, 120, inp(FELYNA, Buttons::UP));
+    assert!(w.bodies[p].y >= top - px(1), "the post ends: he stays on it");
+    run(&mut w, 30, inp(FELYNA, Buttons::LEFT));
+    assert!(w.bodies[p].y >= tiles(3), "and doesn't let go to drop off");
+    assert_eq!(w.bodies[FELYNA].vx, 0, "Felyna stands still while she channels");
+    tap(&mut w, FELYNA, Buttons::A3);
+    assert!(!w.bodies[p].alive, "recalled");
+}
+
+#[test]
+fn holds_need_light() {
+    let tiles_ = "\
+########################################
+#                                      #
+#    H                                 #
+#    H                                 #
+#    H                                 #
+#  U H   A  F                 O e      #
+########################################";
+    let mut w = dark_room(tiles_, "Exit(at: 'e')");
+    idle(&mut w, 5);
+    w.bodies[URUK].x = tiles(5);
+    idle(&mut w, 2);
+    run(&mut w, 30, inp(URUK, Buttons::UP));
+    assert!(!w.heroes[URUK].climbing, "can't see the holds");
+    w.bodies[FELYNA].x = tiles(6);
+    idle(&mut w, 2);
+    w.step(&inp(FELYNA, Buttons::DOWN | Buttons::INTERACT));
+    w.step(&inp(FELYNA, Buttons::NONE));
+    assert!(w.bodies[body::PETE].alive);
+    run(&mut w, 30, inp(URUK, Buttons::UP));
+    assert!(w.heroes[URUK].climbing, "Pete lights them up");
+}
+
+#[test]
+fn salt_sends_sweet_pete_home_until_the_valve_washes_it_away() {
+    let tiles_ = "\
+########################################
+#                                      #
+#                                      #
+#  U  A  F  v   s                O e   #
+########################################";
+    let mut w = room(
+        tiles_,
+        "Exit(at: 'e'), Lever(at: 'v', id: \"valve\"), \
+         Gate(at: 's', id: \"salt\", size: (3, 1), mode: Salt, cond: Lever(\"valve\"))",
+    );
+    idle(&mut w, 5);
+    assert_eq!(w.grid.get(16, 3), Tile::Salt);
+    w.step(&inp(FELYNA, Buttons::DOWN | Buttons::INTERACT));
+    w.step(&inp(FELYNA, Buttons::NONE));
+    let mut sizzled = false;
+    for _ in 0..600 {
+        w.step(&inp(FELYNA, Buttons::RIGHT));
+        if !w.bodies[body::PETE].alive {
+            sizzled = true;
+            break;
+        }
+    }
+    assert!(sizzled, "*sizzle*");
+    assert!(w.bodies[body::PETE].x < tiles(17));
+    w.levers[0].on = true;
+    idle(&mut w, 2);
+    assert_eq!(w.grid.get(16, 3), Tile::Empty, "washed away");
+    w.step(&inp(FELYNA, Buttons::DOWN | Buttons::INTERACT));
+    w.step(&inp(FELYNA, Buttons::NONE));
+    hold_until(&mut w, FELYNA, Buttons::RIGHT, 900, |w| w.bodies[body::PETE].x > tiles(20));
+    assert!(w.bodies[body::PETE].alive);
+}
+
+#[test]
+fn skeleton_rats_ignore_gas_fall_apart_and_reassemble_on_noise() {
+    let mut w = room(&FLAT.replace("A  ", "Ar "), "Exit(at: 'e'), Rat(at: 'r', skeleton: true, facing: Left)");
+    let rat = FIRST_ENTITY;
+    w.bodies[rat].stun = 9999;
+    w.bodies[FELYNA].x = w.bodies[rat].x + tiles(1);
+    w.bodies[FELYNA].facing = 1;
+    idle(&mut w, 2);
+    tap(&mut w, FELYNA, Buttons::A2);
+    idle(&mut w, 30);
+    assert!(!w.bodies[rat].asleep, "no lungs, no nap");
+    w.hurt(rat, 9, None);
+    assert!(w.bodies[rat].alive && w.bodies[rat].asleep, "a bone pile");
+    w.clouds.clear();
+    w.noise(w.bodies[rat].cx(), w.bodies[rat].cy(), 4);
+    assert!(!w.bodies[rat].asleep, "rattle rattle: back together");
+}
+
+#[test]
+fn the_staff_raises_one_marching_minion_that_crumbles_after_a_hit() {
+    let tiles_ = "\
+########################################
+#                                      #
+#                                      #
+#  U  A  F  O  r     q         #     e #
+########################################";
+    let mut w = room(
+        tiles_,
+        "Exit(at: 'e'), Rat(at: 'r', asleep: true, skeleton: true), Rat(at: 'q', asleep: true, skeleton: true)",
+    );
+    idle(&mut w, 5);
+    let (r, q) = (FIRST_ENTITY, FIRST_ENTITY + 1);
+    w.bodies[OTTO].facing = 1;
+    w.bodies[OTTO].x = w.bodies[r].x - tiles(1);
+    idle(&mut w, 2);
+    let pips = w.heroes[OTTO].pips;
+    w.step(&inp(OTTO, Buttons::DOWN | Buttons::A3));
+    w.step(&inp(OTTO, Buttons::NONE));
+    assert!(matches!(w.bodies[r].kind, body::Kind::Minion(_)), "RISE!");
+    assert_eq!(w.heroes[OTTO].pips, pips - 1, "1 Battery");
+    assert!(!w.bodies[body::CLIPPY].alive, "no Clippy when raising");
+    hold_until(
+        &mut w,
+        OTTO,
+        Buttons::NONE,
+        900,
+        |w| matches!(&w.bodies[FIRST_ENTITY].kind, body::Kind::Minion(m) if !m.marching),
+    );
+    assert!(w.bodies[r].right() >= tiles(31) - px(1), "marched until the wall stopped it");
+    assert_eq!(w.bodies[r].weight, 600, "60 lb");
+    // A new minion crumbles the old one.
+    w.bodies[OTTO].facing = -1;
+    w.bodies[OTTO].x = w.bodies[q].right() + px(2);
+    idle(&mut w, 2);
+    w.heroes[OTTO].pips = 1;
+    w.step(&inp(OTTO, Buttons::DOWN | Buttons::A3));
+    w.step(&inp(OTTO, Buttons::NONE));
+    assert!(matches!(w.bodies[q].kind, body::Kind::Minion(_)));
+    assert!(w.bodies[r].is_skeleton() && w.bodies[r].asleep, "the old one is a bone pile again");
+    w.hurt(q, 1, None);
+    assert!(w.bodies[q].is_skeleton() && w.bodies[q].asleep, "one hit and it crumbles");
+}
+
+#[test]
+fn uruks_pitch_keeps_going_after_you_swap_away() {
+    let tiles_ = "\
+########################################
+#                                      #
+#                                      #
+#  A  F  O        U   r              e #
+########################################";
+    let mut w = room(tiles_, "Exit(at: 'e'), Rat(at: 'r', facing: Left)");
+    let rat = FIRST_ENTITY;
+    w.heroes[ANDEAD].calm = 9999;
+    run(&mut w, 10, inp(URUK, Buttons::A3));
+    assert!(w.heroes[URUK].pitching);
+    // Nobody plays Uruk now: he keeps talking and the rat keeps listening.
+    let mut t: TickInput = [Some(N); 4];
+    t[URUK] = None;
+    run(&mut w, 200, t);
+    assert!(w.heroes[URUK].pitching);
+    assert!(w.bodies[rat].stun > 0, "...go on.");
+    assert!(!w.heroes[URUK].downed);
+    // Take him back without holding the button and he wraps it up.
+    idle(&mut w, 1);
+    assert!(!w.heroes[URUK].pitching);
 }

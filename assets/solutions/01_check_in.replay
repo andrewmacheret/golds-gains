@@ -1,9 +1,9 @@
 room: 01_check_in
 ticks: 1818
-hash: fff2562ec960029b
-check: 600 77ffb3a262ce9d6f
-check: 1200 7ae94231439e215a
-check: 1800 e7314b04ace45c6f
+hash: 846ea28848ccb3d3
+check: 600 c08ac612b6ea1e4d
+check: 1200 93971a102f7d7b1d
+check: 1800 31e0d55fbeefdbe6
 ---
 0 F R
 24 F .

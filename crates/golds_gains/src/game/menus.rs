@@ -343,8 +343,10 @@ impl Game {
         if watched {
             self.progress.reach(&self.rooms, self.room_idx + 1);
         } else {
-            // Silver cards: pass Brody's counter here once the sim keeps one.
-            self.progress.clear(&self.rooms, self.room_idx, 0);
+            // A boss that hands over a Silver card banks it for this room.
+            let key = self.rooms.get(self.room_idx).and_then(|p| p.file_stem()).and_then(|s| s.to_str()).unwrap_or("");
+            let silver = u32::from(whey_sim::ability::silver_reward(key));
+            self.progress.clear(&self.rooms, self.room_idx, silver);
         }
         self.autosave();
     }

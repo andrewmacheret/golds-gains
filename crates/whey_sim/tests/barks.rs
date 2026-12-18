@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use whey_sim::Replay;
 use whey_sim::barks::{self, BarkStart, Barker, Barks, Thing, andead_acts_on};
-use whey_sim::body::{CLIPPY, FIRST_ENTITY, JIMOTHY};
+use whey_sim::body::{CLIPPY, FIRST_ENTITY, JIMOTHY, PETE};
 use whey_sim::heroes::{FELYNA, OTTO, URUK};
 use whey_sim::room::{RoomDef, assets_dir, load_room, room_files};
 use whey_sim::world::World;
@@ -102,7 +102,7 @@ fn the_cat_flap_lines_are_the_users() {
 fn pets_have_no_lines() {
     let t = table();
     for thing in Thing::ALL {
-        for pet in [JIMOTHY, CLIPPY, FIRST_ENTITY] {
+        for pet in [JIMOTHY, CLIPPY, PETE, FIRST_ENTITY] {
             assert_eq!(t.line(pet, thing), None, "{thing:?}");
         }
     }

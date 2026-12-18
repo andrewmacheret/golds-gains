@@ -1084,7 +1084,9 @@ impl Game {
         let k = self.menu_keys(inp);
         let skip = t >= CLEARED_MIN_TICKS && (k.ok || k.back);
         // A reward card waits for a button: nobody should miss what they just learned.
-        let auto = whey_sim::ability::rewards(&self.def.key).is_empty() && t >= CLEARED_TICKS;
+        let key = &self.def.key;
+        let card = !whey_sim::ability::rewards(key).is_empty() || whey_sim::ability::silver_reward(key);
+        let auto = !card && t >= CLEARED_TICKS;
         if auto || skip {
             self.next_room();
         } else {

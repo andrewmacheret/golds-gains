@@ -24,6 +24,8 @@ pub enum Tile {
     CatFlap,
     /// Rope: not solid. Fartflame burns the whole hanging run, dropping whatever hangs from it.
     Rope,
+    /// Salt crust: not solid, but it shrivels Sweet Pete back to Felyna. Water washes it away.
+    Salt,
     /// Scale pan (solid) belonging to scale index.
     Scale(u8),
     /// Gate cells, by gate index.

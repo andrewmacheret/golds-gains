@@ -200,6 +200,12 @@
         felyna: "A raccoon-sized hole. Hmm, Jimothy...",
         otto: "A mousehole. Not a fan of mice.",
     ),
+    Salt: (
+        uruk: "Salt on the floor. Electrolytes!",
+        andead: "(grunt)",
+        felyna: "Salt. Pete won't go near it. Smart Pete.",
+        otto: "Salt. Hostile to gastropods. Noted.",
+    ),
 
     // Refills and supplements.
     Station: (
@@ -305,5 +311,23 @@
         andead: "(grunt)",
         felyna: "A Hug Pad! Somebody needs a hug.",
         otto: "A Hug Pad. Built for two. Not me.",
+    ),
+    Crate: (
+        uruk: "Too heavy even for me. Weird again.",
+        andead: "(grunt!)",
+        felyna: "Heavy as a fallen oak. Needs hooks.",
+        otto: "Mass exceeds every hero but one.",
+    ),
+    BonePile: (
+        uruk: "A pile of bones. Skipped his protein.",
+        andead: "(grunt)",
+        felyna: "Bones. Quiet, or they'll get up.",
+        otto: "A bone pile. Raw material. Heh.",
+    ),
+    RatHeap: (
+        uruk: "Fifty rats. Great base. Don't wake it.",
+        andead: "(grunt!)",
+        felyna: "Tread softly. Very, very softly.",
+        otto: "A staircase of rats. I hate it.",
     ),
 }

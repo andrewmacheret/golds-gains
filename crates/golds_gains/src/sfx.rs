@@ -34,7 +34,7 @@ pub fn sfx_for(ev: &Event, w: &World) -> Option<Sfx> {
         Ev::Crash => Sfx::Crash,
         Ev::Station | Ev::Heal | Ev::Revive(_) => Sfx::Heal,
         Ev::Smash => Sfx::Smash,
-        Ev::Break => Sfx::Break,
+        Ev::Break | Ev::Crumble(_) => Sfx::Break,
         Ev::ChargeAlert => Sfx::ChargeAlert,
         Ev::ChargeBonk => Sfx::HeavyLand,
         Ev::ChargeHit | Ev::Command | Ev::Pitch => Sfx::Grunt,
@@ -52,7 +52,7 @@ pub fn sfx_for(ev: &Event, w: &World) -> Option<Sfx> {
         }
         Ev::Tink | Ev::ShiftFail => Sfx::Tink,
         Ev::Down(_) => Sfx::Downed,
-        Ev::Fizzle | Ev::Defeat(_) | Ev::Shift(_) | Ev::GetUp(_) => Sfx::Poof,
+        Ev::Fizzle | Ev::Defeat(_) | Ev::Shift(_) | Ev::GetUp(_) | Ev::Raise(_) => Sfx::Poof,
         Ev::Wake(_) | Ev::TrashTalk => Sfx::Squeak,
         Ev::Sleep(_) => Sfx::Snore,
         Ev::Explode => Sfx::Explosion,
@@ -69,7 +69,7 @@ pub fn sfx_for(ev: &Event, w: &World) -> Option<Sfx> {
                 _ => Sfx::Poof,
             }
         }
-        Ev::Lever(_) | Ev::Button(true) => Sfx::Lever,
+        Ev::Lever(_) | Ev::Button(true) | Ev::Lights => Sfx::Lever,
         Ev::Gate(_) => Sfx::Door,
         Ev::ArrowShot => Sfx::Arrow,
         Ev::Dart => Sfx::Dart,
@@ -80,6 +80,8 @@ pub fn sfx_for(ev: &Event, w: &World) -> Option<Sfx> {
         Ev::Fuse => Sfx::Heal,
         Ev::Hurl(_) => Sfx::Throw,
         Ev::ChainSnap(_) => Sfx::Break,
+        Ev::Grease => Sfx::GasHiss,
+        Ev::Slick => Sfx::Thruster,
         Ev::Clear => Sfx::Clear,
     })
 }

@@ -1,10 +1,10 @@
 room: 11_logan
 ticks: 2521
-hash: 157ee0e62b0d3182
-check: 600 854b36e8f9c210eb
-check: 1200 2363d0a9b1d493d0
-check: 1800 ace0e59743697112
-check: 2400 6719b4e2b7a27348
+hash: 3dc05aab37036b18
+check: 600 3bbc4375725bde27
+check: 1200 f67f3faa7ba3c00e
+check: 1800 c35561b24dfa825b
+check: 2400 8f7235388d09e830
 ---
 0 A R
 62 A .

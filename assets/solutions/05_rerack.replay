@@ -1,12 +1,12 @@
 room: 05_rerack
 ticks: 3822
-hash: e34f85cb1f41111e
-check: 600 47f4dce276843b19
-check: 1200 fffa602ce05cf81a
-check: 1800 441e3d839113ca3f
-check: 2400 97a4d230bcbf53a1
-check: 3000 fd62432d0618e558
-check: 3600 8dae04591eb112c4
+hash: 8d348ebe00d3c6aa
+check: 600 94917af1ef2cd0bc
+check: 1200 4cb51083079a2c47
+check: 1800 853650ed61ca2506
+check: 2400 e59d15c8dcab26f1
+check: 3000 abc1a0bfd95634ee
+check: 3600 14c08f3e7a633c80
 ---
 0 A R
 133 A .

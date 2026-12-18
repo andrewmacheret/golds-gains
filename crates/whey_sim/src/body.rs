@@ -47,10 +47,12 @@ impl HeroId {
     }
 }
 
-/// Fixed body slots: heroes 0..4, then the two familiars.
+/// Fixed body slots: heroes 0..4, then the familiars.
 pub const JIMOTHY: usize = 4;
 pub const CLIPPY: usize = 5;
-pub const FIRST_ENTITY: usize = 6;
+/// Sweet Pete, Felyna's glowing slug.
+pub const PETE: usize = 6;
+pub const FIRST_ENTITY: usize = 7;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub enum Form {
@@ -101,6 +103,9 @@ pub struct RatAi {
     /// A Bro Rat's front plate: darts, chalk and thrown things tink off. Only Andead's charge or
     /// SMASH knocks one out.
     pub plated: bool,
+    /// A skeleton rat: no lungs, so gas does nothing. Knocked out, it's a bone pile that noise
+    /// reassembles and Otto's Staff can raise.
+    pub skeleton: bool,
 }
 
 /// A training dummy. Exam dummies wear a number (`id`) and are bolted to their props.
@@ -152,6 +157,16 @@ impl Npc {
     }
 }
 
+/// A raised skeleton (Staff of the Necrotrainer).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct MinionAi {
+    pub name: String,
+    /// The skeleton rat it was, for when it crumbles back into a bone pile.
+    pub rat: String,
+    /// Still marching (stops for good once blocked).
+    pub marching: bool,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ArcherAi {
     pub armored: bool,
@@ -174,6 +189,13 @@ pub enum Kind {
     Npc(Npc),
     /// Logan the Broserker (boss 1-B2), see [`crate::logan`].
     Logan(crate::logan::LoganAi),
+    Pete,
+    /// Something heavy (over 150 lb) that only Andead's Meathooks move; the string is its look.
+    Crate(String),
+    /// A skeleton Otto raised from a bone pile: marches on until blocked.
+    Minion(MinionAi),
+    /// Fifty rats as one mass (2-4), see [`crate::swarm`].
+    Swarm(crate::swarm::SwarmAi),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -310,11 +332,16 @@ impl Body {
     }
 
     pub fn is_enemy(&self) -> bool {
-        matches!(self.kind, Kind::Rat(_) | Kind::Archer(_) | Kind::Logan(_))
+        matches!(self.kind, Kind::Rat(_) | Kind::Archer(_) | Kind::Logan(_) | Kind::Swarm(_))
     }
 
     pub fn is_armored(&self) -> bool {
         matches!(&self.kind, Kind::Archer(a) if a.armored) || matches!(self.kind, Kind::Logan(_))
+    }
+
+    /// A skeleton rat (awake or a bone pile).
+    pub fn is_skeleton(&self) -> bool {
+        matches!(&self.kind, Kind::Rat(r) if r.skeleton)
     }
 
     /// Darts, chalk and thrown things tink off.
@@ -349,7 +376,7 @@ impl Body {
     }
 
     pub fn is_familiar(&self) -> bool {
-        matches!(self.kind, Kind::Jimothy | Kind::Clippy)
+        matches!(self.kind, Kind::Jimothy | Kind::Clippy | Kind::Pete)
     }
 
     /// An awake, active enemy (triggers flaws, attacks).

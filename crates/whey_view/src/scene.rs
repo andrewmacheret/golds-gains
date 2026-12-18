@@ -1,7 +1,7 @@
 //! Drawing the room: background, tiles, mechanisms, bodies, projectiles and overlays.
 
 use whey_art::{Art, Blit, Canvas, Rgba};
-use whey_sim::body::{Body, CLIPPY, FIRST_ENTITY, Form, JIMOTHY, Kind, Npc, RatState};
+use whey_sim::body::{Body, CLIPPY, FIRST_ENTITY, Form, JIMOTHY, Kind, Npc, PETE, RatState};
 use whey_sim::fixed::{TILE, to_px};
 use whey_sim::heroes::{ANDEAD, FELYNA, OTTO, URUK};
 use whey_sim::room::{Cond, GateMode, RoomDef};
@@ -103,6 +103,9 @@ pub fn tiles(c: &mut Canvas, art: &Art, w: &World) {
                 }
                 Tile::Holds => {
                     draw_sprite(c, art, "tile.holds", 0, x, y, &o);
+                }
+                Tile::Salt => {
+                    draw_sprite(c, art, "tile.salt", 0, x, y, &o);
                 }
                 Tile::Ladder => {
                     draw_sprite(c, art, "tile.ladder", 0, x, y, &o);
@@ -406,7 +409,7 @@ fn body_sprite(w: &World, i: usize, fx: &Fx) -> (String, u32, i32) {
                         }
                     }
                     Form::Elf => {
-                        if h.familiar {
+                        if h.familiar || w.bodies[PETE].alive {
                             s("felyna.channel")
                         } else if h.cooldown > 10 {
                             s("felyna.cast")
@@ -429,6 +432,11 @@ fn body_sprite(w: &World, i: usize, fx: &Fx) -> (String, u32, i32) {
         }
         Kind::Jimothy => (s(if moving { "jimothy.walk" } else { "jimothy.idle" }), anim, 0),
         Kind::Clippy => (s("clippy.idle"), anim, 0),
+        Kind::Pete => (s(if b.vx != 0 || b.vy != 0 { "pete.crawl" } else { "pete.idle" }), anim, pete_turn(w, b)),
+        Kind::Crate(look) => (if look.is_empty() { s("crate") } else { format!("crate.{look}") }, 0, 0),
+        Kind::Swarm(ai) if ai.dozing => (s("swarm.heap"), 0, 0),
+        Kind::Swarm(_) => (s("swarm.walk"), anim, 0),
+        Kind::Minion(m) => (s(if m.marching && moving { "skel.march" } else { "skel.idle" }), anim, 0),
         Kind::Plate => {
             let n = match b.weight {
                 450.. => "plate.45",
@@ -437,6 +445,20 @@ fn body_sprite(w: &World, i: usize, fx: &Fx) -> (String, u32, i32) {
                 _ => "plate.2_5",
             };
             (s(n), 0, 0)
+        }
+        Kind::Rat(ai) if ai.skeleton => {
+            let name = if b.asleep || b.frozen && b.stun > 0 {
+                return (s("skel.bones"), 0, 0);
+            } else if b.hurt > 0 {
+                s("skel.hurt")
+            } else if matches!(ai.state, RatState::Windup(_)) || ai.cooldown > 48 {
+                s("skel.attack")
+            } else if moving {
+                s("skel.walk")
+            } else {
+                s("skel.idle")
+            };
+            (name, anim, 0)
         }
         Kind::Rat(ai) => {
             let name = if b.asleep || b.frozen && b.stun > 0 {
@@ -495,6 +517,24 @@ fn body_sprite(w: &World, i: usize, fx: &Fx) -> (String, u32, i32) {
     }
 }
 
+/// Sweet Pete is drawn floor-side down: turn him to whatever surface he's stuck to.
+fn pete_turn(w: &World, b: &Body) -> i32 {
+    let (x0, y0, x1, y1) = b.rect();
+    let p = whey_sim::fixed::px(1);
+    let touching = |r| w.rect_blocked(r, false);
+    if touching((x0, y1, x1, y1 + p)) {
+        0
+    } else if touching((x0, y0 - p, x1, y0)) {
+        180
+    } else if touching((x0 - p, y0, x0, y1)) {
+        90
+    } else if touching((x1, y0, x1 + p, y1)) {
+        -90
+    } else {
+        0
+    }
+}
+
 pub fn hero_base(i: usize) -> &'static str {
     ["uruk", "andead", "felyna", "otto"][i.min(3)]
 }
@@ -513,7 +553,14 @@ fn draw_body(c: &mut Canvas, art: &Art, w: &World, i: usize, fx: &Fx, hud: &Hud)
     if b.frozen {
         o.tint = Some((art.color("blue"), 110));
     }
-    let y = if rot != 0 { to_px(b.cy()) } else { bottom };
+    let (cx, y) = match (matches!(b.kind, Kind::Pete), rot) {
+        // Sprites turn about their bottom-centre: put Pete's belly on the surface he's stuck to.
+        (true, 180) => (cx, to_px(b.y)),
+        (true, 90) => (to_px(b.x), to_px(b.cy())),
+        (true, -90) => (to_px(b.x) + b.w, to_px(b.cy())),
+        (_, 0) => (cx, bottom),
+        _ => (cx, to_px(b.cy())),
+    };
     if !draw_sprite(c, art, &name, t, cx, y + OY, &o) {
         let col: Rgba = match b.kind {
             Kind::Hero(_) => {
@@ -535,7 +582,7 @@ fn draw_body(c: &mut Canvas, art: &Art, w: &World, i: usize, fx: &Fx, hud: &Hud)
         c.ring(cx, to_px(b.cy()) + OY, r, art.color("teal"), 200);
         c.put(cx - r / 2, to_px(b.cy()) + OY - r / 2, art.color("cream"));
     }
-    if b.asleep && b.alive && (w.tick / 30).is_multiple_of(2) {
+    if b.asleep && b.alive && !b.is_skeleton() && (w.tick / 30).is_multiple_of(2) {
         draw_sprite(c, art, "fx.zzz", w.tick, cx + 6, to_px(b.y) + OY - 2, &Blit::default());
     }
     if b.stun > 0 && !b.asleep && !matches!(b.kind, Kind::Rat(_)) {
@@ -564,7 +611,7 @@ pub fn bodies(c: &mut Canvas, art: &Art, w: &World, fx: &Fx, hud: &Hud) {
     // Back to front: entities, unclaimed heroes, claimed heroes, familiars, then carried bodies on top.
     let mut order: Vec<usize> = (FIRST_ENTITY..w.bodies.len()).collect();
     order.extend((0..4).rev());
-    order.extend([JIMOTHY, CLIPPY]);
+    order.extend([JIMOTHY, CLIPPY, PETE]);
     order.sort_by_key(|&i| {
         let b = &w.bodies[i];
         (b.carried_by.is_some() as u8, (i < 4 && hud.players[i].is_some()) as u8)
@@ -583,6 +630,46 @@ pub fn bodies(c: &mut Canvas, art: &Art, w: &World, fx: &Fx, hud: &Hud) {
             logan_chain(c, art, b, ai);
         }
         draw_body(c, art, w, i, fx, hud);
+    }
+}
+
+/// A dark room with the lights off: black, but for Sweet Pete's glow and a faint halo around each
+/// hero (eyes adjust).
+pub fn darkness(c: &mut Canvas, art: &Art, w: &World) {
+    if !w.dark || w.lights_on {
+        return;
+    }
+    let ink = art.color("ink");
+    let mut lights: Vec<(i32, i32, i32)> = Vec::new();
+    let p = &w.bodies[PETE];
+    if p.alive {
+        let r = whey_sim::world::PETE_GLOW * 16;
+        lights.push((to_px(p.cx()), to_px(p.cy()) + OY, r));
+    }
+    for b in &w.bodies[..4] {
+        lights.push((to_px(b.cx()), to_px(b.cy()) + OY, -14));
+    }
+    let (y0, y1) = (OY, OY + w.grid.h * TILE);
+    for y in y0..y1 {
+        for x in 0..w.grid.w * TILE {
+            let mut a: i32 = 236;
+            for &(lx, ly, r) in &lights {
+                let d2 = (x - lx).pow(2) + (y - ly).pow(2);
+                let (r, floor) = if r < 0 { (-r, 130) } else { (r, 0) };
+                if d2 >= r * r {
+                    continue;
+                }
+                let d = (d2 as f32).sqrt() as i32;
+                // Full light inside, a dithered falloff over the last 12 px.
+                let edge = (r - d).min(12);
+                let v = 236 - (236 - floor) * edge / 12;
+                let v = if (x + y) % 2 == 0 { v } else { (v + 12).min(236) };
+                a = a.min(v);
+            }
+            if a > 0 {
+                c.put_a(x, y, ink, a as u8);
+            }
+        }
     }
 }
 

@@ -334,11 +334,12 @@ fn a_room_that_can_down_a_hero_can_revive_them() {
     let mut checked = 0;
     for key in keys() {
         let def = load_room(&assets_dir(), &key).unwrap();
-        if !def
-            .entities
-            .iter()
-            .any(|e| matches!(e, EntityDef::Rat { .. } | EntityDef::Bonker { .. } | EntityDef::Logan { .. }))
-        {
+        if !def.entities.iter().any(|e| {
+            matches!(
+                e,
+                EntityDef::Rat { .. } | EntityDef::Bonker { .. } | EntityDef::Logan { .. } | EntityDef::Swarm { .. }
+            )
+        }) {
             continue;
         }
         let refills: Vec<i32> = def
@@ -353,9 +354,12 @@ fn a_room_that_can_down_a_hero_can_revive_them() {
         assert!(!refills.is_empty(), "{key}: a hero can be downed, but nothing refills Uruk's Swoll");
         // A quiet room: nobody awake for Andead to charge at.
         let mut quiet = def.clone();
-        quiet
-            .entities
-            .retain(|e| !matches!(e, EntityDef::Rat { .. } | EntityDef::Archer { .. } | EntityDef::Logan { .. }));
+        quiet.entities.retain(|e| {
+            !matches!(
+                e,
+                EntityDef::Rat { .. } | EntityDef::Archer { .. } | EntityDef::Logan { .. } | EntityDef::Swarm { .. }
+            )
+        });
         let mut w = World::new(&quiet);
         let idle = [Some(Buttons::NONE); 4];
         for _ in 0..10 {

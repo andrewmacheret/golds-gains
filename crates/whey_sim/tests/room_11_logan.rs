@@ -573,11 +573,12 @@ fn a_shattered_mirror_rolls_back_in() {
 
 #[test]
 fn a_woken_logan_is_pitched_and_gassed_again() {
-    // Felyna goes panther and back right next to the napping Logan: the toot wakes him. Uruk
-    // pitches again while she runs back over the rack for more beans, and she gasses him again.
+    // Uruk wraps up his pitch (taking him back ends it). Felyna goes panther and back right next
+    // to the napping Logan: the toot wakes him. Uruk pitches again while she runs back over the
+    // rack for more beans, and she gasses him again.
     let src = solution(KEY);
     let src = format!(
-        "{}tap 3\nwait 10\ntap 3\nuntil enemy 0 awake within 10\n\
+        "{}as uruk\nwait 1\nas felyna\ntap 3\nwait 10\ntap 3\nuntil enemy 0 awake within 10\n\
          as uruk\nhold 3 30\n\
          as felyna\n{BACK_OVER_THE_RACK}walk_to 8\nexpect felyna pips 1\n\
          as uruk\nhold 3 30\n\

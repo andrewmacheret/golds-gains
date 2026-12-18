@@ -1,9 +1,9 @@
 room: 02_workshop
 ticks: 1899
-hash: af3b50b5883d8133
-check: 600 426144f41f5fcc67
-check: 1200 22d9f0f09cf953ca
-check: 1800 e40062307e850724
+hash: e1af9c994dfba762
+check: 600 94e9b3e8c22b36bd
+check: 1200 0f790b47522ab435
+check: 1800 45963adc59703a7f
 ---
 0 F R
 24 F .

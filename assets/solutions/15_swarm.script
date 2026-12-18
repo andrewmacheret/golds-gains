@@ -1,0 +1,92 @@
+# The Swarm: fifty rats wait down the drain until someone walks into the middle. They only
+# chase a hero who runs (Otto), bite whoever they touch, and Andead's charge scatters them.
+# Everyone starts empty, on the floor, in the doorway area. The chain is out of every reach
+# but one: Uruk super-jumping off Andead braced on top of a sleeping swarm.
+
+as uruk                    # Andead follows Uruk: walk him behind the lockers
+walk_to 2
+tap 2                      # ANDEAD! HERE!
+until andead still within 240
+expect andead before 4
+
+as felyna
+walk_to 14                 # the beans never run out
+expect felyna pips 1
+walk_to 17                 # into the middle: the rats pour out of the drain
+until enemy 0 awake within 120
+face left                  # back to the drain
+
+as otto
+press R                    # walk up to the rats...
+until otto fleeing within 600   # ...NOPE NOPE NOPE: he bolts, and they follow him
+release
+
+as felyna
+until enemy 0 before 26 within 600
+tap 2                      # Sleeping Gas
+until enemy 0 asleep within 600   # they walk into it and nap in a heap under the chain
+
+as andead
+walk_to 19.5 600
+press R
+tap J                      # onto the heap
+until grounded within 60
+release
+walk_to 22
+tap 1                      # Back Day
+expect andead braced
+
+as uruk
+walk_to 19.5 600
+press R
+tap J                      # onto Andead's back
+until grounded within 90
+release
+walk_to 22
+expect uruk on andead
+tap J                      # super jump
+until apex within 60
+tap I                      # yank the chain in mid-air
+expect lever chain on
+until grounded within 120
+
+as andead
+tap 1                      # stand up
+expect not andead braced
+
+as uruk                    # everyone up the ladder
+walk_to 32
+press U
+until climbing within 10
+until not climbing within 300
+release
+walk_to 36.5
+
+as felyna
+walk_to 32
+press U
+until climbing within 10
+until not climbing within 300
+release
+walk_to 36.5
+
+as otto
+walk_to 32
+press U
+until climbing within 10
+until not climbing within 300
+release
+walk_to 36.5
+
+as andead
+press R
+tap J                      # down off the heap (quietly)
+until grounded within 60
+release
+walk_to 32
+press U
+until climbing within 10
+until not climbing within 300
+release
+walk_to 36.5
+until cleared within 60

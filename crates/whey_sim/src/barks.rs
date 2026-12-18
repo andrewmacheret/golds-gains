@@ -58,6 +58,7 @@ pub enum Thing {
     CatFlap,
     Rope,
     Mousehole,
+    Salt,
     // Refills and supplements.
     Station,
     Drumstick,
@@ -77,10 +78,13 @@ pub enum Thing {
     CostumeDummy,
     SparringDummy,
     HugPad,
+    Crate,
+    BonePile,
+    RatHeap,
 }
 
 impl Thing {
-    pub const ALL: [Thing; 48] = [
+    pub const ALL: [Thing; 52] = [
         Thing::Lever,
         Thing::StiffLever,
         Thing::HeavyLever,
@@ -112,6 +116,7 @@ impl Thing {
         Thing::CatFlap,
         Thing::Rope,
         Thing::Mousehole,
+        Thing::Salt,
         Thing::Station,
         Thing::Drumstick,
         Thing::Beans,
@@ -129,6 +134,9 @@ impl Thing {
         Thing::CostumeDummy,
         Thing::SparringDummy,
         Thing::HugPad,
+        Thing::Crate,
+        Thing::BonePile,
+        Thing::RatHeap,
     ];
 
     /// What the object is, for `docs/BARKS.md`.
@@ -165,6 +173,7 @@ impl Thing {
             Thing::CatFlap => "Cat flap",
             Thing::Rope => "Hanging rope",
             Thing::Mousehole => "Vent or mousehole",
+            Thing::Salt => "Salt on the floor",
             Thing::Station => "Protein station (Uruk)",
             Thing::Drumstick => "Turkey leg (Andead)",
             Thing::Beans => "Bowl of beans (Felyna)",
@@ -182,6 +191,9 @@ impl Thing {
             Thing::CostumeDummy => "Rat-costume dummy",
             Thing::SparringDummy => "DOD's sparring dummy",
             Thing::HugPad => "Hug Pad",
+            Thing::Crate => "Heavy crate (Meathooks)",
+            Thing::BonePile => "Bone pile (skeleton rat, knocked out)",
+            Thing::RatHeap => "Sleeping rat swarm (a heap you can climb)",
         }
     }
 }
@@ -208,7 +220,9 @@ pub fn andead_acts_on(t: Thing) -> bool {
         | Thing::Platter
         | Thing::Dummy
         | Thing::ExamDummy
-        | Thing::CostumeDummy => true,
+        | Thing::CostumeDummy
+        | Thing::Crate
+        | Thing::RatHeap => true,
         Thing::Buzzer
         | Thing::Bell
         | Thing::CurtainRope
@@ -237,7 +251,9 @@ pub fn andead_acts_on(t: Thing) -> bool {
         | Thing::Fountain
         | Thing::WeightPlate
         | Thing::SparringDummy
-        | Thing::HugPad => false,
+        | Thing::HugPad
+        | Thing::Salt
+        | Thing::BonePile => false,
     }
 }
 
@@ -342,6 +358,7 @@ fn tile_thing(t: Tile) -> Option<Thing> {
         Tile::Ladder => Some(Thing::Ladder),
         Tile::CatFlap => Some(Thing::CatFlap),
         Tile::Rope => Some(Thing::Rope),
+        Tile::Salt => Some(Thing::Salt),
         // Gates are classified from `World::gates`, scale pans from `World::scales`.
         Tile::Empty
         | Tile::Solid
@@ -395,6 +412,8 @@ fn gate_thing(mode: GateMode, open: bool, w: i32, h: i32, look: Option<&str>) ->
         GateMode::Bridge => Some(Thing::Bridge),
         // Open, these are ladder and mirror tiles; closed, the rolled-up ladder prop barks.
         GateMode::Ladder | GateMode::Mirror => None,
+        // Salt is classified from its tiles.
+        GateMode::Salt => None,
     }
 }
 
@@ -436,13 +455,19 @@ fn body_thing(b: &Body) -> Option<Thing> {
         Kind::Dummy(d) if d.costume => Some(Thing::CostumeDummy),
         Kind::Dummy(d) if !d.id.is_empty() => Some(Thing::ExamDummy),
         Kind::Dummy(_) => Some(Thing::Dummy),
+        Kind::Crate(_) => Some(Thing::Crate),
+        Kind::Rat(r) if r.skeleton && b.asleep => Some(Thing::BonePile),
+        Kind::Swarm(_) if b.asleep && b.alive => Some(Thing::RatHeap),
         Kind::Hero(_)
         | Kind::Jimothy
         | Kind::Clippy
+        | Kind::Pete
+        | Kind::Minion(_)
         | Kind::Rat(_)
         | Kind::Archer(_)
         | Kind::Npc(_)
-        | Kind::Logan(_) => None,
+        | Kind::Logan(_)
+        | Kind::Swarm(_) => None,
     }
 }
 

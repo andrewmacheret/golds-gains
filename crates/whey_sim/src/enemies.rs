@@ -79,13 +79,15 @@ pub fn update(w: &mut World) {
             Kind::Rat(_) => rat(w, i),
             Kind::Archer(_) => archer(w, i),
             Kind::Logan(_) => crate::logan::update(w, i),
-            Kind::Dummy(_) | Kind::Plate if w.bodies[i].grounded && w.bodies[i].flight.is_none() => {
+            Kind::Crate(_) if w.heroes[crate::heroes::ANDEAD].hooked == Some(i as u16) => {}
+            Kind::Dummy(_) | Kind::Plate | Kind::Crate(_) if w.bodies[i].grounded && w.bodies[i].flight.is_none() => {
                 let b = &mut w.bodies[i];
                 b.vx = approach(b.vx, 0, 48);
             }
             _ => {}
         }
     }
+    crate::swarm::update(w);
 }
 
 fn rat_ai(w: &mut World, i: usize) -> &mut RatAi {
@@ -530,7 +532,8 @@ pub fn clouds(w: &mut World) {
         let r = w.clouds[ci].rect();
         for j in FIRST_ENTITY..w.bodies.len() {
             let b = &w.bodies[j];
-            if b.is_enemy() && b.alive && !b.asleep && !b.frozen && b.overlaps_rect(r) {
+            // Skeletons have no lungs.
+            if b.is_enemy() && b.alive && !b.asleep && !b.frozen && !b.is_skeleton() && b.overlaps_rect(r) {
                 if matches!(w.bodies[j].kind, Kind::Logan(_)) {
                     crate::logan::gas(w, j);
                     continue;
