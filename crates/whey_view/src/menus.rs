@@ -234,12 +234,22 @@ pub fn slots(
 pub const ROOMS_SHOWN: usize = 14;
 
 /// The rooms a slot has reached, scrolling to keep `sel` in view.
-pub fn room_select(c: &mut Canvas, art: &Art, frame: u32, subtitle: &str, rows: &[Row], sel: usize, d: DeviceKind) {
+#[allow(clippy::too_many_arguments)]
+pub fn pick_list(
+    c: &mut Canvas,
+    art: &Art,
+    frame: u32,
+    title: &str,
+    subtitle: &str,
+    rows: &[Row],
+    sel: usize,
+    d: DeviceKind,
+) {
     let ink = art.color("ink");
     let (gold, cream) = (art.color("gold"), art.color("cream"));
     title_backdrop(c, art, frame);
     dim(c, art, 150);
-    heading(c, art, 12, "ROOM SELECT");
+    heading(c, art, 12, title);
     centred(c, 40, subtitle, cream, ink);
     let top = sel.saturating_sub(ROOMS_SHOWN / 2).min(rows.len().saturating_sub(ROOMS_SHOWN));
     let shown = &rows[top..rows.len().min(top + ROOMS_SHOWN)];
@@ -247,7 +257,9 @@ pub fn room_select(c: &mut Canvas, art: &Art, frame: u32, subtitle: &str, rows: 
     value_list(c, art, shown, sel - top, (x, y, w), d);
     let bottom = y + shown.len() as i32 * ROW + 8;
     if top > 0 {
-        c.text(320 - 2, y - 7, "^", gold);
+        for k in 0..3 {
+            c.fill_rect(318 + k, y - 3 - k, 5 - 2 * k, 1, gold);
+        }
     }
     if top + shown.len() < rows.len() {
         for k in 0..3 {

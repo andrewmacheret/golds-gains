@@ -14,16 +14,18 @@ pub enum MenuItem {
     NewGame,
     Load,
     RoomSelect,
+    Scenes,
     Options,
     Help,
     Quit,
 }
 
-pub const MENU_ITEMS: [MenuItem; 7] = [
+pub const MENU_ITEMS: [MenuItem; 8] = [
     MenuItem::Continue,
     MenuItem::NewGame,
     MenuItem::Load,
     MenuItem::RoomSelect,
+    MenuItem::Scenes,
     MenuItem::Options,
     MenuItem::Help,
     MenuItem::Quit,
@@ -36,6 +38,7 @@ impl MenuItem {
             MenuItem::NewGame => "NEW GAME",
             MenuItem::Load => "LOAD GAME",
             MenuItem::RoomSelect => "ROOM SELECT",
+            MenuItem::Scenes => "SCENES",
             MenuItem::Options => "OPTIONS",
             MenuItem::Help => "HELP & CONTROLS",
             MenuItem::Quit => "QUIT",
@@ -138,6 +141,7 @@ impl Game {
     fn menu_enabled(&self, item: MenuItem) -> bool {
         match item {
             MenuItem::Continue | MenuItem::Load | MenuItem::RoomSelect => self.has_save(),
+            MenuItem::Scenes => self.continue_slot().is_some_and(|n| !self.seen_scenes(n).is_empty()),
             _ => true,
         }
     }
@@ -196,6 +200,7 @@ impl Game {
                 let reached = self.progress_of(self.continue_slot()).reached(&self.rooms);
                 self.screen = Screen::RoomSelect { sel: reached };
             }
+            MenuItem::Scenes => self.screen = Screen::SceneList { sel: 0 },
             MenuItem::Options => self.screen = Screen::Options { sel: 0, from: Origin::Title },
             MenuItem::Help => self.screen = Screen::MenuHelp,
             MenuItem::Quit => self.quit = true,
@@ -316,6 +321,55 @@ impl Game {
             self.sounds.push(Sfx::Blip);
             self.open_slot(inp, slot, Some(sel.min(n - 1)));
         }
+    }
+
+    pub(super) fn scene_list_frame(&mut self, inp: &FrameInput, sel: usize) {
+        let k = self.menu_keys(inp);
+        let seen = self.continue_slot().map(|n| self.seen_scenes(n)).unwrap_or_default();
+        if k.back || seen.is_empty() {
+            return self.open_menu_at(MenuItem::Scenes);
+        }
+        let n = seen.len();
+        let sel = sel.min(n - 1);
+        if k.up != k.down {
+            self.screen = Screen::SceneList { sel: step(sel, n, if k.up { -1 } else { 1 }, |_| true) };
+            self.sounds.push(Sfx::Blip);
+        } else if k.left != k.right {
+            let jump = if k.left { -(draw::ROOMS_SHOWN as i32) } else { draw::ROOMS_SHOWN as i32 };
+            self.screen = Screen::SceneList { sel: (sel as i32 + jump).clamp(0, n as i32 - 1) as usize };
+            self.sounds.push(Sfx::Blip);
+        } else if k.ok {
+            self.sounds.push(Sfx::Blip);
+            let (scene, room) = seen[sel];
+            // The room it plays in sits behind the dialog; the title doesn't use the room.
+            if let Some(r) = room
+                && r != self.room_idx
+            {
+                self.load_room(r);
+            }
+            self.start_story(vec![scene], story::After::Scenes(sel), true);
+        }
+    }
+
+    /// The scenes (indices) the slot has seen, in story order, each with the room it plays
+    /// before (the finale for the ending, which comes last).
+    pub(super) fn seen_scenes(&self, slot: usize) -> Vec<(usize, Option<usize>)> {
+        let Some(save) = self.slots.get(slot).and_then(Slot::save) else { return Vec::new() };
+        let codes = self.room_codes();
+        let finale = codes.iter().position(|c| *c == Some(crate::scenes::FINALE));
+        let mut order: Vec<(usize, Option<usize>)> = Vec::new();
+        let by_room =
+            (0..codes.len()).flat_map(|r| self.scenes.before_room(&codes, r).into_iter().map(move |i| (i, Some(r))));
+        let ending = self.scenes.ending();
+        let rest = (0..self.scenes.scenes.len()).filter(|i| !ending.contains(i)).map(|i| (i, None));
+        let last = ending.iter().map(|&i| (i, finale));
+        for (i, room) in by_room.chain(rest).chain(last) {
+            if !order.iter().any(|(j, _)| *j == i) {
+                order.push((i, room));
+            }
+        }
+        order.retain(|(i, _)| save.scenes.contains(&self.scenes.scenes[*i].id));
+        order
     }
 
     /// Lobby Up/Down: only rooms the slot has reached (all of them without a slot).
@@ -530,6 +584,10 @@ impl Game {
             .map(|&i| Row { label: i.label().into(), value: Value::None, disabled: !self.menu_enabled(i) })
             .collect();
         let note = match MENU_ITEMS.get(sel) {
+            Some(MenuItem::Scenes) => match self.continue_slot() {
+                Some(n) => format!("SLOT {}: {} SCENES SEEN", n + 1, self.seen_scenes(n).len()),
+                None => String::new(),
+            },
             Some(MenuItem::Continue | MenuItem::RoomSelect) => match self.continue_slot() {
                 Some(n) => {
                     let r = self.progress_of(Some(n)).reached(&self.rooms);
@@ -669,7 +727,22 @@ impl Game {
                 let slot = self.continue_slot().unwrap_or(0);
                 let rows = self.room_rows(slot);
                 let sub = format!("SLOT {} - {} OF {} ROOMS REACHED", slot + 1, rows.len(), self.rooms.len());
-                draw::room_select(c, art, self.frame, &sub, &rows, sel.min(rows.len().saturating_sub(1)), md);
+                let sel = sel.min(rows.len().saturating_sub(1));
+                draw::pick_list(c, art, self.frame, "ROOM SELECT", &sub, &rows, sel, md);
+            }
+            Screen::SceneList { sel } => {
+                let slot = self.continue_slot().unwrap_or(0);
+                let rows: Vec<Row> = self
+                    .seen_scenes(slot)
+                    .iter()
+                    .map(|&(i, _)| {
+                        let sc = &self.scenes.scenes[i];
+                        Row::new(clip(&sc.title, 34), Value::Text(self.scene_tag(sc)))
+                    })
+                    .collect();
+                let sub = format!("SLOT {} - {} OF {} SCENES SEEN", slot + 1, rows.len(), self.scenes.scenes.len());
+                let sel = sel.min(rows.len().saturating_sub(1));
+                draw::pick_list(c, art, self.frame, "SCENES", &sub, &rows, sel, md);
             }
             Screen::Options { sel, from } => {
                 self.options_backdrop(c, from);
@@ -684,6 +757,20 @@ impl Game {
         let hud = self.hud();
         draw_toast(c, art, &hud, 330);
         true
+    }
+
+    /// Where a scene plays, for its row in the Scenes list.
+    fn scene_tag(&self, sc: &crate::scenes::Scene) -> String {
+        use crate::scenes::Trigger;
+        match Trigger::parse(&sc.at) {
+            Some(Trigger::NewGame) => "NEW GAME".into(),
+            Some(Trigger::Zone(z)) if z == "P" => "PROLOGUE".into(),
+            Some(Trigger::Zone(z)) if z == crate::scenes::FINALE => "FINALE".into(),
+            Some(Trigger::Zone(z)) => format!("ZONE {z}"),
+            Some(Trigger::Room(code)) => format!("BOSS {code}"),
+            Some(Trigger::Ending) => "ENDING".into(),
+            None => String::new(),
+        }
     }
 
     fn options_backdrop(&self, c: &mut Canvas, from: Origin) {

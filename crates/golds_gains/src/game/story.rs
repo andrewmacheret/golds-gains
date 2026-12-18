@@ -21,6 +21,8 @@ pub(super) enum After {
     Card,
     /// The credits roll (after the ending).
     Credits,
+    /// Back to the title menu's Scenes list, on this row.
+    Scenes(usize),
 }
 
 pub(super) struct Story {
@@ -134,12 +136,14 @@ impl Game {
         if let Some((_, t)) = &mut s.panel {
             *t = t.saturating_add(steps);
         }
-        let t = s.t;
+        let (t, replay) = (s.t, s.replay);
         if inp.pause || inp.devices.iter().any(|(_, st)| st.start) {
             self.sounds.push(Sfx::Blip);
             return self.end_story();
         }
-        let press = if self.players.list.is_empty() { self.menu_keys(inp).ok } else { self.card_key(inp) };
+        // A replay from the title menu answers to whoever drives the menu.
+        let menu = replay || self.players.list.is_empty();
+        let press = if menu { self.menu_keys(inp).ok } else { self.card_key(inp) };
         if !press || t < LINE_MIN_TICKS {
             return;
         }
@@ -192,6 +196,7 @@ impl Game {
         match after {
             After::Card => self.show_card(),
             After::Credits => self.screen = Screen::Credits { t: 0 },
+            After::Scenes(sel) => self.screen = Screen::SceneList { sel },
         }
         self.players.mask_all();
     }

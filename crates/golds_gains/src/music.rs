@@ -89,6 +89,7 @@ pub fn cue(screen: Screen, def: &RoomDef) -> &str {
         | Screen::MenuHelp
         | Screen::Slots { .. }
         | Screen::RoomSelect { .. }
+        | Screen::SceneList { .. }
         | Screen::Title { .. }
         | Screen::Options { from: Origin::Title, .. }
         | Screen::Remap { from: Origin::Title, .. } => TITLE,

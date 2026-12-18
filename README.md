@@ -42,7 +42,7 @@ cargo run --release -- --help            # every flag
 
 ## Players and controls
 
-**Title menu.** The game opens on **Continue**, **New game**, **Load game**, **Room select**,
+**Title menu.** The game opens on **Continue**, **New game**, **Load game**, **Room select**, **Scenes**,
 **Options**, **Help & Controls** and **Quit**. Every keyboard layout and gamepad can drive it:
 Up / Down choose, **Jump** (or Enter) picks, and **Interact**, Esc or Start goes back. New game
 and Load show the three save slots; Continue picks up the slot you played last.
@@ -107,7 +107,8 @@ moves on; Esc or Start skips the scene. Each scene plays once per save slot (onl
 a slot, so `--room` and PgUp/PgDn skip them). Scenes live in `assets/scenes.ron`, triggered by
 `new_game`, a zone (`zone:1`) or a room code (`room:1-B1`); `--check` validates them. Every
 zone opens with a short scene and every boss gets a line or two first. Clearing the finale (MIL)
-in a slot plays the ending, then the credits roll (Esc or Start skips).
+in a slot plays the ending, then the credits roll (Esc or Start skips). **Scenes** on the title
+menu replays any scene the Continue slot has seen, in story order; a replay changes nothing saved.
 
 ### Options
 

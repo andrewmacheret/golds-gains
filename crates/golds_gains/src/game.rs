@@ -87,6 +87,10 @@ pub enum Screen {
     RoomSelect {
         sel: usize,
     },
+    /// Replay one of the story scenes the slot has seen.
+    SceneList {
+        sel: usize,
+    },
     /// `sel` indexes [`OPTION_ITEMS`].
     Options {
         sel: usize,
@@ -604,6 +608,7 @@ impl Game {
             Screen::MenuHelp => self.menu_help_frame(inp),
             Screen::Slots { sel, load, confirm } => self.slots_frame(inp, sel, load, confirm),
             Screen::RoomSelect { sel } => self.room_select_frame(inp, sel),
+            Screen::SceneList { sel } => self.scene_list_frame(inp, sel),
             Screen::Options { sel, from } => self.options_frame(inp, sel, from),
             Screen::Remap { device, sel, capture, from } => self.remap_frame(inp, device, sel, capture, from),
             Screen::Title { help } => self.title_frame(inp, help),
@@ -1217,6 +1222,7 @@ impl Game {
             | Screen::MenuHelp
             | Screen::Slots { .. }
             | Screen::RoomSelect { .. }
+            | Screen::SceneList { .. }
             | Screen::Options { .. }
             | Screen::Remap { .. } => {}
         }
@@ -2121,6 +2127,73 @@ mod tests {
         g.screen = Screen::TITLE;
         click(&mut g, press(Device::KeysC, Buttons::INTERACT));
         assert!(matches!(g.screen, Screen::Menu { .. }));
+    }
+
+    /// The title's Scenes list holds just what the slot has seen, in story order; a replay
+    /// (on any device's press) comes back to the list and saves nothing.
+    #[test]
+    fn the_scenes_list_replays_what_the_slot_has_seen() {
+        let (mut g, dir) = with_saves("gg-test-scene-list");
+        let mut s = Save { version: crate::saves::VERSION, ..Save::default() };
+        s.reach(&g.rooms, 0);
+        crate::saves::write(&dir, 1, &s).unwrap();
+        g.use_settings(Some(dir.join("settings.ron")));
+        for _ in 0..4 {
+            click(&mut g, down());
+        }
+        assert_eq!(g.screen, menu_at(MenuItem::Options), "nothing seen yet: Scenes is skipped");
+
+        s.scenes = ["boss_pb", "intro", "no_such_scene"].map(String::from).into();
+        crate::saves::write(&dir, 1, &s).unwrap();
+        g.back_to_menu();
+        for _ in 0..4 {
+            click(&mut g, down());
+        }
+        let shots = std::env::var_os("GG_SHOTS").map(PathBuf::from);
+        let shoot = |g: &Game, name: &str| {
+            if let Some(dir) = &shots {
+                let mut c = Canvas::new(whey_view::W, whey_view::H);
+                g.draw(&mut c);
+                c.save_png(&dir.join(format!("{name}.png"))).unwrap();
+            }
+        };
+        assert_eq!(g.screen, menu_at(MenuItem::Scenes));
+        shoot(&g, "title-scenes");
+        click(&mut g, ok());
+        assert_eq!(g.screen, Screen::SceneList { sel: 0 });
+        let ids: Vec<&str> = g.seen_scenes(1).iter().map(|&(i, _)| g.scenes.scenes[i].id.as_str()).collect();
+        assert_eq!(ids, ["intro", "boss_pb"]);
+        shoot(&g, "scenes-list");
+
+        click(&mut g, down());
+        let pad = |b: Buttons| press(Device::Pad(0), b);
+        click(&mut g, pad(Buttons::JUMP));
+        assert_eq!(g.scene_at(), Some(("boss_pb".into(), 0)));
+        let boss = g.seen_scenes(1)[1].1.unwrap();
+        assert_eq!(g.room_idx, boss, "the boss's room is behind the dialog");
+        click(&mut g, back());
+        assert_eq!(g.screen, Screen::SceneList { sel: 1 }, "Esc skips back to the list");
+
+        click(&mut g, press(Device::KeysC, Buttons::JUMP));
+        while g.scene_at().is_some() {
+            next_line(&mut g, &pad(Buttons::JUMP));
+        }
+        assert_eq!(g.screen, Screen::SceneList { sel: 1 }, "played out, back to the list");
+        assert_eq!(crate::music::cue(g.screen, &g.def), crate::music::TITLE);
+        assert_eq!(crate::saves::load_all(&dir)[1].save(), Some(&s), "a replay saves nothing");
+        click(&mut g, back());
+        assert_eq!(g.screen, menu_at(MenuItem::Scenes));
+
+        if shots.is_some() {
+            let mut all = s.clone();
+            all.scenes = g.scenes.scenes.iter().map(|sc| sc.id.clone()).collect();
+            crate::saves::write(&dir, 1, &all).unwrap();
+            g.refresh_slots();
+            g.screen = Screen::SceneList { sel: 3 };
+            shoot(&g, "scenes-list-all");
+            g.screen = Screen::SceneList { sel: 18 };
+            shoot(&g, "scenes-list-all-end");
+        }
     }
 
     /// A slot file that can't be read shows as damaged and never crashes; New game over a used
