@@ -326,7 +326,9 @@ hint** (or press F1 while paused) for the next hint, or press F10 to watch the s
 opt-in.
 
 The first time a hero gets near something you can interact with, they say a short line about it
-(once per room), so you know what it is and who might handle it. Every line is in
+(once per room), so you know what it is and who might handle it. Nobody talks about what they
+can't see (a dark corner) or what's already done its job (a pulled lever), and nobody mentions
+a snack or refill until someone has had one. Every line is in
 [`docs/BARKS.md`](docs/BARKS.md).
 
 ## Music and voices

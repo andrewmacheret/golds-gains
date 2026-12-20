@@ -1711,16 +1711,16 @@ mod tests {
     #[test]
     fn barks_once_per_visit() {
         use whey_sim::barks::Thing;
-        use whey_sim::heroes::OTTO;
-        let mut g = game(Some("3"));
+        use whey_sim::heroes::URUK;
+        let mut g = game(Some("4"));
         g.start_playing(Device::KeysA);
         skip_card(&mut g);
-        let proffee = BarkStart { hero: OTTO, thing: Thing::Proffee };
+        let bars = BarkStart { hero: URUK, thing: Thing::Bars };
         for _ in 0..30 {
             g.frame(&idle(), 1);
         }
-        assert!(g.voices.contains(&proffee), "{:?}", g.voices);
-        assert!(g.hud().barks.iter().any(|(h, _)| *h == OTTO));
+        assert!(g.voices.contains(&bars), "{:?}", g.voices);
+        assert!(g.hud().barks.iter().any(|(h, _)| *h == URUK));
 
         g.voices.clear();
         g.reset_room();
@@ -1728,13 +1728,13 @@ mod tests {
         for _ in 0..300 {
             g.frame(&idle(), 1);
         }
-        assert!(!g.voices.contains(&proffee), "a restart doesn't replay lines: {:?}", g.voices);
+        assert!(!g.voices.contains(&bars), "a restart doesn't replay lines: {:?}", g.voices);
 
         assert!(g.load_room(g.room_idx));
         for _ in 0..30 {
             g.frame(&idle(), 1);
         }
-        assert!(g.voices.contains(&proffee), "a new visit does: {:?}", g.voices);
+        assert!(g.voices.contains(&bars), "a new visit does: {:?}", g.voices);
     }
 
     /// A lobby playing save slot 1, with nobody joined yet.

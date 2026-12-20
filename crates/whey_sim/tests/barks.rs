@@ -6,12 +6,12 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use whey_sim::Replay;
 use whey_sim::barks::{self, BarkStart, Barker, Barks, Thing, andead_acts_on};
 use whey_sim::body::{CLIPPY, FIRST_ENTITY, JIMOTHY, PETE};
-use whey_sim::heroes::{FELYNA, OTTO, URUK};
+use whey_sim::heroes::{ANDEAD, FELYNA, OTTO, URUK};
 use whey_sim::room::{RoomDef, assets_dir, load_room, room_files};
 use whey_sim::world::World;
+use whey_sim::{Buttons, Replay};
 
 /// Lines are kept to about 40 characters; only the user's own cat flap line runs longer.
 const MAX_LEN: usize = 44;
@@ -142,6 +142,7 @@ fn every_look_and_prop_in_the_rooms_is_classified() {
 #[test]
 fn barks_are_cosmetic_and_once_per_room() {
     let t = table();
+    let mut heroes = BTreeSet::new();
     for key in keys() {
         let r = replay(&key);
         let run = run(&key, &t);
@@ -157,10 +158,10 @@ fn barks_are_cosmetic_and_once_per_room() {
             run.starts.iter().map(|(t, s)| format!("{t}:{}{:?}", "UAFO".as_bytes()[s.hero] as char, s.thing)).collect();
         println!("{key}: {}", heard.join(" "));
         println!("{key}: mouseholes {:?}", barks::mouseholes(&run.world.grid));
-        for h in 0..4 {
-            assert!(run.starts.iter().any(|(_, s)| s.hero == h), "{key}: hero {h} never barked");
-        }
+        assert!(!run.starts.is_empty(), "{key}: nobody barked");
+        heroes.extend(run.starts.iter().map(|(_, s)| s.hero));
     }
+    assert_eq!(heroes.len(), 4, "some hero never barks: {heroes:?}");
 }
 
 #[test]
@@ -295,4 +296,72 @@ fn barks_doc_is_current() {
         "{} is stale: regenerate it with UPDATE_BARKS_DOC=1 cargo test -p whey_sim --test barks",
         path.display()
     );
+}
+
+/// Check-In, everyone settled at the left wall, then Andead walks up to the forklift's heavy
+/// lever, pulled or not.
+fn forklift_lever(pulled: bool) -> Vec<BarkStart> {
+    let t = table();
+    let mut w = World::new(&def("01_check_in"));
+    for h in 0..4 {
+        stand(&mut w, h, 1 + h as i32, 18);
+    }
+    let mut barker = Barker::new();
+    listen(&mut barker, &w, &t, 3000);
+    w.levers.iter_mut().find(|l| l.id == "forklift").unwrap().on = pulled;
+    stand(&mut w, ANDEAD, 17, 18);
+    listen(&mut barker, &w, &t, 400)
+}
+
+#[test]
+fn done_things_get_no_barks() {
+    let fresh = forklift_lever(false);
+    assert!(fresh.contains(&BarkStart { hero: ANDEAD, thing: Thing::HeavyLever }), "{fresh:?}");
+    let done = forklift_lever(true);
+    let late = done.iter().filter(|s| matches!(s.thing, Thing::HeavyLever | Thing::Forklift)).collect::<Vec<_>>();
+    assert!(late.is_empty(), "a pulled lever and a moved forklift are done: {late:?}");
+}
+
+/// Lights Out, Uruk a couple of tiles short of the lower holds, Sweet Pete not around.
+fn holds_in_the_dark(lights: bool) -> Vec<BarkStart> {
+    let t = table();
+    let mut w = World::new(&def("12_lights_out"));
+    for h in 0..4 {
+        stand(&mut w, h, 5 + h as i32, 19);
+    }
+    w.bodies[PETE].alive = false;
+    let mut barker = Barker::new();
+    listen(&mut barker, &w, &t, 3000);
+    w.lights_on = lights;
+    stand(&mut w, URUK, 30, 19);
+    listen(&mut barker, &w, &t, 400)
+}
+
+#[test]
+fn nobody_barks_at_what_the_dark_hides() {
+    let dark = holds_in_the_dark(false);
+    assert!(!dark.iter().any(|s| s.thing == Thing::Holds), "{dark:?}");
+    let lit = holds_in_the_dark(true);
+    assert!(lit.contains(&BarkStart { hero: URUK, thing: Thing::Holds }), "{lit:?}");
+}
+
+/// Rest Day's protein station is Uruk's. Nobody mentions it until he has had some; then his
+/// pickup line is his say on it, and the others chime in.
+#[test]
+fn power_ups_wait_for_a_pickup() {
+    let (mut w, t, mut barker) = settled();
+    stand(&mut w, URUK, 27, 10);
+    stand(&mut w, OTTO, 26, 10);
+    let before = listen(&mut barker, &w, &t, 400);
+    assert!(!before.iter().any(|s| s.thing == Thing::Station), "{before:?}");
+
+    w.heroes[URUK].pips = 0;
+    let mut after = Vec::new();
+    for _ in 0..400 {
+        w.step(&[Some(Buttons::NONE); 4]);
+        after.extend(barker.update(&w, &t));
+    }
+    assert!(w.heroes[URUK].pips > 0, "Uruk refilled");
+    assert!(after.contains(&BarkStart { hero: OTTO, thing: Thing::Station }), "{after:?}");
+    assert!(!after.iter().any(|s| s.hero == URUK && s.thing == Thing::Station), "{after:?}");
 }

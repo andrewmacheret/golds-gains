@@ -3,6 +3,8 @@
 The first time a hero comes near a kind of object in a room, they say one short line about it. Lines say what the thing is, and often who has the know-how to use it, without giving away a solution.
 
 - Each hero says each line once per room, and never repeats it for a second identical object in the same room. Restarting the room doesn't replay lines.
+- Nobody barks at what they can't see (a wall in the way, or the dark outside Sweet Pete's glow), or at something that has done its job (a pulled lever, a pressed button, a dropped ladder, a forklift that has moved).
+- Refills, the shake and the fountain get no barks until someone has had one. Whoever had it has said their piece (their pickup line); then the others may chime in.
 - Pets (Jimothy, Sweet Pete, Clippy) never speak.
 - Andead only grunts: `(grunt!)` for things he can do something to, `(grunt)` otherwise.
 - Felyna says the same line as an elf or a panther.

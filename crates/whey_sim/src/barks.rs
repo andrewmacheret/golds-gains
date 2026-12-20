@@ -14,10 +14,11 @@ use serde::{Deserialize, Serialize};
 
 use crate::body::{Body, FIRST_ENTITY, Kind};
 use crate::fixed::{px, tiles, to_tile};
+use crate::heroes::{ANDEAD, FELYNA, OTTO, URUK};
 use crate::mechs;
 use crate::room::{GateMode, Hit, Refill};
 use crate::tiles::{Pass, Tile, TileGrid};
-use crate::world::{StaticKind, World};
+use crate::world::{Ev, StaticKind, World};
 
 /// Every kind of object a hero can bark about.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -243,6 +244,24 @@ impl Thing {
             Thing::Seesaw => "Seesaw (drop onto the up end to launch the down end; frozen, it's a step)",
         }
     }
+
+    /// Refills and supplements: nobody mentions these until someone has had one.
+    pub fn power_up(self) -> bool {
+        matches!(
+            self,
+            Thing::Station
+                | Thing::Drumstick
+                | Thing::Beans
+                | Thing::Outlet
+                | Thing::Burrito
+                | Thing::Proffee
+                | Thing::Cola
+                | Thing::GainzBar
+                | Thing::Platter
+                | Thing::Shake
+                | Thing::Fountain
+        )
+    }
 }
 
 /// Whether Andead can do something with this kind of object (pull, SMASH, charge, climb, stand
@@ -378,6 +397,11 @@ impl Barks {
              without giving away a solution.\n\n\
              - Each hero says each line once per room, and never repeats it for a second \
              identical object in the same room. Restarting the room doesn't replay lines.\n\
+             - Nobody barks at what they can't see (a wall in the way, or the dark outside Sweet \
+             Pete's glow), or at something that has done its job (a pulled lever, a pressed \
+             button, a dropped ladder, a forklift that has moved).\n\
+             - Refills, the shake and the fountain get no barks until someone has had one. Whoever \
+             had it has said their piece (their pickup line); then the others may chime in.\n\
              - Pets (Jimothy, Sweet Pete, Clippy) never speak.\n\
              - Andead only grunts: `(grunt!)` for things he can do something to, `(grunt)` \
              otherwise.\n\
@@ -530,6 +554,48 @@ fn refill_thing(r: Refill) -> Thing {
     }
 }
 
+fn static_thing(k: StaticKind) -> Thing {
+    match k {
+        StaticKind::Fountain => Thing::Fountain,
+        StaticKind::Shake => Thing::Shake,
+        StaticKind::Refill(r) => refill_thing(r),
+    }
+}
+
+/// Whether hero `h` gets anything from this refill, shake or fountain.
+fn serves(k: StaticKind, h: usize) -> bool {
+    match k {
+        StaticKind::Refill(r) => r.charges(h),
+        StaticKind::Fountain | StaticKind::Shake => h == URUK,
+    }
+}
+
+/// The hero a pickup sound belongs to (see `mechs::charged` and `mechs::contacts`).
+fn pickup_hero(ev: &Ev) -> Option<usize> {
+    match ev {
+        Ev::Station | Ev::Drink | Ev::Slurp => Some(URUK),
+        Ev::Chomp => Some(ANDEAD),
+        Ev::Snack => Some(FELYNA),
+        Ev::Plug | Ev::Coffee => Some(OTTO),
+        _ => None,
+    }
+}
+
+/// The power-ups picked up this tick: (hero, kind).
+pub fn pickups(w: &World) -> Vec<(usize, Thing)> {
+    let mut v = Vec::new();
+    for h in w.events.iter().filter_map(|e| pickup_hero(&e.kind)) {
+        let me = &w.bodies[h];
+        for s in w.statics.iter().filter(|s| serves(s.kind, h) && me.overlaps_rect(mechs::static_rect(s))) {
+            let p = (h, static_thing(s.kind));
+            if !v.contains(&p) {
+                v.push(p);
+            }
+        }
+    }
+    v
+}
+
 fn body_thing(b: &Body) -> Option<Thing> {
     match &b.kind {
         Kind::Plate => Some(Thing::WeightPlate),
@@ -584,7 +650,9 @@ pub fn mouseholes(g: &TileGrid) -> Vec<(i32, i32)> {
     v
 }
 
-/// Every object in the room a hero could bark about.
+/// Every object in the room a hero could bark about right now: not the ones that have already
+/// done their job (a pulled lever, a pressed button, a forklift that has moved its pallet).
+/// Open doors, opened bridges, broken walls and burned cobwebs are gone from the room already.
 pub fn spots(w: &World) -> Vec<Spot> {
     let mut v = Vec::new();
     let g = &w.grid;
@@ -598,10 +666,10 @@ pub fn spots(w: &World) -> Vec<Spot> {
     for (x, y) in mouseholes(g) {
         v.push(Spot { thing: Thing::Mousehole, rect: tile_rect(x, y, 1, 1) });
     }
-    for l in &w.levers {
+    for l in w.levers.iter().filter(|l| !l.on) {
         v.push(Spot { thing: lever_thing(l.heavy, l.stiff, l.look.as_deref()), rect: tile_rect(l.tx, l.ty, 1, 1) });
     }
-    for b in &w.buttons {
+    for b in w.buttons.iter().filter(|b| !b.pressed) {
         if let Some(thing) = button_thing(b.target, b.only, b.look.as_deref()) {
             v.push(Spot { thing, rect: tile_rect(b.tx, b.ty, 1, 1) });
         }
@@ -621,21 +689,19 @@ pub fn spots(w: &World) -> Vec<Spot> {
         }
     }
     for p in &w.props {
-        let shown = p.alt.is_none() || !p.when.as_ref().is_some_and(|c| mechs::eval(w, c));
+        // Showing its other sprite, the prop has done its job: the ladder is down, the forklift
+        // has moved.
+        let done = p.alt.is_some() && p.when.as_ref().is_some_and(|c| mechs::eval(w, c));
         match prop_thing(&p.sprite) {
+            _ if done => {}
             Some(Thing::Forklift) => v.push(Spot { thing: Thing::Forklift, rect: tile_rect(p.tx - 1, p.ty - 1, 3, 2) }),
-            Some(thing @ Thing::RopeLadder) if shown => v.push(Spot { thing, rect: tile_rect(p.tx, p.ty, 1, 1) }),
+            Some(thing @ Thing::RopeLadder) => v.push(Spot { thing, rect: tile_rect(p.tx, p.ty, 1, 1) }),
             Some(Thing::Waiver) => v.push(Spot { thing: Thing::Waiver, rect: tile_rect(p.tx, p.ty - 1, 2, 2) }),
             _ => {}
         }
     }
     for s in &w.statics {
-        let thing = match s.kind {
-            StaticKind::Fountain => Thing::Fountain,
-            StaticKind::Shake => Thing::Shake,
-            StaticKind::Refill(r) => refill_thing(r),
-        };
-        v.push(Spot { thing, rect: mechs::static_rect(s) });
+        v.push(Spot { thing: static_thing(s.kind), rect: mechs::static_rect(s) });
     }
     for b in w.bodies.iter().skip(FIRST_ENTITY).filter(|b| b.alive) {
         if let Some(thing) = body_thing(b) {
@@ -686,7 +752,15 @@ fn clear(g: &TileGrid, (x0, y0): (i32, i32), (x1, y1): (i32, i32), skip: (i32, i
     })
 }
 
-/// Whether the hero can see the object from where they stand.
+/// In a dark room, how far a hero sees without Sweet Pete: the faint halo the view draws.
+pub const HALO: i32 = px(14);
+
+fn lit_for(w: &World, hero: &Body, (x, y): (i32, i32)) -> bool {
+    w.lit(x, y) || crate::heroes::dist2(x, y, hero.cx(), hero.cy()) <= (HALO as i64).pow(2)
+}
+
+/// Whether the hero can see the object from where they stand: a clear line to it, and (in a
+/// dark room) light on it.
 pub fn sees(w: &World, hero: &Body, s: &Spot) -> bool {
     let (x0, y0, x1, y1) = s.rect;
     let skip = (to_tile(x0), to_tile(y0), to_tile(x1 - 1) + 1, to_tile(y1 - 1) + 1);
@@ -699,7 +773,7 @@ pub fn sees(w: &World, hero: &Body, s: &Spot) -> bool {
         (x1 - inset, y1 - inset),
     ];
     let eyes = [(hero.cx(), hero.y + px(4)), (hero.cx(), hero.cy())];
-    eyes.iter().any(|&e| points.iter().any(|&p| clear(&w.grid, e, p, skip)))
+    eyes.iter().any(|&e| points.iter().any(|&p| lit_for(w, hero, p) && clear(&w.grid, e, p, skip)))
 }
 
 /// A bark being said.
@@ -741,6 +815,8 @@ pub struct Barker {
     queue: VecDeque<(usize, Thing)>,
     active: [Option<Bark>; 4],
     rest: [i32; 4],
+    /// Power-ups someone has picked up in this room: only these get barks.
+    had: BTreeSet<Thing>,
     /// How long bubbles stay up, as a percentage of normal (the text speed option).
     hold: Option<i32>,
 }
@@ -774,6 +850,7 @@ impl Barker {
     pub fn forget(&mut self) {
         self.hush();
         self.said = Default::default();
+        self.had.clear();
     }
 
     pub fn said(&self, hero: usize, thing: Thing) -> bool {
@@ -810,7 +887,15 @@ impl Barker {
             }
         }
 
-        let spots = spots(w);
+        // Whoever picks up a power-up has said their piece on it (their pickup line); now the
+        // others may mention it.
+        for (h, thing) in pickups(w) {
+            self.had.insert(thing);
+            self.said[h].insert(thing);
+            self.queue.retain(|&q| q != (h, thing));
+        }
+        let mut spots = spots(w);
+        spots.retain(|s| !s.thing.power_up() || self.had.contains(&s.thing));
         // Forget waiting barks once the hero walks away; they'll come up again next visit.
         self.queue.retain(|&(h, t)| spots.iter().any(|s| s.thing == t && near(&w.bodies[h], s)));
         for i in (0..4).filter(|&i| can_bark(w, i)) {
