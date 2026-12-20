@@ -1,10 +1,10 @@
 room: 16_brody
 ticks: 2985
-hash: f26deeb4a51e61b0
-check: 600 e49fc44536de4df9
-check: 1200 4653fdd819c750b9
-check: 1800 ab34b7c2940b3d4a
-check: 2400 df67df52bed7bc31
+hash: 4c43fc2a91716472
+check: 600 81d5085d6819498e
+check: 1200 e6beaf3d77a9cf6e
+check: 1800 4584dca6e4fbc470
+check: 2400 87e648583c74a5e7
 ---
 0 F R
 47 F .
