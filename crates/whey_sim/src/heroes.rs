@@ -957,6 +957,10 @@ fn mlm_pitch(w: &mut World) {
     let (ux, uy) = (w.bodies[URUK].cx(), w.bodies[URUK].cy());
     for j in FIRST_ENTITY..w.bodies.len() {
         let b = &w.bodies[j];
+        if matches!(b.kind, Kind::Squeak(_)) {
+            crate::squeak::hear_pitch(w, j);
+            continue;
+        }
         if matches!(b.kind, Kind::Spotter(_)) {
             let (dx, dy) = ((b.cx() - ux) as i64, (b.cy() - uy) as i64);
             if dx * dx + dy * dy <= (PITCH_RANGE as i64).pow(2) && w.los(ux, uy, b.cx(), b.cy()) {

@@ -17,7 +17,7 @@ use serde::Serialize;
 use crate::barks::Thing;
 use crate::body::*;
 use crate::fixed::*;
-use crate::heroes::{ANDEAD, ANDEAD_HIT, OTTO};
+use crate::heroes::{ANDEAD, ANDEAD_HIT, OTTO, URUK};
 use crate::world::{Ev, World};
 
 /// Squeak (pixels), hovering `HOVER` px over his gallery floor.
@@ -41,6 +41,8 @@ pub const RELOAD: i32 = 180;
 pub const CLOUD_W: i32 = 24;
 pub const CLOUD_UP: i32 = 8;
 const CHAT: i32 = 150;
+/// Ticks after Squeak turns the pitch down before Uruk (done pitching) answers.
+const PITCH_REPLY: i32 = 60;
 
 type Rect = (i32, i32, i32, i32);
 
@@ -54,6 +56,10 @@ pub struct SqueakAi {
     pub in_red: [bool; 4],
     /// The pocket sand cloud is up.
     pub sand: bool,
+    /// Chalk Bullets that have bounced off his top hat.
+    pub hat: i32,
+    /// Uruk's pitch: 0 not heard, then ticks since Squeak turned it down.
+    pub pitched: i32,
     /// Ticks until he can throw more sand.
     pub reload: i32,
     /// Knocked out (he stays out: the fists and the whistle go quiet).
@@ -95,6 +101,8 @@ pub fn spawn(w: &mut World, tx: i32, ty: i32, red: Rect, blue: Rect, gallery: Re
         gallery: rect(gallery),
         in_red: [false; 4],
         sand: false,
+        hat: 0,
+        pitched: 0,
         reload: 0,
         out: false,
         chat: 0,
@@ -198,6 +206,12 @@ pub fn update(w: &mut World) {
     let a = ai_mut(w, s);
     a.chat = (a.chat - 1).max(0);
     a.reload = (a.reload - 1).max(0);
+    if a.pitched > 0 && a.pitched < PITCH_REPLY {
+        a.pitched += 1;
+    } else if a.pitched == PITCH_REPLY && !w.heroes[URUK].pitching {
+        ai_mut(w, s).pitched += 1;
+        w.say(URUK, "...is that a no on the triangle?", 70);
+    }
     whistle(w, s);
     sand(w, s);
 }
@@ -394,4 +408,36 @@ pub fn marks(w: &World) -> Vec<(Thing, Rect)> {
         v.push((Thing::Sand, c));
     }
     v
+}
+
+/// Uruk's Chalk Bullet bouncing off the top hat: a puff up top, and Uruk works it out.
+pub fn chalked(w: &mut World, i: usize) {
+    if ai(&w.bodies[i]).is_none_or(|a| a.out) {
+        return;
+    }
+    let b = &w.bodies[i];
+    w.emit(Ev::Tink, to_px(b.cx()), to_px(b.y));
+    let a = ai_mut(w, i);
+    a.hat += 1;
+    if a.hat % 4 == 1 {
+        w.say(URUK, "It bounced off his hat! Need something stronger.", 80);
+    }
+}
+
+/// Uruk's MLM Pitch: from up on the gallery (or close by) Squeak hears it out, but he's not
+/// buying, and it does nothing to him.
+pub fn hear_pitch(w: &mut World, i: usize) {
+    let Some(a) = ai(&w.bodies[i]) else { return };
+    let (b, u) = (&w.bodies[i], &w.bodies[URUK]);
+    let (dx, dy) = ((b.cx() - u.cx()) as i64, (b.cy() - u.cy()) as i64);
+    let near = dx * dx + dy * dy <= (crate::heroes::PITCH_RANGE as i64).pow(2);
+    if a.out || !(near || stands_in(w, URUK, a.gallery)) {
+        return;
+    }
+    if a.pitched == 0 {
+        ai_mut(w, i).pitched = 1;
+        w.say(i, "A pyramid? Darling, I RUN a circus.", 160);
+    } else if a.pitched > PITCH_REPLY {
+        chat(w, i, "Still no, darling.");
+    }
 }

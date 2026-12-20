@@ -522,7 +522,9 @@ fn chalk(w: &mut World, k: usize) {
             w.projectiles[k].alive = false;
             let dir = w.projectiles[k].vx.signum();
             // A Chalk Bullet knocks a rat out in one shot.
-            w.hurt(j, 2, Some((dir * px(1), -px(1))));
+            if !w.hurt(j, 2, Some((dir * px(1), -px(1)))) && matches!(w.bodies[j].kind, Kind::Squeak(_)) {
+                crate::squeak::chalked(w, j);
+            }
             return;
         }
     }

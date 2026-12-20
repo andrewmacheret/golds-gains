@@ -230,3 +230,54 @@ fn a_wrong_swap_is_a_climb_not_a_restart() {
     let script = after(&fixed, KO, "as otto\nwalk_to 2\nuntil otto grounded within 200\n");
     assert_clears_and_keeps_refills(KEY, &script);
 }
+
+/// Everything said while playing `src`.
+fn said(src: &str) -> (World, Vec<String>) {
+    let d = def(KEY);
+    let (inputs, _) = script::compile(&d, src).unwrap_or_else(|e| panic!("{}", e.0));
+    let mut w = World::new(&d);
+    let mut out: Vec<String> = Vec::new();
+    for t in &inputs {
+        w.step(t);
+        for s in &w.speech {
+            if !out.contains(&s.text) {
+                out.push(s.text.clone());
+            }
+        }
+    }
+    (w, out)
+}
+
+/// Up on the gallery, Uruk's Chalk Bullet bounces off the top hat, and he says so.
+#[test]
+fn chalk_bounces_off_the_hat() {
+    let d = def(KEY);
+    let src = format!("{}as uruk\nwalk_to 12\nface right\ntap X\nwait 60\n", upto(&solution(KEY), ANDEAD_SWAPS));
+    let (inputs, _) = script::compile(&d, &src).unwrap_or_else(|e| panic!("{}", e.0));
+    let mut w = World::new(&d);
+    let mut lines: Vec<String> = Vec::new();
+    for (n, t) in inputs.iter().enumerate() {
+        if n + 62 == inputs.len() {
+            w.heroes[URUK].pips = 3;
+        }
+        w.step(t);
+        for s in &w.speech {
+            if !lines.contains(&s.text) {
+                lines.push(s.text.clone());
+            }
+        }
+    }
+    assert!(lines.iter().any(|l| l.contains("bounced off his hat")), "{lines:?}");
+    assert!(!squeak::out(&w));
+}
+
+/// Squeak hears the pitch out and turns it down; Uruk answers when he's done. No effect.
+#[test]
+fn squeak_turns_the_pitch_down() {
+    let src = format!("{}as uruk\nhold 3 60\nwait 120\n", upto(&solution(KEY), ANDEAD_SWAPS));
+    let (w, lines) = said(&src);
+    assert!(lines.iter().any(|l| l.contains("I RUN a circus")), "{lines:?}");
+    assert!(lines.iter().any(|l| l.contains("no on the triangle")), "{lines:?}");
+    let s = squeak_id(&w);
+    assert!(!squeak::out(&w) && !w.bodies[s].asleep && w.bodies[s].stun == 0);
+}
