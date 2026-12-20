@@ -362,6 +362,9 @@ pub fn dismiss_familiar(w: &mut World, i: usize) {
     }
     w.emit_at(Ev::Dismiss, i);
     w.bodies[i].alive = false;
+    if i == PETE {
+        w.pete_dir = (0, 0);
+    }
     if w.bodies[i].bubble {
         w.pop_bubble(i);
     }
@@ -406,6 +409,9 @@ fn summon(w: &mut World, fam: usize, owner: usize) {
     }
     if fam == JIMOTHY {
         w.heroes[FELYNA].familiar = true;
+    }
+    if fam == PETE {
+        w.pete_dir = (0, 0);
     }
     w.emit_at(Ev::Summon, fam);
 }
@@ -1868,29 +1874,129 @@ fn familiar(w: &mut World, i: usize, owner: usize) {
     }
 }
 
-/// Sweet Pete crawls over any surface (floors, walls, ceilings) but can't let go of it.
+/// Sweet Pete crawls over any surface (floors, walls, ceilings) but can't let go of it. He goes
+/// the way along his surface that best matches the stick; into a wall he climbs it, off an edge he
+/// wraps round it, and while the input doesn't change he keeps following the surface that way.
 fn crawl(w: &mut World, input: Buttons) {
+    const SIDES: [(i32, i32); 4] = [(0, 1), (0, -1), (-1, 0), (1, 0)];
     let s = speed(w, PETE);
-    let (dx, dy) = (input.dx() * s, input.dy() * s);
-    let r = w.bodies[PETE].rect();
-    let shifted = |ox: i32, oy: i32| (r.0 + ox, r.1 + oy, r.2 + ox, r.3 + oy);
-    let ok = |q: (i32, i32, i32, i32)| {
-        !w.rect_blocked(q, false) && w.rect_blocked((q.0 - px(1), q.1 - px(1), q.2 + px(1), q.3 + px(1)), false)
+    let b = &w.bodies[PETE];
+    let (x, y, bw, bh) = (b.x, b.y, b.w * SUB, b.h * SUB);
+    let rect = |x: i32, y: i32| (x, y, x + bw, y + bh);
+    let blocked = |x: i32, y: i32| w.rect_blocked(rect(x, y), false);
+    // A surface on side `n` (pointing from Pete to it), within a pixel.
+    let side = |x: i32, y: i32, n: (i32, i32)| {
+        let (x0, y0, x1, y1) = rect(x, y);
+        let p = px(1);
+        let q = match n {
+            (0, 1) => (x0, y1, x1, y1 + p),
+            (0, -1) => (x0, y0 - p, x1, y0),
+            (-1, 0) => (x0 - p, y0, x0, y1),
+            _ => (x1, y0, x1 + p, y1),
+        };
+        w.rect_blocked(q, false)
     };
-    let (vx, vy) = if ok(shifted(dx, dy)) {
-        (dx, dy)
-    } else if dx != 0 && ok(shifted(dx, 0)) {
-        (dx, 0)
-    } else if dy != 0 && ok(shifted(0, dy)) {
-        (0, dy)
+    let stuck = |x: i32, y: i32| SIDES.iter().any(|&n| side(x, y, n));
+    let i = (input.dx(), input.dy());
+    let last = w.pete_dir;
+    let same = w.heroes[FELYNA].claimed && w.cur[FELYNA] == w.prev[FELYNA];
+    let tangents: Vec<(i32, i32)> =
+        SIDES.iter().filter(|&&n| side(x, y, n)).flat_map(|&(nx, ny)| [(ny, nx), (-ny, -nx)]).collect();
+    let dot = |t: (i32, i32)| t.0 * i.0 + t.1 * i.1;
+    let dir = if i == (0, 0) {
+        None
+    } else if same && last != (0, 0) && tangents.contains(&last) {
+        Some(last)
     } else {
-        (0, 0)
+        let best = tangents.iter().map(|&t| dot(t)).max().unwrap_or(0);
+        if best <= 0 {
+            // Pushing into his surface near its edge rolls him over the edge.
+            SIDES
+                .into_iter()
+                .filter(|&n| side(x, y, n) && n.0 * i.0 + n.1 * i.1 > 0)
+                .flat_map(|(nx, ny)| [(ny, nx), (-ny, -nx)])
+                .find(|t| {
+                    let (qx, qy) = (x + t.0 * px(4), y + t.1 * px(4));
+                    !blocked(qx, qy) && !stuck(qx, qy)
+                })
+        } else if dot(last) == best && tangents.contains(&last) {
+            Some(last)
+        } else {
+            tangents.into_iter().find(|&t| dot(t) == best)
+        }
     };
+    let mut to = (x, y);
+    let mut went = (0, 0);
+    if let Some(d) = dir {
+        // The surface he's crawling along (perpendicular to `d`).
+        let a = SIDES.into_iter().find(|&n| n.0 * d.0 + n.1 * d.1 == 0 && side(x, y, n)).unwrap_or((0, 1));
+        let at = |m: i32| (x + d.0 * m, y + d.1 * m);
+        let (tx, ty) = at(s);
+        // Largest m in [lo, hi) for which `f` holds, given f(lo) and !f(hi).
+        let search = |f: &dyn Fn(i32) -> bool| {
+            let (mut lo, mut hi) = (0, s);
+            while hi - lo > 1 {
+                let mid = (lo + hi) / 2;
+                if f(mid) {
+                    lo = mid;
+                } else {
+                    hi = mid;
+                }
+            }
+            lo
+        };
+        if blocked(tx, ty) {
+            // Inner corner: up to the obstacle, then away from the surface he was on.
+            let m = search(&|m| {
+                let (qx, qy) = at(m);
+                !blocked(qx, qy)
+            });
+            let (mx, my) = at(m);
+            let turn = (-a.0, -a.1);
+            let (nx, ny) = (mx + turn.0 * (s - m), my + turn.1 * (s - m));
+            if !blocked(nx, ny) {
+                to = (nx, ny);
+                went = turn;
+            } else if m > 0 {
+                to = (mx, my);
+                went = d;
+            }
+        } else if !stuck(tx, ty) {
+            // Outer corner: just past the edge, then round it onto the face below.
+            let m = search(&|m| {
+                let (qx, qy) = at(m);
+                stuck(qx, qy)
+            }) + 1;
+            let (mx, my) = at(m);
+            let r = (s - m).max(1);
+            let (nx, ny) = (mx + a.0 * r, my + a.1 * r);
+            if !blocked(nx, ny) && stuck(nx, ny) {
+                to = (nx, ny);
+                went = a;
+            }
+        } else {
+            to = (tx, ty);
+            went = d;
+        }
+    }
+    // Head first: the sprite turns to lie belly-down on whatever he's stuck to (floor first, as
+    // the view picks it).
+    let on = SIDES.into_iter().find(|&n| side(to.0, to.1, n));
+    w.pete_dir = went;
     let b = &mut w.bodies[PETE];
-    b.vx = vx;
-    b.vy = vy;
-    if input.dx() != 0 {
-        b.facing = input.dx();
+    b.x = to.0;
+    b.y = to.1;
+    b.vx = 0;
+    b.vy = 0;
+    let f = match on {
+        Some((0, 1)) => went.0,
+        Some((0, -1)) => -went.0,
+        Some((-1, 0)) => went.1,
+        Some(_) => -went.1,
+        None => 0,
+    };
+    if f != 0 {
+        w.bodies[PETE].facing = f;
     }
 }
 

@@ -1,10 +1,10 @@
 room: 12_lights_out
-ticks: 2522
-hash: 811a22712d106890
-check: 600 5bde9c3ac63babdf
-check: 1200 542104b3b96ae3df
-check: 1800 c52ce13228a439f5
-check: 2400 a2bb914adf86a208
+ticks: 2518
+hash: 5196c3c7baf4ab5f
+check: 600 e18a8afb69f7d1ce
+check: 1200 f01e86155507a213
+check: 1800 5a3905afc97ca3f6
+check: 2400 4967c1cc6fb6414b
 ---
 0 F R
 36 F .
@@ -31,33 +31,33 @@ check: 2400 a2bb914adf86a208
 549 F .
 550 F R
 652 F U
-753 U R
-753 F ~
-1031 U .
-1037 U UJ
-1038 U U
-1129 U R
-1150 U ~
-1150 F U
-1178 F R
-1195 F U
-1264 U U
-1264 F ~
-1381 U R
-1417 U .
-1423 U I
-1424 U .
-1425 U ~
-1425 F 3
-1426 F .
-1427 F L
-1713 F .
-1719 F ~
-1719 O L
-1995 O .
-2000 U L
-2000 O ~
-2370 U .
-2376 U ~
-2376 A L
-2507 A .
+751 U R
+751 F ~
+1029 U .
+1035 U UJ
+1036 U U
+1127 U R
+1148 U ~
+1148 F U
+1176 F R
+1191 F U
+1260 U U
+1260 F ~
+1377 U R
+1413 U .
+1419 U I
+1420 U .
+1421 U ~
+1421 F 3
+1422 F .
+1423 F L
+1709 F .
+1715 F ~
+1715 O L
+1991 O .
+1996 U L
+1996 O ~
+2366 U .
+2372 U ~
+2372 A L
+2503 A .

@@ -434,11 +434,18 @@ pub struct World {
     /// Otto's PowerPoint Slide: one greased floor patch at a time.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub grease: Option<Grease>,
+    /// The way Sweet Pete crawled last tick (a unit step), so a held input follows him round corners.
+    #[serde(skip_serializing_if = "is_still")]
+    pub pete_dir: (i32, i32),
     /// Brody's waiver: its signature plates and fine print (static, so not hashed).
     #[serde(skip)]
     pub waiver: crate::waiver::Waiver,
     #[serde(skip)]
     pub events: Vec<Event>,
+}
+
+fn is_still(d: &(i32, i32)) -> bool {
+    *d == (0, 0)
 }
 
 /// A greased floor patch: the floor's tile row and its tile columns (inclusive).
@@ -495,6 +502,7 @@ impl World {
             lights: room.lights.clone(),
             lights_on: false,
             grease: None,
+            pete_dir: (0, 0),
             waiver: Default::default(),
             events: Vec::new(),
         };

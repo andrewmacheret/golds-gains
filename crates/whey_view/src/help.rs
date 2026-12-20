@@ -177,7 +177,7 @@ pub const HEROES: [HeroHelp; 4] = [
                 &[Act::Down, Act::Interact],
                 "SWEET PETE",
                 Free,
-                "AS AN ELF: A GLOWING SLUG WHO CRAWLS WALLS AND CEILINGS AND LIGHTS THE DARK. SALT SENDS HIM HOME.",
+                "AS AN ELF: A GLOWING SLUG. HOLD A WAY: HE FOLLOWS FLOORS, WALLS AND CEILINGS ROUND CORNERS AND LIGHTS THE DARK. SALT SENDS HIM HOME.",
                 whey_sim::Ability::Pete,
             ),
         ],

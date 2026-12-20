@@ -1469,16 +1469,55 @@ fn sweet_pete_crawls_floors_walls_and_ceilings_but_never_lets_go() {
     assert_eq!(w.bodies[p].y, y0, "no wall here: he can't climb thin air");
     assert_eq!(w.bodies[URUK].vx, 0);
     hold_until(&mut w, FELYNA, Buttons::RIGHT, 600, |w| w.bodies[body::PETE].right() >= tiles(14));
-    run(&mut w, 120, inp(FELYNA, Buttons::UP));
-    assert!(w.bodies[p].y < tiles(4), "up the post");
-    let top = w.bodies[p].y;
-    run(&mut w, 120, inp(FELYNA, Buttons::UP));
-    assert!(w.bodies[p].y >= top - px(1), "the post ends: he stays on it");
-    run(&mut w, 30, inp(FELYNA, Buttons::LEFT));
-    assert!(w.bodies[p].y >= tiles(3), "and doesn't let go to drop off");
+    run(&mut w, 8, inp(FELYNA, Buttons::UP));
+    assert!(w.bodies[p].bottom() < y0 + px(6), "up the post");
+    let mut top = i32::MAX;
+    for _ in 0..120 {
+        w.step(&inp(FELYNA, Buttons::UP));
+        top = top.min(w.bodies[p].y);
+    }
+    assert!(top < tiles(4) && top >= tiles(4) - px(6), "the post ends: he goes over it, never off it");
+    assert!(w.bodies[p].x >= tiles(15) && w.bodies[p].bottom() == y0 + px(6), "and down the far side");
     assert_eq!(w.bodies[FELYNA].vx, 0, "Felyna stands still while she channels");
     tap(&mut w, FELYNA, Buttons::A3);
     assert!(!w.bodies[p].alive, "recalled");
+}
+
+#[test]
+fn sweet_pete_follows_the_surface_round_corners_while_the_stick_is_held() {
+    let tiles_ = "\
+########################################
+#                                      #
+#                                      #
+#                                      #
+#             ###                      #
+#  U  A  F    ###                O e   #
+########################################";
+    let mut w = room(tiles_, "Exit(at: 'e')");
+    idle(&mut w, 5);
+    w.step(&inp(FELYNA, Buttons::DOWN | Buttons::INTERACT));
+    w.step(&inp(FELYNA, Buttons::NONE));
+    let p = body::PETE;
+    let floor = w.bodies[p].bottom();
+    // Hold right: along the floor, up the block's face, over its top and down the far side.
+    hold_until(&mut w, FELYNA, Buttons::RIGHT, 300, |w| w.bodies[body::PETE].bottom() <= tiles(4));
+    hold_until(&mut w, FELYNA, Buttons::RIGHT, 300, |w| w.bodies[body::PETE].x >= tiles(17));
+    hold_until(&mut w, FELYNA, Buttons::RIGHT, 300, |w| w.bodies[body::PETE].x >= tiles(20));
+    assert_eq!(w.bodies[p].bottom(), floor, "back on the floor beyond the block");
+    // Into a wall he climbs it; a fresh press the other way brings him back down.
+    run(&mut w, 2, inp(FELYNA, Buttons::NONE));
+    hold_until(&mut w, FELYNA, Buttons::LEFT, 300, |w| w.bodies[body::PETE].bottom() < tiles(6) - px(4));
+    assert!(w.bodies[p].x >= tiles(17), "up the block's right face");
+    run(&mut w, 2, inp(FELYNA, Buttons::NONE));
+    run(&mut w, 30, inp(FELYNA, Buttons::DOWN));
+    assert_eq!(w.bodies[p].bottom(), floor, "and back down it");
+    // Perpendicular input on open floor still goes nowhere.
+    run(&mut w, 2, inp(FELYNA, Buttons::NONE));
+    hold_until(&mut w, FELYNA, Buttons::RIGHT, 100, |w| w.bodies[body::PETE].x >= tiles(22));
+    run(&mut w, 2, inp(FELYNA, Buttons::NONE));
+    let x = w.bodies[p].x;
+    run(&mut w, 20, inp(FELYNA, Buttons::UP));
+    assert_eq!((w.bodies[p].x, w.bodies[p].bottom()), (x, floor));
 }
 
 #[test]

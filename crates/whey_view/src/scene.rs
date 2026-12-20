@@ -468,7 +468,7 @@ fn body_sprite(w: &World, i: usize, fx: &Fx) -> (String, u32, i32) {
         }
         Kind::Jimothy => (s(if moving { "jimothy.walk" } else { "jimothy.idle" }), anim, 0),
         Kind::Clippy => (s("clippy.idle"), anim, 0),
-        Kind::Pete => (s(if b.vx != 0 || b.vy != 0 { "pete.crawl" } else { "pete.idle" }), anim, pete_turn(w, b)),
+        Kind::Pete => (s(if w.pete_dir != (0, 0) { "pete.crawl" } else { "pete.idle" }), anim, pete_turn(w, b)),
         Kind::Crate(look) => (if look.is_empty() { s("crate") } else { format!("crate.{look}") }, 0, 0),
         Kind::Swarm(ai) if ai.dozing => (s("swarm.heap"), 0, 0),
         Kind::Swarm(_) => (s("swarm.walk"), anim, 0),
@@ -566,7 +566,7 @@ fn body_sprite(w: &World, i: usize, fx: &Fx) -> (String, u32, i32) {
 }
 
 /// Sweet Pete is drawn floor-side down: turn him to whatever surface he's stuck to.
-fn pete_turn(w: &World, b: &Body) -> i32 {
+pub(crate) fn pete_turn(w: &World, b: &Body) -> i32 {
     let (x0, y0, x1, y1) = b.rect();
     let p = whey_sim::fixed::px(1);
     let touching = |r| w.rect_blocked(r, false);

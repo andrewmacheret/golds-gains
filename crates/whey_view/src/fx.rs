@@ -1,7 +1,7 @@
 //! Cosmetic particles spawned from sim events. Not part of the deterministic sim.
 
 use whey_art::{Blit, Canvas, Rgba};
-use whey_sim::body::{CLIPPY, JIMOTHY};
+use whey_sim::body::{CLIPPY, JIMOTHY, PETE};
 use whey_sim::heroes::{ANDEAD, FELYNA, URUK};
 use whey_sim::{Ev, World};
 
@@ -281,6 +281,22 @@ impl Fx {
             }
         }
         let _ = JIMOTHY;
+        // Sweet Pete leaves a fleeting slime trail where his belly meets the surface.
+        let p = &w.bodies[PETE];
+        if p.alive && w.pete_dir != (0, 0) && w.tick.is_multiple_of(2) {
+            let (x0, y0, x1, y1) = (p.x / 256, p.y / 256, p.right() / 256, p.bottom() / 256);
+            let (cx, cy) = ((x0 + x1) / 2, (y0 + y1) / 2);
+            let (x, y) = match crate::scene::pete_turn(w, p) {
+                180 => (cx - 1, y0 - 1),
+                90 => (x0 - 1, cy - 1),
+                -90 => (x1 - 1, cy - 1),
+                _ => (cx - 1, y1 - 1),
+            };
+            let mut s = Part::new("", x, y, 50 + self.rnd(16) as u32);
+            s.color = if self.rnd(3) == 0 { gas } else { art.color("teal") };
+            s.size = 2;
+            self.parts.push(s);
+        }
     }
 
     /// Advance effects by one tick.

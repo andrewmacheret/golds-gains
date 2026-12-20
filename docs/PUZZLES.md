@@ -1173,7 +1173,7 @@ Design calls the build made without the user, for review. Each keeps the room's 
 
 **Zone 2 shared mechanics (batch 2):**
 - **Sweet Pete arrives, not rewarded.** The Lost & Found is at the start of 2-1, so Pete is announced on 2-1's title card instead of a clear screen. The same goes for the PowerPoint Slide at the start of 3-1.
-- **Sweet Pete is free.** Felyna (elf, standing) calls him with DOWN + INTERACT, and {A3} recalls him. She stands still and channels while he's out, like Jimothy. He crawls along floors, walls and ceilings but never lets go, and lights 4 tiles around him. Salt, or Felyna being downed, carried, frozen or shifted, sends him home.
+- **Sweet Pete is free.** Felyna (elf, standing) calls him with DOWN + INTERACT, and {A3} recalls him. She stands still and channels while he's out, like Jimothy. He crawls along floors, walls and ceilings but never lets go, and lights 4 tiles around him. Steering follows the surface: he goes the way along it that best matches the stick, pushing into a wall climbs it, pushing into his surface at an edge rolls him over it, and while the stick is held unchanged he keeps following the surface round inner and outer corners. He leaves a fleeting slime trail (cosmetic, view-only). Salt, or Felyna being downed, carried, frozen or shifted, sends him home.
 - **Darkness is per room.** A dark room has one light switch condition. Until it's on, only Pete's glow lights things.
 - **Only lit things count.** Andead charges only enemies he can see in the light, and Uruk's climbing holds only work where they're lit. Ladders work in the dark.
 - **Salt is a gate.** A salt line is a passage only Pete can't cross. A floor valve (or any gate condition) washes it away for good.

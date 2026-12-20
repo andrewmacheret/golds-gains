@@ -25,9 +25,10 @@ const STEP: &str = "as uruk                    # up the lit holds";
 const ACROSS: &str = "as felyna                  # Pete across";
 const TOP: &str = "as uruk                    # to the top";
 
-/// Pete into the shower and up the lower pillar to its corner, as high as he goes.
+/// Pete into the shower and up the lower pillar, stopped just short of its corner (any higher and
+/// he crawls over onto the salt).
 const PETE_TO_THE_CORNER: &str = "as felyna\nwalk_to 26\ntap DI\npress R\nuntil pete past 32 within 600\nwait 6\nrelease\n\
-                                  press U\nuntil pete above 12 within 300\nwait 12\nrelease\nexpect pete alive\n";
+                                  press U\nuntil pete above 12 within 300\nwait 9\nrelease\nexpect pete alive\n";
 
 /// Uruk, on the step, climbs the top holds as far as they're lit and jumps for the ledge.
 const FOR_THE_LEDGE: &str = "as uruk\npress U\nuntil uruk climbing within 30\nwait 200\npress R\ntap J\nwait 10\nrelease\n\
