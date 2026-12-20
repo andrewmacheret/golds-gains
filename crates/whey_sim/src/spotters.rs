@@ -11,7 +11,7 @@ use serde::Serialize;
 
 use crate::body::*;
 use crate::fixed::*;
-use crate::heroes::{ANDEAD, ANDEAD_HIT};
+use crate::heroes::{ANDEAD, ANDEAD_HIT, FELYNA};
 use crate::world::{Charge, Ev, World};
 
 /// A globold spotter (pixels).
@@ -24,6 +24,8 @@ pub const BENCH_WEIGHT: i32 = 2400;
 pub const BLOCK_H: i32 = tiles(4);
 /// Ticks between T-Bone's complaints.
 const CHAT: i32 = 120;
+/// How long a spotter has to listen to the MLM Pitch before it signs up.
+pub const HOOKED: i32 = 75;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct SpotterAi {
@@ -36,6 +38,17 @@ pub struct SpotterAi {
     pub spotted: bool,
     /// Ticks until it'll say something again.
     pub chat: i32,
+    /// Safety gear: chalked head to toe (hits short of Andead's tink off, fire included) and a
+    /// nose clip (gas won't take). A belch still shoves it, and the MLM Pitch still gets through.
+    pub plated: bool,
+    /// The greeting with Felyna: 0 not yet, then ticks since it started.
+    pub greet: i32,
+    /// Ticks in a row it has listened to Uruk's pitch (it signs up at [`HOOKED`]).
+    pub hooked: i32,
+    /// The tick it last heard the pitch.
+    pub heard: u32,
+    /// Signed up: sitting down with the brochure, not spotting anybody (it's asleep to the sim).
+    pub recruited: bool,
 }
 
 fn ai(b: &Body) -> Option<&SpotterAi> {
@@ -52,8 +65,20 @@ fn ai_mut(w: &mut World, i: usize) -> &mut SpotterAi {
     }
 }
 
-pub fn spawn(w: &mut World, tx: i32, ty: i32, id: &str, spots: Option<&str>, bench: bool, facing: i32) {
-    let ai = SpotterAi { id: id.to_string(), spots: spots.map(str::to_string), bench, spotted: false, chat: 0 };
+#[allow(clippy::too_many_arguments)]
+pub fn spawn(w: &mut World, tx: i32, ty: i32, id: &str, spots: Option<&str>, bench: bool, facing: i32, plated: bool) {
+    let ai = SpotterAi {
+        id: id.to_string(),
+        spots: spots.map(str::to_string),
+        bench,
+        spotted: false,
+        chat: 0,
+        plated,
+        greet: 0,
+        hooked: 0,
+        heard: 0,
+        recruited: false,
+    };
     let ((sw, sh), weight) = if bench { (BENCH_SIZE, BENCH_WEIGHT) } else { (SIZE, WEIGHT) };
     let mut b = Body::new(Kind::Spotter(ai), sw, sh, 1, weight);
     b.facing = facing;
@@ -109,9 +134,18 @@ pub fn update(w: &mut World) {
         (FIRST_ENTITY..w.bodies.len()).filter(|&j| matches!(w.bodies[j].kind, Kind::Spotter(_))).collect();
     for &i in &all {
         let s = spotted(w, i);
+        let awake = !w.bodies[i].asleep;
+        let tick = w.tick;
         let a = ai_mut(w, i);
         a.spotted = s;
         a.chat = (a.chat - 1).max(0);
+        if awake {
+            a.recruited = false;
+        }
+        if tick.wrapping_sub(a.heard) > 2 {
+            a.hooked = 0;
+        }
+        greet(w, i);
     }
     // An awake spotter won't let its buddy nap.
     for (j, t) in beams(w) {
@@ -169,6 +203,11 @@ pub fn hit(w: &mut World, i: usize, dmg: i32) -> bool {
         chat(w, i, "Light weight, baby!");
         return false;
     }
+    if ai(&w.bodies[i]).is_some_and(|a| a.plated) && dmg < ANDEAD_HIT && !w.bodies[i].asleep {
+        w.emit_at(Ev::Tink, i);
+        chat(w, i, "Chalked head to toe, bro. Safety first.");
+        return false;
+    }
     if w.bodies[i].asleep {
         return true;
     }
@@ -209,4 +248,88 @@ pub fn belch(w: &mut World, r: (i32, i32, i32, i32), f: i32) {
             w.say(j, "WHOA-", 40);
         }
     }
+}
+
+/// Uruk's MLM Pitch reaching spotter `i` this tick (in earshot and in sight). Nobody being spotted
+/// has time for an opportunity; anybody else listens, and after [`HOOKED`] ticks signs up, sits
+/// down with the brochure and stops spotting.
+pub fn hear_pitch(w: &mut World, i: usize) {
+    let b = &w.bodies[i];
+    if is_bench(w, i) || !b.alive || b.asleep || b.frozen || b.flight.is_some() {
+        return;
+    }
+    if spotted(w, i) {
+        ai_mut(w, i).hooked = 0;
+        chat(w, i, "Not now, bro. Mid-set.");
+        return;
+    }
+    let tick = w.tick;
+    let a = ai_mut(w, i);
+    a.heard = tick;
+    a.hooked += 1;
+    let n = a.hooked;
+    w.bodies[i].vx = 0;
+    if n == 20 {
+        w.say(i, "A triangle? ...go on.", 60);
+    } else if n >= HOOKED {
+        crate::enemies::put_to_sleep(w, i);
+        if w.bodies[i].asleep {
+            ai_mut(w, i).recruited = true;
+            w.say(i, "My own boss? I'm IN, bro!", 90);
+        }
+    }
+}
+
+/// Is `i` an unspotted spotter in safety gear (where Felyna's flame and gas give out)?
+pub fn geared(w: &World, i: usize) -> bool {
+    ai(&w.bodies[i]).is_some_and(|a| a.plated && !a.bench) && !spotted(w, i)
+}
+
+/// Felyna's Sleeping Gas reaching spotter `i`: the nose clip keeps it out. Returns whether the
+/// gas was turned away (so the caller skips it).
+pub fn gas(w: &mut World, i: usize) -> bool {
+    if !geared(w, i) {
+        return false;
+    }
+    if ai(&w.bodies[i]).is_some_and(|a| a.chat == 0) {
+        chat(w, i, "*honk* Nose clip, sis.");
+        felyna_says(w, "A NOSE CLIP?! Who brings a nose clip?");
+    }
+    true
+}
+
+/// Felyna's Fartflame bouncing off spotter `i` (the hit already tinked).
+pub fn flame_fizzled(w: &mut World, i: usize) {
+    if geared(w, i) {
+        felyna_says(w, "Chalked to the eyebrows. He's fireproof!");
+    }
+}
+
+fn felyna_says(w: &mut World, text: &str) {
+    if !w.speech.iter().any(|s| s.body as usize == FELYNA && s.text == text) {
+        w.say(FELYNA, text, 80);
+    }
+}
+
+/// A geared spotter sizes Felyna up the first time she comes close as an elf.
+fn greet(w: &mut World, i: usize) {
+    let Some(a) = ai(&w.bodies[i]) else { return };
+    if !a.plated || a.bench {
+        return;
+    }
+    let t = a.greet;
+    if t == 0 {
+        let (b, f) = (&w.bodies[i], &w.bodies[FELYNA]);
+        let near = (b.cx() - f.cx()).abs() <= px(5 * 16) && (b.cy() - f.cy()).abs() <= px(32);
+        let elf = w.heroes[FELYNA].form == Form::Elf && !w.heroes[FELYNA].downed;
+        if !(near && elf && !b.asleep && f.alive && w.los(b.cx(), b.cy(), f.cx(), f.cy())) {
+            return;
+        }
+        w.say(i, "Nose clip in, chalked to the eyebrows. Gas and fire can't touch a spotter, sis.", 110);
+    } else if t == 90 {
+        felyna_says(w, "Ugh. Then we do this the old-fashioned way.");
+    } else if t > 90 {
+        return;
+    }
+    ai_mut(w, i).greet = t + 1;
 }

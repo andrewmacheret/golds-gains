@@ -693,12 +693,12 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
   - Three spotters form a chain to him: A → B → C → T-Bone.
   - Each spotter is in a spot that only one hero's attack can reach:
     - A is behind bars, so **Slicer** is the only thing that reaches it.
-    - B is on a high perch out of Otto's sight, so it takes Uruk's **Chalk Bullet**.
+    - B is on a high perch out of Otto's sight, so it takes Uruk's **MLM Pitch** (as built; the bible had a Chalk Bullet).
     - C is on a ledge, where Felyna's **Belch** knocks it into the pit and back to its spawn, asleep.
 - **Solution:** knock them out in dependency order, A then B then C. Then **Andead charges** T-Bone, who is no longer spotted.
 - **Roles:**
   - Otto: reads the graph and Slicers A.
-  - Uruk: chalks B.
+  - Uruk: pitches B until he signs up.
   - Felyna: belches C.
   - Andead: takes out T-Bone.
 - **If it goes wrong:** any noise wakes the spotters, and their beams come back, so knock them out again (all the refills are close). It's never a restart.
@@ -706,7 +706,7 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
 - **As built (room 18, BUILT):**
   1. Felyna goes panther through the cat flap, eats the beans, turns back to elf and stands by C.
   2. Otto stands under the cage and Slicers: the darts fly up through the bars and knock A out.
-  3. Uruk climbs the holds into the loft, takes a pip at the Station and chalks B.
+  3. Uruk climbs the holds into the loft and holds the MLM Pitch at B until he signs up ("A triangle? ...go on." / "My own boss? I'm IN, bro!"). B sits down with the brochure and stops spotting C.
   4. Felyna belches C into the pit, and it comes back to its spawn asleep.
   5. Andead eats the drumstick, climbs the ladder and charges the unspotted T-Bone.
   6. Everyone climbs over the sleeping T-Bone to the exit. Felyna leaves her chamber by dropping into the pit, which returns her to the start.
@@ -717,6 +717,8 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
     - **A panther pounce also knocks C out.** It's still Felyna's job.
     - **The exit is 3 tiles wide**, because heroes jostled Andead out of a 2-tile one. There's no Outlet: the Slicer is free.
     - **The beams** are a faint red dotted line, and a solid blue trace-precedent arrow under Show Formulas.
+    - **B and C wear safety gear** (`plated: true`): chalked head to toe, so any hit short of Andead's tinks (Chalk Bullet, darts, Fartflame), and a nose clip, so Sleeping Gas won't take. Felyna says why when she tries. A belch still shoves them and the MLM Pitch still gets through. Spotted, B answers the pitch "Not now, bro. Mid-set." C is out of earshot from anywhere Uruk can stand.
+    - **C greets Felyna** the first time she's near him as an elf: "Nose clip in, chalked to the eyebrows. Gas and fire can't touch a spotter, sis." / "Ugh. Then we do this the old-fashioned way."
 
 ### 3-3 · Seesaw Session ★4 (new)
 *Teaches a seesaw launcher where the height depends on the weight difference.*
@@ -1200,3 +1202,4 @@ Design calls the build made without the user, for review. Each keeps the room's 
 - **Squeak (3-B)** (`squeak.rs`): fists punch only an occupied corner, after a visible wind-up, and freeze into platforms. The red corner swaps whoever steps in with a 200 lb-plus hero on the blue pad. The pocket sand is a cloud that blocks Andead's charge until a belch clears it, and only his charge knocks Squeak out.
 - **Accuracy pass:** 1-B1 now has **Trent's Cousin**, a non-fighting judge prop at a table beside the podiums who holds up scorecards, so the sign's "JUDGES: TRENT, TRENT'S COUSIN, AND TRENT" is true. P2 now has the **DEFINITELY NOT TNT crate** its sign warns about (decoration; it pays off at 6-B). Both are view-only props, so no solution or replay changed.
 - **Fine Print fix (user playtest):** Otto couldn't read the clauses from where players stand, the door waited on the chalk even with all four plates ticked, and nothing said to chalk the rules. Now reading measures to the clause's whole line of text and needs no Show Formulas toggle; the door's condition is just the signing; plate ticks appear only when it's signed; the invisible-ink clause says so and shimmers, and chalking it is optional.
+- **Spotters pitch (user playtest):** the user wanted Uruk's MLM Pitch, not a Chalk Bullet, to deal with the loft spotter, and Felyna to explain why her fire and gas fail. B and C now wear safety gear (chalk and a nose clip). After about 1¼ s of pitch, an unspotted B signs up and sits with the brochure (asleep to the sim; noise wakes him like any sleeper). The solution swaps Uruk's chalk for the pitch, and the replay was re-recorded. Speech bubbles everywhere now stay below the hero cards, and they sit side by side when there's no room to stack.

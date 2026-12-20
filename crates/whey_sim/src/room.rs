@@ -310,6 +310,9 @@ pub enum EntityDef {
         bench: bool,
         #[serde(default)]
         facing: Facing,
+        /// Hits short of Andead's tink off his plate carrier; the MLM Pitch still gets through.
+        #[serde(default)]
+        plated: bool,
     },
     /// A seesaw whose left end (down at rest) stands on the floor at `at`; the right end is
     /// three tiles over. See [`crate::seesaw`].

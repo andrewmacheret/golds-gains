@@ -1,24 +1,28 @@
 //! 3-2 · Spotters: three globold spotters beam a chain, A → B → C → T-Bone, and nothing being
 //! spotted can be knocked out. Otto darts A through the cage bars, Uruk climbs to the loft and
-//! chalks B, Felyna slips through the cat flap and belches C into the pit, and with nobody
+//! pitches UPLINK to B until he signs up (B and C wear safety gear: chalk and a nose clip, so
+//! hits short of Andead's tink and gas won't take), Felyna slips through the cat flap and
+//! belches C into the pit, and with nobody
 //! spotting him Andead charges T-Bone off the ladder. Noise wakes a spotter, an awake spotter
 //! wakes its buddy, and the refills are close: it's never a restart.
 
 mod common;
 
 use common::*;
+use whey_sim::Kind;
 use whey_sim::enemies;
-use whey_sim::heroes::{ANDEAD, OTTO};
+use whey_sim::fixed::*;
+use whey_sim::heroes::{ANDEAD, OTTO, PITCH_RANGE};
 use whey_sim::room::EntityDef;
 use whey_sim::script;
 use whey_sim::spotters;
-use whey_sim::world::{Charge, World};
+use whey_sim::world::{Charge, Cloud, World};
 
 const KEY: &str = "18_spotters";
 
 const OTTO_DARTS: &str = "as otto                    # under the cage";
 const URUK_CLIMBS: &str = "as uruk                    # up the holds";
-const CHALK: &str = "# Chalk Bullet";
+const PITCH: &str = "# MLM Pitch";
 const B_DOWN: &str = "until enemy 1 asleep";
 const C_DOWN: &str = "until enemy 2 asleep";
 const T_DOWN: &str = "until enemy 3 asleep";
@@ -77,12 +81,59 @@ fn the_beams_run_down_the_chain() {
     assert!([b, c, t].iter().all(|&j| spotters::spotted(&w, j) && w.bodies[j].is_armored()));
 }
 
-/// Out of order, it all tinks: B while A spots it, C while B does, T-Bone while C does.
+/// Out of order, nothing lands: B won't hear the pitch while A spots him, C won't budge while
+/// B does, T-Bone tinks while C does.
 #[test]
-fn chalk_tinks_while_a_spots_b() {
+fn the_pitch_waits_while_a_spots_b() {
     let src = solution(KEY);
-    let uruk = through(&from(&src, URUK_CLIMBS), CHALK);
-    play(KEY, &format!("{uruk}wait 60\nexpect enemy 1 awake\n"));
+    let uruk = through(&from(&src, URUK_CLIMBS), PITCH);
+    let w = play(KEY, &format!("{uruk}wait 60\nexpect enemy 1 awake\n"));
+    assert!(matches!(&w.bodies[id(&w, "b")].kind, Kind::Spotter(a) if !a.recruited));
+}
+
+/// Unspotted, B's chalk still stops a Chalk Bullet or a dart: only the pitch gets him.
+#[test]
+fn b_shrugs_off_chalk_and_darts() {
+    let mut w = play(KEY, &through(&solution(KEY), "until enemy 0 asleep"));
+    let b = id(&w, "b");
+    assert!(!spotters::spotted(&w, b));
+    assert!(!w.hurt(b, 2, None), "chalk");
+    assert!(!w.hurt(b, 1, None), "a dart");
+    assert!(!w.bodies[b].asleep);
+}
+
+/// The pitch signs B up: he sits down with the brochure and stops spotting C.
+#[test]
+fn the_pitch_recruits_b() {
+    let w = play(KEY, &through(&solution(KEY), B_DOWN));
+    let b = id(&w, "b");
+    assert!(matches!(&w.bodies[b].kind, Kind::Spotter(a) if a.recruited));
+    assert!(!spotters::spotted(&w, id(&w, "c")));
+}
+
+/// C's nose clip and chalk turn away Felyna's Sleeping Gas and Fartflame (she says why), and
+/// she meets him first: only the belch moves him.
+#[test]
+fn c_shrugs_off_gas_and_flame() {
+    let mut w = play(KEY, &through(&solution(KEY), B_DOWN));
+    let c = id(&w, "c");
+    assert!(matches!(&w.bodies[c].kind, Kind::Spotter(a) if a.greet > 90), "Felyna met C");
+    assert!(!spotters::spotted(&w, c));
+    idle(&mut w, 200);
+    let (x, y) = (w.bodies[c].cx(), w.bodies[c].cy());
+    w.clouds.push(Cloud { x, y, ttl: 120 });
+    idle(&mut w, 60);
+    assert!(!w.bodies[c].asleep, "gas");
+    assert!(w.speech.iter().any(|s| s.text.contains("NOSE CLIP")));
+    assert!(!w.hurt(c, 1, None), "fartflame");
+}
+
+/// Uruk can't pitch C: the nearest he gets is the cat flap's far side, out of earshot.
+#[test]
+fn the_pitch_cant_reach_c() {
+    let w = World::new(&def(KEY));
+    let c = id(&w, "c");
+    assert!(w.bodies[c].cx() - tiles(29) > PITCH_RANGE);
 }
 
 #[test]

@@ -560,6 +560,8 @@ fn body_sprite(w: &World, i: usize, fx: &Fx) -> (String, u32, i32) {
             (s(if punching { "fist.punch" } else { "fist.idle" }), anim, 0)
         }
         Kind::Spotter(ai) if ai.bench => (s(if b.asleep { "rat.sleep" } else { "rat.idle" }), anim, 0),
+        // Signed up: still upright, nose in the brochure.
+        Kind::Spotter(ai) if ai.recruited => (s("spotter"), 0, 0),
         Kind::Spotter(_) => (s("spotter"), if b.asleep { 0 } else { anim }, if b.asleep { 90 } else { 0 }),
         Kind::Minion(m) => (s(if m.marching && moving { "skel.march" } else { "skel.idle" }), anim, 0),
         Kind::Plate => {
@@ -1062,6 +1064,9 @@ impl Bubble {
     }
 }
 
+/// The top of the play view a bubble may use: below the hero cards.
+pub const BUBBLE_TOP: i32 = 26;
+
 /// Lay out speech bubbles: what the sim says, then barks from heroes who aren't already talking.
 /// A bubble that would overlap one already placed slides sideways while it still sits over its
 /// speaker, or else stacks above, so every line stays readable.
@@ -1077,7 +1082,7 @@ pub fn bubbles(w: &World, barks: &[(usize, String)], hushed: &[usize]) -> Vec<Bu
         let (bw, h) = (tw + 6, lines.len() as i32 * 9 + 4);
         let cx = to_px(b.cx());
         let lift = if b.carrying.is_some() { 18 } else { 0 };
-        let y = to_px(b.y) + OY - h - 14 - lift;
+        let y = (to_px(b.y) + OY - h - 14 - lift).max(BUBBLE_TOP);
         let mut bub = Bubble { lines, x: (cx - tw / 2 - 3).clamp(1, 639 - bw), y, w: bw, h, cx, tip: y + h + 2 };
         let in_the_way: Vec<&Bubble> = out.iter().filter(|o| bub.hits(o)).collect();
         if !in_the_way.is_empty() {
@@ -1090,10 +1095,22 @@ pub fn bubbles(w: &World, barks: &[(usize, String)], hushed: &[usize]) -> Vec<Bu
             match slid {
                 Some(c) => bub = c,
                 None => {
-                    while let Some(top) = out.iter().filter(|o| bub.hits(o)).map(|o| o.y).min() {
-                        bub.y = top - h - 4;
+                    let mut up = bub.clone();
+                    while let Some(top) = out.iter().filter(|o| up.hits(o)).map(|o| o.y).min() {
+                        up.y = top - h - 4;
                     }
-                    bub.y = bub.y.max(1);
+                    // No room above (up by the hero cards): sit beside the others instead.
+                    let beside = || {
+                        out.iter()
+                            .flat_map(|o| [o.x + o.w + 1, o.x - bw - 1])
+                            .map(|x| Bubble { x, ..bub.clone() })
+                            .filter(|c| c.x >= 1 && c.x + bw <= 639 && !out.iter().any(|o| c.hits(o)))
+                            .min_by_key(|c| (c.x - bub.x).abs())
+                    };
+                    bub = match (up.y >= BUBBLE_TOP, beside()) {
+                        (false, Some(c)) => c,
+                        _ => Bubble { y: up.y.max(BUBBLE_TOP), ..up },
+                    };
                 }
             }
         }
@@ -1254,6 +1271,16 @@ mod tests {
         assert!(apart(&b[0], &b[1]));
         assert!(b.iter().all(|b| b.tip == b.y + b.h + 2), "side by side, not stacked");
         assert!(points_at(&b[0], &w, URUK) && points_at(&b[1], &w, OTTO));
+    }
+
+    /// Up at the ceiling or in a corner, a bubble stays on screen and below the hero cards.
+    #[test]
+    fn a_bubble_by_the_ceiling_stays_in_view() {
+        let mut w = rest_day();
+        w.bodies[URUK].place_on_tile(0, 1);
+        w.say(URUK, "Have you heard about UPLINK? It's not a pyramid. It's a triangle.", 60);
+        let b = bubbles(&w, &[], &[]);
+        assert!(b[0].y >= BUBBLE_TOP && b[0].x >= 1 && b[0].x + b[0].w <= 639, "{:?}", b[0]);
     }
 
     #[test]

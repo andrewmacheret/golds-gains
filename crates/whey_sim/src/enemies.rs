@@ -546,6 +546,9 @@ pub fn clouds(w: &mut World) {
                     crate::logan::gas(w, j);
                     continue;
                 }
+                if crate::spotters::gas(w, j) {
+                    continue;
+                }
                 put_to_sleep(w, j);
                 w.say(j, "Zzz...", 60);
             }

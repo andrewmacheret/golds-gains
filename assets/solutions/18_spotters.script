@@ -1,6 +1,7 @@
 # Spotters: three globold spotters beam a chain down to T-Bone, benching in front of the exit,
 # and nothing being spotted can be knocked out. Otto darts the caged spotter through the bars,
-# Uruk climbs to the loft and chalks the second, and Felyna sneaks through the cat flap and
+# Uruk climbs to the loft and pitches UPLINK to the second until he signs up (his chalk and
+# nose clip stop everything else), and Felyna sneaks through the cat flap and
 # belches the third into the pit. With nobody spotting him, Andead charges T-Bone off the ladder.
 
 as felyna                  # panther through the flap, then back to elf by the last spotter
@@ -29,9 +30,9 @@ release
 press R
 until uruk grounded within 60
 release
-walk_to 6
-tap X                      # Chalk Bullet across the loft
-until enemy 1 asleep within 300
+walk_to 10
+hold 3 90                  # MLM Pitch: he sits down with the brochure
+until enemy 1 asleep within 60
 
 as felyna                  # belch the last spotter into the pit: back home, asleep
 tap X

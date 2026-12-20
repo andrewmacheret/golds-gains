@@ -686,8 +686,8 @@ impl World {
                     crate::squeak::spawn(&mut w, tx, ty, *red, *blue, *gallery)
                 }
                 EntityDef::Fist { corner, .. } => crate::squeak::spawn_fist(&mut w, ty, *corner),
-                EntityDef::Spotter { id, spots, bench, facing, .. } => {
-                    crate::spotters::spawn(&mut w, tx, ty, id, spots.as_deref(), *bench, facing.dir())
+                EntityDef::Spotter { id, spots, bench, facing, plated, .. } => {
+                    crate::spotters::spawn(&mut w, tx, ty, id, spots.as_deref(), *bench, facing.dir(), *plated)
                 }
                 EntityDef::Seesaw { .. } => crate::seesaw::spawn(&mut w, tx, ty),
             }
