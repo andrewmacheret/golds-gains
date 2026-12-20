@@ -38,8 +38,8 @@ pub struct SigPlate {
     pub dark: bool,
 }
 
-/// One clause of the fine print, written at tile (`tx`, `ty`). It shows only through Show
-/// Formulas; an `ink` clause only once `ink` holds as well. It binds either way.
+/// One clause of the fine print, written at tile (`tx`, `ty`). Only Otto reads it, up close; an
+/// `ink` clause reads "[INVISIBLE INK]" until `ink` holds. It binds either way.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Clause {
     pub n: u8,

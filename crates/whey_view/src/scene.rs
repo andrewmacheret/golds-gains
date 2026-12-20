@@ -188,16 +188,23 @@ fn scale_target(cond: &Cond, id: &str) -> Option<i32> {
 }
 
 /// Levers, buttons, scales, statics, signs and the exit.
-/// Otto reads fine print only up close (within a few tiles across) and looking its way.
-fn reads_up_close(w: &World, tx: i32, ty: i32) -> bool {
+/// Otto (and only Otto) reads fine print up close: anywhere under the line of text, or within a
+/// few tiles of either end and looking its way. `x0..x1` is the text's span in pixels.
+fn reads_up_close(w: &World, x0: i32, x1: i32, ty: i32) -> bool {
     let o = &w.bodies[OTTO];
     if !o.alive || w.heroes[OTTO].downed {
         return false;
     }
     let (fx, fy) = (to_px(o.cx()), to_px(o.cy()));
-    let dx = tx * TILE + 8 - fx;
     let dy = ty * TILE + 8 - fy;
-    dx.abs() <= 4 * TILE && dy.abs() <= 10 * TILE && (dx.abs() <= TILE / 2 || dx.signum() == o.facing.signum())
+    let dx = if fx < x0 {
+        x0 - fx
+    } else if fx > x1 {
+        x1 - fx
+    } else {
+        0
+    };
+    dy.abs() <= 10 * TILE && dx.abs() <= 4 * TILE && (dx == 0 || dx.signum() == o.facing.signum())
 }
 
 /// A tick on everything that's satisfied, drawn over whoever's standing there: a pressed plate
@@ -224,9 +231,11 @@ pub fn satisfied_marks(c: &mut Canvas, art: &Art, w: &World) {
     }
     let signed = whey_sim::waiver::signed(w);
     for p in &w.waiver.plates {
-        if whey_sim::waiver::occupied(w, p) {
-            let col = if signed { teal } else { art.color("gold") };
-            satisfied(c, art, p.tx * TILE + SIDE, (p.ty + 1) * TILE + OY - 3, col);
+        if signed {
+            satisfied(c, art, p.tx * TILE + SIDE, (p.ty + 1) * TILE + OY - 3, teal);
+        } else if whey_sim::waiver::occupied(w, p) {
+            // Somebody's on it, but a tick means the door's happy: until then, a plain dot.
+            c.fill_rect_a(p.tx * TILE + SIDE - 1, (p.ty + 1) * TILE + OY - 7, 3, 3, art.color("grey_light"), 220);
         }
     }
 }
@@ -301,11 +310,15 @@ pub fn mechanisms(c: &mut Canvas, art: &Art, w: &World, formulas: bool) {
         c.tiny_outline(x - whey_art::canvas::tiny_width(&n) / 2, bottom - 14, &n, art.color("gold"), ink);
     }
     for k in &w.waiver.clauses {
-        let shown = k.ink.as_ref().is_none_or(|c| whey_sim::mechs::eval(w, c));
-        if !shown {
-            continue;
+        // Invisible ink reads as such until the chalk dusts it. The term binds either way.
+        let dusted = k.ink.as_ref().is_none_or(|c| whey_sim::mechs::eval(w, c));
+        let s = if dusted { format!("{}. {}", k.n, k.text) } else { format!("{}. [INVISIBLE INK]", k.n) };
+        let tw = whey_art::canvas::text_width(&s);
+        let x0 = (k.tx * TILE).min(638 - tw);
+        if !dusted && (w.tick / 6 + k.n as u32).is_multiple_of(5) {
+            c.fill_rect_a(x0 + (w.tick as i32 * 3) % 28, k.ty * TILE + OY + 6, 2, 2, cream, 140);
         }
-        if !(formulas && reads_up_close(w, k.tx, k.ty)) {
+        if !reads_up_close(w, x0, x0 + tw, k.ty) {
             // Too small to read from here: a scribble of fine print on the wall.
             let (x, y) = (k.tx * TILE, k.ty * TILE + OY + 7);
             let col = if k.ink.is_some() { cream } else { art.color("grey") };
@@ -315,10 +328,8 @@ pub fn mechanisms(c: &mut Canvas, art: &Art, w: &World, formulas: bool) {
             }
             continue;
         }
-        let s = format!("{}. {}", k.n, k.text);
-        let tw = whey_art::canvas::text_width(&s);
         let col = if k.ink.is_some() { cream } else { teal };
-        c.text_outline((k.tx * TILE).min(638 - tw), k.ty * TILE + OY + 4, &s, col, ink);
+        c.text_outline(x0, k.ty * TILE + OY + 4, &s, col, ink);
     }
     for &(tx, ty) in &w.hug_pads {
         draw_sprite(c, art, "hug_pad", w.tick, tx * TILE + 8, (ty + 1) * TILE + OY - 1, &Blit::default());

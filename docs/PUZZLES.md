@@ -538,8 +538,8 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
 - **Setup:**
   - Brody's waiver must be "signed" by all four heroes standing on four signature plates at once.
   - Plates are in hard places: a high ledge, a vent nook, behind a cat flap, and the floor.
-  - The clauses are only readable through **Show Formulas**.
-  - Clause 4 is in **invisible ink**, which Uruk's **Chalk Bullet** reveals (1 Swoll).
+  - Only Otto reads the clauses, and only up close: standing under a clause's text, or within 4 tiles of it and facing it.
+  - Clause 4 is in **invisible ink**: Otto reads "4. [INVISIBLE INK]" and the spot shimmers. Uruk's **Chalk Bullet** (1 Swoll) reveals the text. Reading it is optional help: the clause binds either way.
 - **Sample clauses** (final wording comes from a solver):
   1. "No signatory shall stand next to a zombie."
   2. "The party of the first part signs above all others."
@@ -558,9 +558,9 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
 - **Sign:** "BY ENTERING THIS ROOM YOU AGREE TO THE TERMS. THE TERMS ARE ALSO IN THIS ROOM."
 - **As built (room 14, BUILT):**
   1. Felyna goes panther, slips through the cat flap and lies low on dark plate 4.
-  2. Otto reads the wall with Show Formulas, walks into the rat pen onto plate 2 and lets the skeleton rat bite him. He's now "resting".
+  2. Otto reads the wall up close, walks into the rat pen onto plate 2 and lets the skeleton rat bite him. He's now "resting".
   3. Uruk uses HERE to park Andead, the zombie, on the rim at plate 3.
-  4. Uruk refills, jumps to the high ledge (plate 1) and chalks the invisible ink. The waiver is signed, and the door opens and stays open.
+  4. Uruk refills, jumps to the high ledge (plate 1) onto plate 1. (Chalking the ink first, to read clause 4, is optional.) The waiver is signed, and the door opens and stays open.
   5. Uruk refills again, drops into the pen behind the rat and chalks it into a bone pile.
   6. He refills once more and revives Otto with Swoll Aura. Everyone crosses the pen to the exit.
   - **Clauses as built:**
@@ -572,7 +572,7 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
     - Clause 1 counts only signatories who are standing.
     - Only the four heroes can sign; Jimothy and Pete don't count.
   - **Deviations:**
-    - **The door wants the ink revealed as well as the signatures.** Clauses 1–3 alone allow two arrangements, so without this players could guess between them and skip the chalk.
+    - **Clause 4 binds unread.** Clauses 1–3 alone allow two arrangements; only the one that also keeps clause 4 signs. The door checks exactly the signing, so every plate ticks (teal) exactly when it opens; an occupied plate that isn't yet part of a valid signing shows a grey dot.
     - **Clause 4 adds "the rest may not"**, which leaves exactly one arrangement.
     - **The vent nook became the rat pen** at plate 2.
     - **"Dark" is a flag on plate 4**, a shaded cubby, not room lighting.
@@ -1199,3 +1199,4 @@ Design calls the build made without the user, for review. Each keeps the room's 
 - **The seesaw (3-3)** (`seesaw.rs`): the body is the 16 px pad at the up end. Landing on it heavier than whatever stands on the low end tips it and launches the payload by drop × weight difference / 250 lb. A kettlebell swings it back to rest; frozen, it holds its tilt. 3-3's gate takes a weight switch, because Clippy's tether doesn't clamp inside tight tunnels (an engine leak other rooms may share).
 - **Squeak (3-B)** (`squeak.rs`): fists punch only an occupied corner, after a visible wind-up, and freeze into platforms. The red corner swaps whoever steps in with a 200 lb-plus hero on the blue pad. The pocket sand is a cloud that blocks Andead's charge until a belch clears it, and only his charge knocks Squeak out.
 - **Accuracy pass:** 1-B1 now has **Trent's Cousin**, a non-fighting judge prop at a table beside the podiums who holds up scorecards, so the sign's "JUDGES: TRENT, TRENT'S COUSIN, AND TRENT" is true. P2 now has the **DEFINITELY NOT TNT crate** its sign warns about (decoration; it pays off at 6-B). Both are view-only props, so no solution or replay changed.
+- **Fine Print fix (user playtest):** Otto couldn't read the clauses from where players stand, the door waited on the chalk even with all four plates ticked, and nothing said to chalk the rules. Now reading measures to the clause's whole line of text and needs no Show Formulas toggle; the door's condition is just the signing; plate ticks appear only when it's signed; the invisible-ink clause says so and shimmers, and chalking it is optional.

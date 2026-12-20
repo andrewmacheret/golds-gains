@@ -1,7 +1,7 @@
 //! 2-3 · Fine Print: Brody's waiver is signed when the four heroes lie or stand on the four
-//! signature plates at once, as the fine print says. Otto reads three clauses with Show Formulas;
-//! the fourth is in invisible ink until Uruk's Chalk Bullet dusts it, and the door waits for that
-//! too. Uruk signs on the high ledge, Felyna's panther in the dark cubby behind the cat flap,
+//! signature plates at once, as the fine print says. Otto reads three clauses up close; the fourth
+//! is in invisible ink until Uruk's Chalk Bullet dusts it, but it binds either way and the door
+//! only checks the signing. Uruk signs on the high ledge, Felyna's panther in the dark cubby behind the cat flap,
 //! Andead (the zombie) is parked on the rim with HERE, and Otto lets the skeleton rat down him on
 //! plate 2 beside it. Then Uruk chalks the rat to bones and gets Otto up, and everyone leaves.
 
@@ -69,10 +69,8 @@ fn terms(w: &World, with_ink: bool) -> Vec<Term> {
     w.waiver.clauses.iter().filter(|c| with_ink || c.ink.is_none()).map(|c| c.term).collect()
 }
 
-/// Everyone in place, and Uruk on the ledge about to chalk the ink.
-fn signed_no_ink() -> String {
-    upto(&solution(KEY), "tap X")
-}
+/// Uruk climbs to the high ledge and chalks the invisible ink.
+const CHALK_FROM_LEDGE: &str = "tap J\nwait 6\npress R\nuntil grounded within 90\nrelease\nwalk_to 19\nface right\ntap X\nuntil button ink pressed within 40\n";
 
 /// The solution with every block played as `hero` taken out.
 fn skip(src: &str, hero: &str) -> String {
@@ -176,11 +174,11 @@ fn two_on_a_plate_or_one_off_signs_nothing() {
 }
 
 #[test]
-fn signed_without_the_ink_keeps_the_door_shut() {
-    let w = play(KEY, &format!("{}wait 90\n", signed_no_ink()));
+fn the_ink_is_optional_reading() {
+    let w = play(KEY, &format!("{}wait 30\n", through(&solution(KEY), "until gate door open")));
     assert!(waiver::signed(&w), "everyone's where the fine print wants them");
-    assert!(!ink(&w));
-    assert!(!w.gate_open("door"), "the door wants the invisible clause read first");
+    assert!(!ink(&w), "nobody chalked clause 4");
+    assert!(w.gate_open("door"), "the door checks the signing, not the reading");
 }
 
 #[test]
@@ -189,7 +187,7 @@ fn the_ink_alone_opens_nothing() {
     let early = format!(
         "{}as uruk\nwalk_to 17\nexpect uruk pips 1\nuntil andead still within 200\n{}wait 30\n",
         upto(&src, "as uruk"),
-        from(&through(&src, "until button ink pressed"), "tap J")
+        CHALK_FROM_LEDGE
     );
     let (w, ok) = attempt(KEY, &early);
     assert!(ok);
@@ -216,13 +214,13 @@ fn andead_left_off_the_rim_is_parked_and_the_waiver_signed() {
     let early = format!(
         "{}as uruk\nwalk_to 17\nexpect uruk pips 1\nuntil andead still within 200\n{}",
         upto(&src, "as uruk"),
-        from(&through(&src, "until button ink pressed"), "tap J")
+        CHALK_FROM_LEDGE
     );
     assert_clears_and_keeps_refills(KEY, &format!("{early}{}", from(&src, "as uruk")));
 }
 
 #[test]
-fn a_wasted_chalk_is_refilled_and_redone() {
+fn a_wasted_chalk_costs_nothing() {
     let src = solution(KEY);
     let wasted = after(
         &src,

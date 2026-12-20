@@ -1,8 +1,8 @@
 room: 14_fine_print
-ticks: 1604
-hash: bd205da39556b7bf
-check: 600 a31b41191e0c3ac8
-check: 1200 0f6811ca487113cb
+ticks: 1603
+hash: 88a0e67a0b87c80b
+check: 600 675a71d310ba75a2
+check: 1200 cccddb52e2957149
 ---
 0 F 3
 1 F .
@@ -22,26 +22,22 @@ check: 1200 0f6811ca487113cb
 442 U .
 449 U R
 479 U .
-485 U R
-486 U .
-487 U X
-488 U .
-502 U L
-526 U .
-549 U L
-633 U .
+485 U L
+509 U .
+531 U L
+615 U .
 714 U L
 715 U .
 716 U L
 742 U X
 743 U .
 744 U L
-749 U .
-755 U J
-756 U .
-763 U R
-884 U .
-890 U L
+748 U .
+754 U J
+755 U .
+762 U R
+883 U .
+889 U L
 966 U .
 972 U 1
 973 U .
@@ -65,7 +61,7 @@ check: 1200 0f6811ca487113cb
 1476 F .
 1477 U L
 1477 F ~
-1531 U .
-1537 U LJ
-1538 U L
-1598 U .
+1530 U .
+1536 U LJ
+1537 U L
+1597 U .

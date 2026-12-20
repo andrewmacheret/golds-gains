@@ -1,6 +1,6 @@
 # Fine Print: Brody's waiver is signed when the four heroes are on the four signature plates
-# at once, the one way the fine print allows. Otto reads it (Show Formulas); clause 4 is in
-# invisible ink until Uruk's chalk dusts it.
+# at once, the one way the fine print allows. Otto reads it up close; clause 4 is in invisible
+# ink, and Uruk's chalk dusts it if you want to read it (it binds either way).
 #   1. No signatory shall stand next to a zombie.          Andead's the zombie: he signs on the
 #                                                          rim, and plate 2 beside him...
 #   4. Signatory 2 must be resting. The rest may not.      ...is Otto's, lying down.
@@ -27,10 +27,7 @@ wait 6
 press R
 until grounded within 90
 release
-walk_to 19
-face right
-tap X                      # chalk on the wall: clause 4 appears, and it's all signed
-until button ink pressed within 40
+walk_to 19                 # plate 1: and it's all signed
 until gate door open within 5
 
 as uruk
