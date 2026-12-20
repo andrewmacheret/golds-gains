@@ -940,8 +940,13 @@ fn mlm_pitch(w: &mut World) {
     w.heroes[URUK].pitching = true;
     if started || w.tick.is_multiple_of(120) {
         let line = LINES[(w.tick / 120) as usize % LINES.len()];
+        // While you hold the pitch yourself, every tick counts as `started` and re-says the
+        // line (which keeps its bubble up); only a new line gets a sound, or it echoes.
+        let new = !w.speech.iter().any(|s| s.body as usize == URUK && s.text == line);
         w.say(URUK, line, 100);
-        w.emit_at(Ev::Pitch, URUK);
+        if new {
+            w.emit_at(Ev::Pitch, URUK);
+        }
     }
     let (ux, uy) = (w.bodies[URUK].cx(), w.bodies[URUK].cy());
     for j in FIRST_ENTITY..w.bodies.len() {

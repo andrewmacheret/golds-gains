@@ -901,11 +901,14 @@ fn an_mlm_pitch_holds_rats_in_earshot_while_uruk_stands_still() {
     idle(&mut w, 2);
     let x = w.bodies[rat].x;
     let ux = w.bodies[URUK].x;
+    let mut pitches = 0;
     for _ in 0..240 {
         w.step(&inp(URUK, Buttons::A3 | Buttons::RIGHT));
         assert!(w.heroes[URUK].pitching, "he keeps talking");
         assert!(!w.heroes[URUK].downed, "nobody bites a man mid-pitch");
+        pitches += w.events.iter().filter(|e| e.kind == Ev::Pitch).count();
     }
+    assert!((2..=3).contains(&pitches), "one sound per line, not one a tick: {pitches}");
     assert_eq!(w.bodies[rat].x, x, "the rat stands there listening");
     assert_eq!(w.bodies[URUK].x, ux, "Uruk can't walk and pitch");
     assert_eq!(w.heroes[URUK].pips, 0, "pitching is free");
