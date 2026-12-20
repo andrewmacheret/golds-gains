@@ -276,6 +276,8 @@ fn lobby(p: &mut Canvas, art: &Art, t: u32) {
         }
     }
     draw_sprite(p, art, "bg.banner", t, 12, 16, &Blit::default());
+    // Above Flo's desk, in what she insists is paint.
+    draw_sprite(p, art, "bg.climb_or_die", t, 85, 17, &Blit::default());
     draw_sprite(p, art, "bg.rack", 0, 222, 96, &Blit::default());
     floor(p, art, 96);
     draw_sprite(p, art, "flo.idle", t, 190, 95, &Blit::flip(true));

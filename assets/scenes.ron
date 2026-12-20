@@ -55,6 +55,8 @@
                 (who: "andead", text: "(grunt?)", picto: ["question", "food"]),
                 (who: "otto", text: "ANDREW SAYS HE'S A ZOMBIE NOW. AND HUNGRY. CLASSIC DM."),
                 (who: "flo", text: "WELCOME TO GOLDS GAINS! NO MEMBERSHIP? NO PROBLEM. YOU JUST CAN'T LEAVE!"),
+                (who: "uruk", text: "UH, FLO? WHY DOES THE WALL ABOVE YOU SAY CLIMB OR DIE? IN... BLOOD?"),
+                (who: "flo", text: "THAT? THIS GYM IS PERFECTLY SAFE, NOTHING TO WORRY ABOUT! JUST SIGN UP FOR A LIFETIME MEMBERSHIP AND YOU'LL BE FINE."),
                 (who: "flo", text: "EARN A GOLD MEMBERSHIP CARD AND THE DOOR OPENS. FOUR SILVERS MAKE A GOLD!"),
                 (who: "uruk", text: "A PYRAMID OF CARDS? BROS, I KNOW AN OPPORTUNITY WHEN I SEE ONE."),
             ],
