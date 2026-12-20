@@ -107,6 +107,11 @@ fn on_plate(w: &World, p: &SigPlate) -> Vec<usize> {
         .collect()
 }
 
+/// Exactly one hero is on plate `p`.
+pub fn occupied(w: &World, p: &SigPlate) -> bool {
+    on_plate(w, p).len() == 1
+}
+
 /// One hero on each plate (in plate order), if that's how it stands.
 pub fn signers(w: &World) -> Option<Vec<Signer>> {
     let mut v: Vec<Signer> = Vec::new();

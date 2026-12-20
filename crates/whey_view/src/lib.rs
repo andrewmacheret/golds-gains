@@ -103,6 +103,7 @@ impl View {
     pub fn draw_room(&self, c: &mut Canvas, def: &RoomDef, w: &World, hud: &Hud) {
         let art = &self.art;
         self.draw_world(c, def, w, hud);
+        scene::tags(c, art, w, hud);
         scene::signs(c, art, w, hud);
         scene::speech(c, art, w, &hud.barks, &hud.hushed);
         scene::offscreen(c, art, w, hud);
@@ -122,6 +123,7 @@ impl View {
         scene::mechanisms(c, art, w, formulas);
         scene::bodies(c, art, w, &self.fx, hud);
         scene::projectiles(c, art, w);
+        scene::satisfied_marks(c, art, w);
         self.fx.draw(c, art);
         scene::darkness(c, art, w);
         scene::overlays(c, art, w, hud, formulas);

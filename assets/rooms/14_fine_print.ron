@@ -2,7 +2,7 @@ Room(
     name: "Fine Print",
     subtitle: "Read it. Then sign it. With your whole body.",
     hints: [
-        "Otto reads the fine print with Show Formulas. Three clauses are on the wall; the fourth is in invisible ink, and Uruk's Chalk Bullet ({ATTACK}) dusts it. Every shot of chalk, and every Swoll Aura, takes a protein refill.",
+        "Otto reads the fine print with Show Formulas, but only up close and facing it. Three clauses are on the wall; the fourth is in invisible ink, and Uruk's Chalk Bullet ({ATTACK}) dusts it. Every shot of chalk, and every Swoll Aura, takes a protein refill.",
         "Felyna is the lightest party: the panther ({A3}) slips through the cat flap to the dark plate. Uruk, the party of the first part, jumps ({JUMP}) up to the highest. Andead is the zombie: park him on the rim with HERE ({A2}), and nobody standing may sign beside him.",
         "Signatory 2 must be resting: Otto walks into the pen and lets the skeleton rat bite. Lying down counts. Once the door opens, Uruk chalks the rat to bones and gets Otto up with Swoll Aura ({A1}).",
     ],

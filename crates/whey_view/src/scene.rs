@@ -188,6 +188,62 @@ fn scale_target(cond: &Cond, id: &str) -> Option<i32> {
 }
 
 /// Levers, buttons, scales, statics, signs and the exit.
+/// Otto reads fine print only up close (within a few tiles across) and looking its way.
+fn reads_up_close(w: &World, tx: i32, ty: i32) -> bool {
+    let o = &w.bodies[OTTO];
+    if !o.alive || w.heroes[OTTO].downed {
+        return false;
+    }
+    let (fx, fy) = (to_px(o.cx()), to_px(o.cy()));
+    let dx = tx * TILE + 8 - fx;
+    let dy = ty * TILE + 8 - fy;
+    dx.abs() <= 4 * TILE && dy.abs() <= 10 * TILE && (dx.abs() <= TILE / 2 || dx.signum() == o.facing.signum())
+}
+
+/// A tick on everything that's satisfied, drawn over whoever's standing there: a pressed plate
+/// or button, a scale at the weight a gate wants, a signature plate with someone on it (gold, then
+/// teal once the waiver's signed).
+/// Ticks sit at a plate's right edge, clear of the weight read-out at the feet of whoever's on it.
+const SIDE: i32 = 20;
+
+pub fn satisfied_marks(c: &mut Canvas, art: &Art, w: &World) {
+    let teal = art.color("teal");
+    for b in &w.buttons {
+        if b.pressed && (b.look.is_none() || !b.target) {
+            if b.target {
+                satisfied(c, art, b.tx * TILE + 8, b.ty * TILE + OY - 1, teal);
+            } else {
+                satisfied(c, art, b.tx * TILE + SIDE, (b.ty + 1) * TILE + OY - 3, teal);
+            }
+        }
+    }
+    for s in &w.scales {
+        if w.gates.iter().filter_map(|g| scale_target(&g.cond, &s.id)).any(|lb| lb == s.reading) {
+            satisfied(c, art, (s.tx + s.width) * TILE - 4, (s.ty + 1) * TILE + OY - 3, teal);
+        }
+    }
+    let signed = whey_sim::waiver::signed(w);
+    for p in &w.waiver.plates {
+        if whey_sim::waiver::occupied(w, p) {
+            let col = if signed { teal } else { art.color("gold") };
+            satisfied(c, art, p.tx * TILE + SIDE, (p.ty + 1) * TILE + OY - 3, col);
+        }
+    }
+}
+
+fn satisfied(c: &mut Canvas, art: &Art, x: i32, bottom: i32, col: Rgba) {
+    const TICK: [(i32, i32); 6] = [(-3, -2), (-2, -1), (-1, 0), (0, -1), (1, -2), (2, -3)];
+    let ink = art.color("ink");
+    for &(dx, dy) in &TICK {
+        for (ox, oy) in [(-1, 0), (1, 0), (0, -1), (0, 1)] {
+            c.put_a(x + dx + ox, bottom + dy + oy, ink, 255);
+        }
+    }
+    for &(dx, dy) in &TICK {
+        c.put_a(x + dx, bottom + dy, col, 255);
+    }
+}
+
 pub fn mechanisms(c: &mut Canvas, art: &Art, w: &World, formulas: bool) {
     let ink = art.color("ink");
     let teal = art.color("teal");
@@ -246,7 +302,17 @@ pub fn mechanisms(c: &mut Canvas, art: &Art, w: &World, formulas: bool) {
     }
     for k in &w.waiver.clauses {
         let shown = k.ink.as_ref().is_none_or(|c| whey_sim::mechs::eval(w, c));
-        if !formulas || !shown {
+        if !shown {
+            continue;
+        }
+        if !(formulas && reads_up_close(w, k.tx, k.ty)) {
+            // Too small to read from here: a scribble of fine print on the wall.
+            let (x, y) = (k.tx * TILE, k.ty * TILE + OY + 7);
+            let col = if k.ink.is_some() { cream } else { art.color("grey") };
+            for (i, len) in [5, 3, 6, 4, 2].into_iter().enumerate() {
+                let x0 = x + [0, 6, 10, 17, 22][i];
+                c.fill_rect_a(x0, y, len, 1, col, 110);
+            }
             continue;
         }
         let s = format!("{}. {}", k.n, k.text);
@@ -587,7 +653,7 @@ pub fn hero_base(i: usize) -> &'static str {
     ["uruk", "andead", "felyna", "otto"][i.min(3)]
 }
 
-fn draw_body(c: &mut Canvas, art: &Art, w: &World, i: usize, fx: &Fx, hud: &Hud) {
+fn draw_body(c: &mut Canvas, art: &Art, w: &World, i: usize, fx: &Fx) {
     let b = &w.bodies[i];
     let (name, t, rot) = body_sprite(w, i, fx);
     let (mut cx, mut bottom) = (to_px(b.cx()), to_px(b.bottom()));
@@ -658,16 +724,6 @@ fn draw_body(c: &mut Canvas, art: &Art, w: &World, i: usize, fx: &Fx, hud: &Hud)
     if b.stun > 0 && !b.asleep && !matches!(b.kind, Kind::Rat(_)) {
         draw_sprite(c, art, "fx.stars", w.tick, cx, to_px(b.y) + OY - 2, &Blit::default());
     }
-    // Player tag over claimed heroes.
-    if i < 4
-        && let Some(p) = hud.players[i]
-    {
-        let col = PLAYER_COLORS[p as usize % 4];
-        let tag = format!("P{}", p + 1);
-        let tw = whey_art::canvas::text_width(&tag);
-        let ty = to_px(b.y) + OY - 11 - if b.carrying.is_some() { 16 } else { 0 };
-        c.text_outline(cx - tw / 2, ty, &tag, col, art.color("ink"));
-    }
     // Enemy hit points.
     if b.is_enemy() && b.alive && !b.is_armored() && b.hp < b.max_hp {
         for k in 0..b.max_hp {
@@ -699,12 +755,24 @@ pub fn bodies(c: &mut Canvas, art: &Art, w: &World, fx: &Fx, hud: &Hud) {
         if let Kind::Logan(ai) = &b.kind {
             logan_chain(c, art, b, ai);
         }
-        draw_body(c, art, w, i, fx, hud);
+        draw_body(c, art, w, i, fx);
     }
 }
 
-/// A dark room with the lights off: black, but for Sweet Pete's glow and a faint halo around each
-/// hero (eyes adjust).
+/// Player tags over claimed heroes. Drawn after the darkness, so you can always find yourself.
+pub fn tags(c: &mut Canvas, art: &Art, w: &World, hud: &Hud) {
+    for (i, b) in w.bodies[..4].iter().enumerate() {
+        let Some(p) = hud.players[i] else { continue };
+        let col = PLAYER_COLORS[p as usize % 4];
+        let tag = format!("P{}", p + 1);
+        let tw = whey_art::canvas::text_width(&tag);
+        let ty = to_px(b.y) + OY - 11 - if b.carrying.is_some() { 16 } else { 0 };
+        c.text_outline(to_px(b.cx()) - tw / 2, ty, &tag, col, art.color("ink"));
+    }
+}
+
+/// A dark room with the lights off: near pitch black, but for Sweet Pete's glow and a dim halo
+/// right around each hero. Things you can use catch a faint glint so you know where to grope.
 pub fn darkness(c: &mut Canvas, art: &Art, w: &World) {
     if !w.dark || w.lights_on {
         return;
@@ -717,28 +785,85 @@ pub fn darkness(c: &mut Canvas, art: &Art, w: &World) {
         lights.push((to_px(p.cx()), to_px(p.cy()) + OY, r));
     }
     for b in &w.bodies[..4] {
-        lights.push((to_px(b.cx()), to_px(b.cy()) + OY, -14));
+        lights.push((to_px(b.cx()), to_px(b.cy()) + OY, -HALO));
     }
     let (y0, y1) = (OY, OY + w.grid.h * TILE);
     for y in y0..y1 {
         for x in 0..w.grid.w * TILE {
-            let mut a: i32 = 236;
+            let mut a: i32 = DARK;
             for &(lx, ly, r) in &lights {
                 let d2 = (x - lx).pow(2) + (y - ly).pow(2);
-                let (r, floor) = if r < 0 { (-r, 130) } else { (r, 0) };
+                let (r, floor, fall) = if r < 0 { (-r, HALO_FLOOR, 8) } else { (r, 0, 12) };
                 if d2 >= r * r {
                     continue;
                 }
                 let d = (d2 as f32).sqrt() as i32;
-                // Full light inside, a dithered falloff over the last 12 px.
-                let edge = (r - d).min(12);
-                let v = 236 - (236 - floor) * edge / 12;
-                let v = if (x + y) % 2 == 0 { v } else { (v + 12).min(236) };
+                // Full light inside, a dithered falloff over the last few px.
+                let edge = (r - d).min(fall);
+                let v = DARK - (DARK - floor) * edge / fall;
+                let v = if (x + y) % 2 == 0 { v } else { (v + 12).min(DARK) };
                 a = a.min(v);
             }
             if a > 0 {
                 c.put_a(x, y, ink, a as u8);
             }
+        }
+    }
+    for (k, &(x, y, wd, ht)) in glint_spots(w).iter().enumerate() {
+        glint(c, art, w.tick, k as u32, x, y, wd, ht);
+    }
+}
+
+/// How dark the dark is (alpha of ink), and each hero's own little halo.
+const DARK: i32 = 250;
+const HALO: i32 = 12;
+const HALO_FLOOR: i32 = 196;
+
+/// The things worth finding in the dark (px rects): levers, buttons and valves, refills, doors
+/// that are still shut, and the exit.
+fn glint_spots(w: &World) -> Vec<(i32, i32, i32, i32)> {
+    let mut v = Vec::new();
+    for l in &w.levers {
+        v.push((l.tx * TILE, l.ty * TILE + OY, TILE, TILE));
+    }
+    for b in &w.buttons {
+        v.push((b.tx * TILE, b.ty * TILE + OY, TILE, TILE));
+    }
+    for s in &w.statics {
+        if matches!(s.kind, StaticKind::Refill(_)) {
+            v.push((s.tx * TILE, s.ty * TILE + OY, TILE, TILE));
+        }
+    }
+    for g in &w.gates {
+        if !g.open && matches!(g.mode, GateMode::Door) {
+            v.push((g.tx * TILE, g.ty * TILE + OY, g.w * TILE, g.h * TILE));
+        }
+    }
+    let (x0, y0, x1, y1) = w.exit;
+    v.push((to_px(x0), to_px(y0) + OY, to_px(x1 - x0), to_px(y1 - y0)));
+    v
+}
+
+/// A faint corner outline, plus a slow twinkle (staggered per thing) at its top corner.
+#[allow(clippy::too_many_arguments)]
+fn glint(c: &mut Canvas, art: &Art, tick: u32, k: u32, x: i32, y: i32, wd: i32, ht: i32) {
+    let cream = art.color("cream");
+    let (x1, y1) = (x + wd - 1, y + ht - 1);
+    for (cx, cy, sx, sy) in [(x, y, 1, 1), (x1, y, -1, 1), (x, y1, 1, -1), (x1, y1, -1, -1)] {
+        for d in 0..3 {
+            c.put_a(cx + sx * d, cy, cream, 70);
+            if d > 0 {
+                c.put_a(cx, cy + sy * d, cream, 70);
+            }
+        }
+    }
+    let phase = (tick + k * 37) % 120;
+    if phase < 18 {
+        let a = if (6..12).contains(&phase) { 220 } else { 120 };
+        let (gx, gy) = (x1 - 1, y + 1);
+        c.put_a(gx, gy, cream, a);
+        for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+            c.put_a(gx + dx, gy + dy, cream, a / 2);
         }
     }
 }
