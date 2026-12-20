@@ -345,10 +345,10 @@ fn nobody_barks_at_what_the_dark_hides() {
     assert!(lit.contains(&BarkStart { hero: URUK, thing: Thing::Holds }), "{lit:?}");
 }
 
-/// Rest Day's protein station is Uruk's. Nobody mentions it until he has had some; then his
-/// pickup line is his say on it, and the others chime in.
+/// Rest Day's protein station is Uruk's. Nobody mentions it until they've had some
+/// themselves: Uruk speaks up after his pickup, and Otto (it isn't his) never does.
 #[test]
-fn power_ups_wait_for_a_pickup() {
+fn power_ups_wait_for_your_own_pickup() {
     let (mut w, t, mut barker) = settled();
     stand(&mut w, URUK, 27, 10);
     stand(&mut w, OTTO, 26, 10);
@@ -362,6 +362,6 @@ fn power_ups_wait_for_a_pickup() {
         after.extend(barker.update(&w, &t));
     }
     assert!(w.heroes[URUK].pips > 0, "Uruk refilled");
-    assert!(after.contains(&BarkStart { hero: OTTO, thing: Thing::Station }), "{after:?}");
-    assert!(!after.iter().any(|s| s.hero == URUK && s.thing == Thing::Station), "{after:?}");
+    assert!(after.contains(&BarkStart { hero: URUK, thing: Thing::Station }), "{after:?}");
+    assert!(!after.iter().any(|s| s.hero == OTTO && s.thing == Thing::Station), "{after:?}");
 }

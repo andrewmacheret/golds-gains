@@ -328,7 +328,7 @@ opt-in.
 The first time a hero gets near something you can interact with, they say a short line about it
 (once per room), so you know what it is and who might handle it. Nobody talks about what they
 can't see (a dark corner) or what's already done its job (a pulled lever), and nobody mentions
-a snack or refill until someone has had one. Every line is in
+a snack or refill until they've had one themselves. Every line is in
 [`docs/BARKS.md`](docs/BARKS.md).
 
 ## Music and voices

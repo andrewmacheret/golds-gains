@@ -4,7 +4,7 @@ The first time a hero comes near a kind of object in a room, they say one short 
 
 - Each hero says each line once per room, and never repeats it for a second identical object in the same room. Restarting the room doesn't replay lines.
 - Nobody barks at what they can't see (a wall in the way, or the dark outside Sweet Pete's glow), or at something that has done its job (a pulled lever, a pressed button, a dropped ladder, a forklift that has moved).
-- Refills, the shake and the fountain get no barks until someone has had one. Whoever had it has said their piece (their pickup line); then the others may chime in.
+- Refills, the shake and the fountain: a hero only barks about one once they've had one themselves, so nobody comments on another hero's snack.
 - Pets (Jimothy, Sweet Pete, Clippy) never speak.
 - Andead only grunts: `(grunt!)` for things he can do something to, `(grunt)` otherwise.
 - Felyna says the same line as an elf or a panther.

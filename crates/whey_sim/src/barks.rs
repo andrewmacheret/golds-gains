@@ -245,7 +245,7 @@ impl Thing {
         }
     }
 
-    /// Refills and supplements: nobody mentions these until someone has had one.
+    /// Refills and supplements: a hero only mentions these once they've had one themselves.
     pub fn power_up(self) -> bool {
         matches!(
             self,
@@ -400,8 +400,8 @@ impl Barks {
              - Nobody barks at what they can't see (a wall in the way, or the dark outside Sweet \
              Pete's glow), or at something that has done its job (a pulled lever, a pressed \
              button, a dropped ladder, a forklift that has moved).\n\
-             - Refills, the shake and the fountain get no barks until someone has had one. Whoever \
-             had it has said their piece (their pickup line); then the others may chime in.\n\
+             - Refills, the shake and the fountain: a hero only barks about one once they've had \
+             one themselves, so nobody comments on another hero's snack.\n\
              - Pets (Jimothy, Sweet Pete, Clippy) never speak.\n\
              - Andead only grunts: `(grunt!)` for things he can do something to, `(grunt)` \
              otherwise.\n\
@@ -815,8 +815,8 @@ pub struct Barker {
     queue: VecDeque<(usize, Thing)>,
     active: [Option<Bark>; 4],
     rest: [i32; 4],
-    /// Power-ups someone has picked up in this room: only these get barks.
-    had: BTreeSet<Thing>,
+    /// Power-ups each hero has picked up in this room: they only bark about these.
+    had: [BTreeSet<Thing>; 4],
     /// How long bubbles stay up, as a percentage of normal (the text speed option).
     hold: Option<i32>,
 }
@@ -850,7 +850,7 @@ impl Barker {
     pub fn forget(&mut self) {
         self.hush();
         self.said = Default::default();
-        self.had.clear();
+        self.had = Default::default();
     }
 
     pub fn said(&self, hero: usize, thing: Thing) -> bool {
@@ -887,22 +887,18 @@ impl Barker {
             }
         }
 
-        // Whoever picks up a power-up has said their piece on it (their pickup line); now the
-        // others may mention it.
         for (h, thing) in pickups(w) {
-            self.had.insert(thing);
-            self.said[h].insert(thing);
-            self.queue.retain(|&q| q != (h, thing));
+            self.had[h].insert(thing);
         }
-        let mut spots = spots(w);
-        spots.retain(|s| !s.thing.power_up() || self.had.contains(&s.thing));
+        let spots = spots(w);
         // Forget waiting barks once the hero walks away; they'll come up again next visit.
         self.queue.retain(|&(h, t)| spots.iter().any(|s| s.thing == t && near(&w.bodies[h], s)));
         for i in (0..4).filter(|&i| can_bark(w, i)) {
             let hero = &w.bodies[i];
             for s in &spots {
                 let fresh = !self.said[i].contains(&s.thing) && !self.queue.contains(&(i, s.thing));
-                if fresh && barks.line(i, s.thing).is_some() && near(hero, s) && sees(w, hero, s) {
+                let known = !s.thing.power_up() || self.had[i].contains(&s.thing);
+                if fresh && known && barks.line(i, s.thing).is_some() && near(hero, s) && sees(w, hero, s) {
                     self.queue.push_back((i, s.thing));
                 }
             }
