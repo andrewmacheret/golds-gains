@@ -25,7 +25,7 @@ Room(
 #................................#.....#
 #.................1..............d.....#
 #................g##...................#
-#.aUA.FO..p..2s#####b##3......o....e...#
+#.aUA.FO..p..2s#####b##3...c..o....e...#
 ########################################
 ########################################
 ########################################
@@ -66,6 +66,8 @@ Room(
         Refill(at: 'o', item: Outlet),
         Button(at: 'k', id: "bell", target: true, only: Some(Hand), look: Some("bell")),
         Npc(at: 't', who: Trent, facing: Left),
+        // Trent's Cousin, the second judge: holds up scorecards, doesn't fight.
+        Prop(at: 'c', sprite: "trent_cousin.judge"),
         Gate(
             at: 'd',
             id: "door",
