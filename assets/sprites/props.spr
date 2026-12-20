@@ -909,3 +909,24 @@ frame 8
 nNNNNNNNNn
 KKKKKKKKKK
 end
+
+sprite crate.not_tnt
+outline k
+stitch
+frame 8
+kkkkkkkkkkkkkkkk
+kokokokkkokkkoOk
+kokkkokokookooOk
+kokokokkkookooOk
+kOOOOOOOOOOOOOOk
+korrroroororrrOk
+kooroorrorooroOk
+kooroororrooroOk
+koorooroorooroOk
+koorooroorooroOk
+kOOOOOOOOOOOOOOk
+kooOooooOoooOoOk
+koooooooooooooOk
+kOOOOOOOOOOOOOOk
+kkkkkkkkkkkkkkkk
+end

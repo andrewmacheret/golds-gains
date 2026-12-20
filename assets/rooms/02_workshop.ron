@@ -27,7 +27,7 @@ Room(
 #.........#.........#.........#........#
 #.........#.........#.........d........#
 #.........w.........%..................#
-#aU.A.FOb.w...m.....%..o...........e...#
+#aU.A.FOb.w...m...t.%..o...........e...#
 ########################################
 ########################################
 ########################################
@@ -61,6 +61,8 @@ Room(
         Refill(at: 'b', item: Burrito),
         Refill(at: 'o', item: Outlet),
         Dummy(at: 'm'),
+        // The crate the sign warns about. Decoration only: it pays off in Zone 6.
+        Prop(at: 't', sprite: "crate.not_tnt"),
         Lever(at: 'k', id: "shelf", stiff: true),
         Lever(at: 'l', id: "closet"),
         Gate(at: 'd', id: "door", size: (1, 3), mode: Door, cond: All([Lever("shelf"), Lever("closet")]), latch: true),

@@ -520,7 +520,7 @@ pub fn prop_thing(sprite: &str) -> Option<Thing> {
 
 /// Prop sprites that are set dressing only (see [`prop_thing`]). A test makes sure every prop in
 /// the rooms is one or the other.
-pub const DECOR_PROPS: &[&str] = &["desk", "vending_machine"];
+pub const DECOR_PROPS: &[&str] = &["desk", "vending_machine", "trent_cousin.judge", "crate.not_tnt"];
 
 /// Every look a room may give a lever, button or gate, and so a bark (see the classifiers above).
 pub const KNOWN_LOOKS: &[&str] = &[
