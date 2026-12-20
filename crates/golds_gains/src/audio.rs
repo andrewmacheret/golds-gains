@@ -148,7 +148,7 @@ impl Sound {
     pub fn speak(&mut self, commands: &mut Commands, game: &mut Game, clips: &mut Assets<AudioSource>) {
         let barks = std::mem::take(&mut game.voices);
         let said = std::mem::take(&mut game.said);
-        let speech = self.speech.update(&game.world);
+        let speech = self.speech.update(&game.world, &game.chorus.hushed());
         let gain = self.gain(game.settings.voice_volume);
         if !self.enabled || gain <= 0.0 {
             return;

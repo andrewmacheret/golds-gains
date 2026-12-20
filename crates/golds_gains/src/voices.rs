@@ -64,12 +64,14 @@ pub struct SpeechWatch {
 
 impl SpeechWatch {
     /// New lines since the last call. A line counts as new when its bubble wasn't up
-    /// before, or was re-said (its timer went back up).
-    pub fn update(&mut self, world: &World) -> Vec<Line> {
+    /// before, or was re-said (its timer went back up). `hushed` bodies (see
+    /// `whey_sim::chorus`) stay quiet.
+    pub fn update(&mut self, world: &World, hushed: &[usize]) -> Vec<Line> {
         let mut out = Vec::new();
         for s in &world.speech {
             let again = self.seen.iter().any(|(b, t, ttl)| *b == s.body && *t == s.text && s.ttl <= *ttl);
             if !again
+                && !hushed.contains(&(s.body as usize))
                 && let Some(sp) = speaker(world, s.body as usize)
                 && let Some(line) = Line::new(sp, &s.text, s.ttl)
             {
@@ -95,20 +97,30 @@ mod tests {
     fn new_and_repeated_speech_is_voiced_once() {
         let mut w = world();
         let mut watch = SpeechWatch::default();
-        assert!(watch.update(&w).is_empty());
+        assert!(watch.update(&w, &[]).is_empty());
         w.say(URUK, "Hydrate or diedrate.", 60);
-        let lines = watch.update(&w);
+        let lines = watch.update(&w, &[]);
         assert_eq!(lines.len(), 1);
         assert_eq!(lines[0].speaker, Speaker::Uruk);
         assert!((lines[0].secs - 1.0).abs() < 1e-6);
         w.speech[0].ttl -= 5;
-        assert!(watch.update(&w).is_empty(), "same bubble, counting down");
+        assert!(watch.update(&w, &[]).is_empty(), "same bubble, counting down");
         w.say(URUK, "Hydrate or diedrate.", 60);
-        assert_eq!(watch.update(&w).len(), 1, "said again");
+        assert_eq!(watch.update(&w, &[]).len(), 1, "said again");
         w.say(OTTO, "*fizz*", 60);
-        assert!(watch.update(&w).is_empty(), "stage directions only");
+        assert!(watch.update(&w, &[]).is_empty(), "stage directions only");
         w.say(ANDEAD, "NOM. RAGE!", 50);
-        assert_eq!(watch.update(&w)[0].speaker, Speaker::Andead);
+        assert_eq!(watch.update(&w, &[])[0].speaker, Speaker::Andead);
+    }
+
+    #[test]
+    fn hushed_lines_are_not_voiced() {
+        let mut w = world();
+        let mut watch = SpeechWatch::default();
+        w.say(URUK, "Hydrate or diedrate.", 60);
+        w.say(OTTO, "Per my last email.", 60);
+        let lines = watch.update(&w, &[URUK]);
+        assert_eq!(lines.iter().map(|l| l.speaker).collect::<Vec<_>>(), vec![Speaker::Otto]);
     }
 
     #[test]

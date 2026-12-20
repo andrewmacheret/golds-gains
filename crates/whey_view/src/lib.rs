@@ -63,6 +63,8 @@ pub struct Hud {
     pub device: Option<glyph::DeviceKind>,
     /// Barks up right now: (hero, line). Cosmetic, from `whey_sim::barks::Barker`.
     pub barks: Vec<(usize, String)>,
+    /// Bodies whose line is hushed (one voice per crowd), from `whey_sim::chorus::Chorus`.
+    pub hushed: Vec<usize>,
 }
 
 pub struct View {
@@ -102,7 +104,7 @@ impl View {
         let art = &self.art;
         self.draw_world(c, def, w, hud);
         scene::signs(c, art, w, hud);
-        scene::speech(c, art, w, &hud.barks);
+        scene::speech(c, art, w, &hud.barks, &hud.hushed);
         scene::offscreen(c, art, w, hud);
         ui::hero_cards(c, art, w, hud);
         ui::top_strip(c, art, def, w, hud);

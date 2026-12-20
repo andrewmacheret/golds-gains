@@ -929,9 +929,9 @@ impl Bubble {
 /// Lay out speech bubbles: what the sim says, then barks from heroes who aren't already talking.
 /// A bubble that would overlap one already placed slides sideways while it still sits over its
 /// speaker, or else stacks above, so every line stays readable.
-pub fn bubbles(w: &World, barks: &[(usize, String)]) -> Vec<Bubble> {
+pub fn bubbles(w: &World, barks: &[(usize, String)], hushed: &[usize]) -> Vec<Bubble> {
     let talking = |h: usize| w.speech.iter().any(|s| s.body as usize == h);
-    let said = w.speech.iter().map(|s| (s.body as usize, s.text.as_str()));
+    let said = w.speech.iter().map(|s| (s.body as usize, s.text.as_str())).filter(|(b, _)| !hushed.contains(b));
     let barked = barks.iter().filter(|(h, _)| *h < w.bodies.len() && !talking(*h)).map(|(h, t)| (*h, t.as_str()));
     let mut out: Vec<Bubble> = Vec::new();
     for (body, text) in said.chain(barked) {
@@ -966,10 +966,10 @@ pub fn bubbles(w: &World, barks: &[(usize, String)]) -> Vec<Bubble> {
     out
 }
 
-pub fn speech(c: &mut Canvas, art: &Art, w: &World, barks: &[(usize, String)]) {
+pub fn speech(c: &mut Canvas, art: &Art, w: &World, barks: &[(usize, String)], hushed: &[usize]) {
     let ink = art.color("ink");
     let cream = art.color("cream");
-    let all = bubbles(w, barks);
+    let all = bubbles(w, barks, hushed);
     let tail_x = |b: &Bubble| b.cx.clamp(b.x + 3, b.x + b.w - 4);
     // Stems first, so they run behind any bubble they pass.
     for b in all.iter().filter(|b| b.tip > b.y + b.h + 2) {
@@ -1094,7 +1094,7 @@ mod tests {
         w.say(OTTO, "I summon CLIPPY!", 60);
         let barks =
             [(URUK, "What is this, a door for cats?".to_string()), (FELYNA, "If I sits, I could fits.".to_string())];
-        let b = bubbles(&w, &barks);
+        let b = bubbles(&w, &barks, &[]);
         assert_eq!(b.len(), 3);
         for (i, who) in [OTTO, URUK, FELYNA].into_iter().enumerate() {
             assert!(b[i].y >= 1);
@@ -1112,8 +1112,8 @@ mod tests {
         w.bodies[URUK].place_on_tile(20, 10);
         w.bodies[OTTO].place_on_tile(25, 10);
         let barks = [(URUK, "What is this, a door for cats?".to_string()), (OTTO, "Bars.".to_string())];
-        let alone = bubbles(&w, &barks[1..]);
-        let b = bubbles(&w, &barks);
+        let alone = bubbles(&w, &barks[1..], &[]);
+        let b = bubbles(&w, &barks, &[]);
         assert!(!apart(&b[0], &alone[0]), "centred over Otto, the bubbles would collide");
         assert!(apart(&b[0], &b[1]));
         assert!(b.iter().all(|b| b.tip == b.y + b.h + 2), "side by side, not stacked");
@@ -1124,7 +1124,7 @@ mod tests {
     fn what_the_sim_says_wins_over_a_bark() {
         let mut w = rest_day();
         w.say(FELYNA, "Rawr.", 60);
-        let b = bubbles(&w, &[(FELYNA, "If I sits, I could fits.".to_string())]);
+        let b = bubbles(&w, &[(FELYNA, "If I sits, I could fits.".to_string())], &[]);
         assert_eq!(b.len(), 1);
         assert_eq!(b[0].lines, vec!["Rawr.".to_string()]);
     }

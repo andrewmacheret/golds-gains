@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use whey_art::{Art, Canvas};
 use whey_sfx::Sfx;
 use whey_sim::barks::{BarkStart, Barker, Barks};
+use whey_sim::chorus::Chorus;
 use whey_sim::heroes::ANDEAD;
 use whey_sim::world::Charge;
 use whey_sim::{Buttons, Recorder, RoomDef, TickInput, World};
@@ -206,6 +207,8 @@ pub struct Game {
     barks: Barks,
     /// Who has said what about the room's objects. Cosmetic: it only reads the world.
     barker: Barker,
+    /// One voice per crowd of enemies. Cosmetic too.
+    pub chorus: Chorus,
     /// UI animation clock in ticks.
     pub frame: u32,
     /// Where F9 recordings go.
@@ -307,6 +310,7 @@ impl Game {
             voices: Vec::new(),
             barks,
             barker: Barker::new(),
+            chorus: Chorus::default(),
             frame: 0,
             record_dir: PathBuf::from("recordings"),
             watch: None,
@@ -415,6 +419,7 @@ impl Game {
         self.world = World::new(&self.def);
         self.view.reset();
         self.barker.hush();
+        self.chorus = Chorus::default();
         self.card_out = CARD_OUT_TICKS;
         self.charging = false;
         self.rest_day_dismissed = false;
@@ -585,6 +590,7 @@ impl Game {
             devices: if self.watching() { [None; 4] } else { self.players.kinds() },
             device: self.players.list.first().map(|p| p.device.kind()),
             barks: self.barker.showing(&self.world).into_iter().map(|(h, t)| (h, t.to_string())).collect(),
+            hushed: self.chorus.hushed(),
         }
     }
 
@@ -899,6 +905,7 @@ impl Game {
         }
         self.view.after_step(&self.world);
         self.voices.extend(self.barker.update(&self.world, &self.barks));
+        self.chorus.update(&self.world);
         for e in &self.world.events {
             if let Some(s) = sfx_for(e, &self.world) {
                 self.sounds.push(s);

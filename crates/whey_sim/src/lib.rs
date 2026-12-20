@@ -12,6 +12,7 @@ pub mod bag;
 pub mod barks;
 pub mod body;
 pub mod brody;
+pub mod chorus;
 pub mod enemies;
 pub mod fixed;
 pub mod heroes;
