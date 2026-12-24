@@ -1,0 +1,16 @@
+[package]
+name = "whey_net"
+description = "Online multiplayer (room codes, peer-to-peer links, rollback) for Golds Gains: No Whey Out"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+whey_sim.workspace = true
+serde.workspace = true
+iroh = "1.7"
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "macros"] }
+postcard = { version = "1", default-features = false, features = ["alloc"] }
+blake3 = "1"
