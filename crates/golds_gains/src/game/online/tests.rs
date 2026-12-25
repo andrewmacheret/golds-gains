@@ -412,7 +412,8 @@ fn a_different_version_is_turned_away() {
         for e in old.poll() {
             match e {
                 LinkEvent::Joined(_) => {
-                    let hello = Msg::Hello { protocol: PROTOCOL + 1, version: "0.0.1".into(), rooms: 0, token: 1 };
+                    let hello =
+                        Msg::Hello { protocol: PROTOCOL + 1, version: "0.0.1".into(), fingerprint: 0, token: 1 };
                     old.send(HOST, Lane::Sure, postcard::to_allocvec(&hello).unwrap());
                 }
                 LinkEvent::Data(_, b) => said = said.or(postcard::from_bytes::<Msg>(&b).ok()),

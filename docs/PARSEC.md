@@ -1,7 +1,11 @@
-# Playing online with Parsec
+# Playing online with Parsec (fallback)
 
-Golds Gains: No Whey Out is a couch co-op game with no online code of its own. To play with
-friends who aren't in the room, one person (the **host**) runs the game and streams it with
+> **Try room codes first.** The game has its own online play now: see
+> [Playing online](../README.md#playing-online). It gives everyone their own controls, key row and
+> sound, which Parsec can't. Use this guide only if room codes don't work on your network, or if a
+> friend can't run the game.
+
+To stream the couch game to friends who aren't in the room, one person (the **host**) runs the game and streams it with
 [Parsec](https://parsec.app). Everyone else (the **guests**) watches the stream and sends their
 key presses or gamepad input back to the host's game, as if they were sitting on the couch.
 

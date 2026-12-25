@@ -8,7 +8,7 @@
 |---|---|
 | Title | **Golds Gains: No Whey Out** |
 | Engine | **Bevy** (pinned version) |
-| Multiplayer | **B: local couch co-op + online via Parsec** (no custom netcode) |
+| Multiplayer | **C: local couch co-op + built-in online play with room codes** (§10; Parsec is the fallback) |
 | Platforms | **macOS, Windows, Linux / Steam Deck** |
 | Length | **Medium: ~30 rooms, 4–6 hours** |
 | Art | **AI-authored, palette-indexed text sprites in the repo** (you may touch up later) |
@@ -282,7 +282,7 @@ Most puzzles are built from these interactions. More will be found during Stage 
 - **HUD:** each hero's card along the top shows who plays them, their one pip and a status word (DOWN, BRACED, HAULING, PANTHER…). The bottom row shows the menu and swap buttons, then a short, state-aware list of what P1's current hero can do (THROW / POWER while carrying, CLIMB on a ladder, each form's moves, HAUL URUK when Andead stands next to a downed Uruk, DRAG / LET GO while hauling, HOLD: BACK TO START while downed), drawn as that player's own keycaps; pip-costing moves carry the hero's pip icon.
 - **Downed and failure:** a downed hero stays down until Swoll Aura revives them; a downed Uruk gets up when Andead hauls him onto one of his refills, and anyone downed can hold Jump to be helped back to the start (§4.0). The only dead end is Uruk and Andead both down, which brings up a "Rest day? Restart room" prompt (Restart / Cancel). **Reset Room** (hold, or the pause menu) restarts instantly; each room is its own checkpoint.
 - **Return paths:** every spot a hero can reach has a way back to the start (ladders, climbable chains, drop-through shelves, pits that return you), checked automatically for each hero at every stage of solving each room (every combination of broken walls, burnt webs and opened gates).
-- **Multiplayer mode:** local couch co-op is the core. Online play is an open question; options are in §10. ❓
+- **Multiplayer mode:** local couch co-op, or online with a room code. Online, each player runs their own copy with their own controls, sound and key row. The host's save and room choice are used. Any player's menu holds the game for everyone, and a player who drops out leaves a hero the others can swap to until they rejoin with the same code.
 
 ---
 
@@ -447,7 +447,7 @@ Bosses (8): training dummy, Trent, Logan, Brody, Squeak, Hydra-Shawn, DOD, MIL. 
 | Levels | Text-authored rooms (ASCII tile layers plus entity lists in RON) with hot-reload, written by the build sessions. No editor required. |
 | Input | Four keyboard layouts (A–D, so up to 4 can share one keyboard) plus gamepads (Xbox, PlayStation, Switch Pro). Every action is remappable per layout and for pads in Options, saved in the settings file (§6). |
 | Saves | **Built:** 3 slots auto-saved on every room clear, plus the settings file, in the OS-standard app-data folder. Versioned RON; damaged or unknown files never crash (§6). |
-| Online ❓ | **A — Local only.** **B — Local + "play online" via Parsec:** no code; friends' controllers act as local pads. **C — Built-in online:** host-authoritative netcode with room codes over a relay. This is a big chunk of work, and it needs a small free-tier signaling/relay server account. Puzzles are latency-tolerant, so C is feasible. |
+| Online (chose C, without a server of ours) | **A — Local only.** **B — Local + "play online" via Parsec:** no code; friends' controllers act as local pads. **C — Built-in online:** host-authoritative netcode with room codes over a relay. This is a big chunk of work, and it needs a small free-tier signaling/relay server account. Puzzles are latency-tolerant, so C is feasible. |
 | Platforms ❓ | macOS (Apple Silicon) as primary. Windows and Linux builds via GitHub Actions (also Steam Deck friendly). A web (WASM) build is optional. |
 | Quality | Unit tests for rules. **Replay tests that solve every room headlessly in CI.** Clippy/clean lint gates. A bug-bash checklist in Stage 5. |
 | Accessibility | Remappable controls, colorblind-safe puzzle cues (shape + color), text speed, screen-shake toggle, window size and fullscreen, and the hint system. **No Story mode** (no enemy damage): some puzzles use downed heroes as a tool (P3, Zone 2's Fine Print), so it would break them. |
@@ -464,7 +464,7 @@ Bosses (8): training dummy, Trent, Logan, Brody, Squeak, Hydra-Shawn, DOD, MIL. 
 | Andead or Otto flaws feel frustrating | Flaws are telegraphed and deterministic, and Uruk can override Andead. Flaws are tuned in the prototype, with a settings toggle as a last resort |
 | Art volume (4 heroes × forms, ~25 enemies, 7 tilesets) | A shared palette, chibi scale and the text-sprite pipeline keep it tractable. Art is produced zone by zone |
 | Bevy API churn and compile times | Pin the version, use dynamic linking for dev builds, and keep the engine surface small |
-| Online netcode (if C) | Deterministic sim plus host-authoritative state sync; built *after* local co-op is solid |
+| Online netcode | Peer to peer over iroh: the host's address is derived from the room code, with public relays when a direct connection fails, so there's no server or account. Only inputs are sent, in a star through the host. Each copy runs the deterministic sim with 2 ticks of input delay and rolls back wrong guesses (up to 24 ticks). World hashes are compared every 120 ticks, and a copy that drifts is sent the room's input log again; rejoining works the same way |
 | "Zero bugs" | Determinism plus solution replays in CI, plus a Stage 5 bug-bash pass across every room with 1, 2 and 4 players |
 
 **Out of scope:** publishing, store pages, Apple notarization, achievements and platform SDKs, localization (English only), and a level editor for players.

@@ -42,7 +42,8 @@ enum Msg {
     Hello {
         protocol: u32,
         version: String,
-        rooms: u64,
+        /// Of the rules and the rooms.
+        fingerprint: u64,
         token: u64,
     },
     /// Host: you can't come in, and why.
@@ -424,8 +425,8 @@ impl Game {
     }
 
     /// What's running, hashed, so mismatched copies refuse each other instead of drifting.
-    fn rooms_hash(&self) -> u64 {
-        let mut all = Vec::new();
+    fn fingerprint(&self) -> u64 {
+        let mut all = env!("GG_SIM_HASH").as_bytes().to_vec();
         for p in whey_sim::room_files(&self.assets) {
             all.extend(p.file_name().and_then(|s| s.to_str()).unwrap_or("").bytes());
             all.extend(std::fs::read(&p).unwrap_or_default().into_iter().filter(|b| *b != b'\r'));
@@ -835,12 +836,12 @@ impl Game {
             LinkEvent::Data(from, bytes) => (from, bytes),
         };
         let Ok(msg) = postcard::from_bytes::<Msg>(&bytes) else { return };
-        if let Msg::Hello { protocol, version: theirs, rooms, token } = msg {
+        if let Msg::Hello { protocol, version: theirs, fingerprint, token } = msg {
             let mine = version();
             let refuse = if protocol != PROTOCOL || theirs != mine {
                 Some(format!("DIFFERENT VERSIONS: THE HOST HAS {mine}, YOU HAVE {theirs}"))
-            } else if rooms != self.rooms_hash() {
-                Some("YOUR ROOM FILES DON'T MATCH THE HOST'S. GET THE SAME DOWNLOAD.".to_string())
+            } else if fingerprint != self.fingerprint() {
+                Some("YOUR COPY OF THE GAME DOESN'T MATCH THE HOST'S. GET THE SAME ONE.".to_string())
             } else {
                 None
             };
@@ -931,7 +932,7 @@ impl Game {
     }
 
     fn guest_event(&mut self, e: LinkEvent) {
-        let hash = matches!(e, LinkEvent::Joined(_)).then(|| self.rooms_hash());
+        let hash = matches!(e, LinkEvent::Joined(_)).then(|| self.fingerprint());
         let Some(o) = &mut self.online else { return };
         let Role::Guest(g) = &mut o.role else { return };
         let bytes = match e {
@@ -939,7 +940,7 @@ impl Game {
                 let hello = Msg::Hello {
                     protocol: PROTOCOL,
                     version: version(),
-                    rooms: hash.unwrap_or_default(),
+                    fingerprint: hash.unwrap_or_default(),
                     token: g.token,
                 };
                 return o.send(HOST, &hello);

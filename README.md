@@ -1,6 +1,6 @@
 # Golds Gains: No Whey Out
 
-A cute, pixely, 1–4 player couch co-op puzzle platformer in Rust. Four mismatched gym-bro
+A cute, pixely, 1–4 player co-op puzzle platformer in Rust, for the couch or online. Four mismatched gym-bro
 adventurers (an athlete with a supplement habit, a dim undead strongman, a gassy shape-shifter
 and a fragile spreadsheet sorcerer) combine their abilities, and their flaws, to escape a
 dungeon gym. Think *Lost Vikings* or *Trine*: the puzzles are hard and clever, but the controls
@@ -42,7 +42,8 @@ cargo run --release -- --help            # every flag
 
 ## Players and controls
 
-**Title menu.** The game opens on **Continue**, **New game**, **Load game**, **Room select**, **Scenes**,
+**Title menu.** The game opens on **Continue**, **New game**, **Load game**, **Host online**,
+**Join online**, **Room select**, **Scenes**,
 **Options**, **Help & Controls** and **Quit**. Every keyboard layout and gamepad can drive it:
 Up / Down choose, **Jump** (or Enter) picks, and **Interact**, Esc or Start goes back. New game
 and Load show the three save slots; Continue picks up the slot you played last.
@@ -72,8 +73,8 @@ reach the exit.
 
 These are the defaults; **Options → Controls** remaps them (see [Options](#options)).
 Keyboards A and B are the two halves of a couch keyboard. **Keyboards C and D** let up to four
-people share one keyboard, which is how four friends play over Parsec on a Mac host (see
-[Playing online](#playing-online)). C puts movement under the left hand and its buttons under the
+people share one keyboard. (Online, everyone has a keyboard to themselves; see
+[Playing online](#playing-online).) C puts movement under the left hand and its buttons under the
 right; D is the other way round, so each also works alone on a laptop keyboard without a numpad.
 Backspace resets the room for any keyboard player; C's 0 and D's B only count once that layout
 has joined.
@@ -267,14 +268,47 @@ room-clear screen.
 
 ## Playing online
 
-There's no online code: one person hosts the game and streams it to friends with
-[Parsec](https://parsec.app), who play as if they were on the couch. A **Mac host** can't pass
-guests' gamepads through, so up to four players share its keyboard with layouts **A–D**. A
-**Windows host** gives every guest their own gamepad. Each CI run builds a ready-to-run
-**golds-gains-windows** zip (plus macOS and Linux tarballs) under the run's Artifacts on the
-[Actions tab](https://github.com/andrewmacheret/golds-gains/actions/workflows/ci.yml).
+Up to four players can play over the internet with a **room code**. There's nothing to sign up
+for. Everyone runs their own copy, with their own sound, their own controls and their own hero's
+keys along the bottom of the screen.
 
-The step-by-step guide is [`docs/PARSEC.md`](docs/PARSEC.md).
+1. **Everyone gets the same version of the game**, either by building the same commit or by
+   using the same CI run. Each run on the
+   [Actions tab](https://github.com/andrewmacheret/golds-gains/actions/workflows/ci.yml) has a
+   Windows zip and macOS and Linux tarballs under Artifacts. Copies that don't match turn each
+   other away and say so.
+2. **One person hosts:** pick **Host online** in the title menu. It opens the slot you played
+   last and shows a code like `K7QX-M3FD`. Send it to your friends.
+3. **Friends join:** pick **Join online**, type the code and press Enter. On a gamepad, Up / Down
+   changes a letter, Right adds one, Left removes one and A joins. This works mid-game too.
+4. **Pick heroes** with Left / Right. The host picks the room with Up / Down and starts with Jump.
+
+Good to know:
+
+- **Controls:** use the Keyboard A layout or any gamepad, with your own remapping. Layouts B, C
+  and D are only for sharing a keyboard on the couch.
+- **Saves:** progress goes to the host's save slot. Guests' saves aren't touched.
+- **Menus** hold the game for everyone. Any player can restart or skip the room.
+- **If someone drops out,** the others can swap to their hero. They get back in with the same
+  code while the host is still running, and a brief loss of connection reconnects by itself. If
+  the host quits, the game ends for everyone.
+- **Lag:** your own hero answers within about three frames whatever the connection. Friends'
+  moves are guessed for a moment and corrected.
+- **Connections** go straight between players where their routers allow it, and otherwise through
+  [iroh](https://www.iroh.computer)'s free public relays. Anyone with the code can join, so only
+  give it to friends.
+
+To try it with two copies on one computer, put the windows side by side. Only the focused window
+gets the keyboard.
+
+```sh
+cargo build --release
+target/release/golds-gains --host --room 1          # prints the room code
+target/release/golds-gains --join K7QX-M3FD --mute  # use the code it printed
+```
+
+If room codes don't work on your network, [`docs/PARSEC.md`](docs/PARSEC.md) covers streaming
+the couch game with Parsec instead.
 
 ## The rooms
 
@@ -396,7 +430,7 @@ cargo fmt --all
 cargo run --features dev                            # dynamic linking for quick rebuilds
 ```
 
-The workspace has six crates:
+The workspace has seven crates:
 
 - **`whey_sim`**: the whole game rules. It is pure, deterministic Rust using integer
   fixed-point math at 60 Hz, with no engine.
@@ -405,6 +439,8 @@ The workspace has six crates:
   characters' babble voices and Andead's grunts.
 - **`whey_music`**: the text tracker format, the music synth and the crossfading jukebox.
 - **`whey_view`**: draws the 640×360 frame on the CPU.
+- **`whey_net`**: online play. Room codes, connections over [iroh](https://www.iroh.computer),
+  rollback, and a fake bad network for the tests.
 - **`golds_gains`**: a thin [Bevy](https://bevyengine.org) shell for the window, input, audio
   and scaling.
 
