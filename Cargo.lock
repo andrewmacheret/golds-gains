@@ -575,7 +575,7 @@ dependencies = [
  "downcast-rs 2.0.2",
  "either",
  "petgraph",
- "ron 0.12.3",
+ "ron",
  "serde",
  "smallvec",
  "thiserror 2.0.21",
@@ -672,7 +672,7 @@ dependencies = [
  "futures-lite",
  "futures-util",
  "js-sys",
- "ron 0.12.3",
+ "ron",
  "serde",
  "stackfuture",
  "thiserror 2.0.21",
@@ -2022,7 +2022,7 @@ dependencies = [
  "bevy_transform",
  "bevy_utils",
  "derive_more",
- "ron 0.12.3",
+ "ron",
  "serde",
  "thiserror 2.0.21",
  "uuid",
@@ -2651,7 +2651,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c54e03a951783e8b327515db3f2a2fd0e3bed362a96b066f341ce66ed49b4ead"
 dependencies = [
  "data-encoding",
- "syn 3.0.10",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -3345,7 +3345,7 @@ version = "0.3.0"
 dependencies = [
  "bevy",
  "postcard",
- "ron 0.10.1",
+ "ron",
  "serde",
  "whey_art",
  "whey_music",
@@ -6118,19 +6118,6 @@ dependencies = [
 
 [[package]]
 name = "ron"
-version = "0.10.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "beceb6f7bf81c73e73aeef6dd1356d9a1b2b4909e1f0fc3e59b034f9572d7b7f"
-dependencies = [
- "base64 0.22.1",
- "bitflags 2.13.2",
- "serde",
- "serde_derive",
- "unicode-ident",
-]
-
-[[package]]
-name = "ron"
 version = "0.12.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "97b3fe97c18ff24299ea56f802c5693eb34266fb0bc8317f4e101debc8a3ceaf"
@@ -7910,7 +7897,7 @@ version = "0.3.0"
 name = "whey_sim"
 version = "0.3.0"
 dependencies = [
- "ron 0.10.1",
+ "ron",
  "serde",
 ]
 

@@ -12,7 +12,7 @@ rust-version = "1.97"
 
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
-ron = "0.10"
+ron = "0.12"
 whey_sim = { path = "crates/whey_sim" }
 whey_art = { path = "crates/whey_art" }
 whey_sfx = { path = "crates/whey_sfx" }
