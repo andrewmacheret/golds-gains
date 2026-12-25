@@ -17,6 +17,8 @@ pub enum Device {
     KeysD,
     /// Gamepad by connection slot (0-based).
     Pad(u8),
+    /// Whoever sits in this seat of an online game (0 is the host).
+    Online(u8),
 }
 
 impl Device {
@@ -27,13 +29,14 @@ impl Device {
             Device::KeysC => "KEYBOARD C".into(),
             Device::KeysD => "KEYBOARD D".into(),
             Device::Pad(n) => format!("GAMEPAD {}", n + 1),
+            Device::Online(n) => format!("PLAYER {}", n + 1),
         }
     }
 
     /// Which button glyphs to show for this device.
     pub fn kind(self) -> DeviceKind {
         match self {
-            Device::KeysA => DeviceKind::KeysA,
+            Device::KeysA | Device::Online(_) => DeviceKind::KeysA,
             Device::KeysB => DeviceKind::KeysB,
             Device::KeysC => DeviceKind::KeysC,
             Device::KeysD => DeviceKind::KeysD,
@@ -118,6 +121,11 @@ impl Players {
         Some(self.list.len() - 1)
     }
 
+    /// Put a player on a particular hero (whoever hands them out has checked it's free).
+    pub fn seat(&mut self, d: Device, hero: usize) {
+        self.list.push(Player::new(d, hero));
+    }
+
     /// Remove player `p`; later players move up one slot. Returns false if `p` doesn't exist.
     pub fn leave(&mut self, p: usize) -> bool {
         if p >= self.list.len() {
@@ -196,7 +204,8 @@ impl Players {
     pub fn hud(&self) -> [Option<u8>; 4] {
         let mut out = [None; 4];
         for (i, p) in self.list.iter().enumerate() {
-            out[p.hero] = Some(i as u8);
+            // Online, a player keeps their number (and colour) when someone else leaves.
+            out[p.hero] = Some(if let Device::Online(seat) = p.device { seat } else { i as u8 });
         }
         out
     }

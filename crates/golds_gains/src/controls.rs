@@ -637,14 +637,18 @@ mod tests {
         for m in &stock().keys {
             let mut k = Keys::new();
             let start = at(MenuItem::NewGame);
-            k.tap(key(m, Buttons::DOWN));
+            for _ in 0..3 {
+                k.tap(key(m, Buttons::DOWN));
+            }
             assert_eq!(
                 k.g.screen,
                 Screen::Menu { sel: at(MenuItem::Options) },
                 "{:?} skips Load and Room select",
                 m.device
             );
-            k.tap(key(m, Buttons::UP));
+            for _ in 0..3 {
+                k.tap(key(m, Buttons::UP));
+            }
             k.tap(key(m, Buttons::JUMP));
             assert!(matches!(k.g.screen, Screen::Slots { load: false, .. }), "{:?} picks", m.device);
             k.tap(key(m, Buttons::INTERACT));
@@ -657,7 +661,9 @@ mod tests {
 
         let mut k = Keys::new();
         k.plug_in(7);
-        k.pad_tap(0, GamepadButton::DPadDown);
+        for _ in 0..3 {
+            k.pad_tap(0, GamepadButton::DPadDown);
+        }
         assert_eq!(k.g.screen, Screen::Menu { sel: at(MenuItem::Options) });
         k.pad_tap(0, GamepadButton::South);
         assert!(matches!(k.g.screen, Screen::Options { sel: 0, .. }));
@@ -665,7 +671,9 @@ mod tests {
         assert_eq!(k.g.settings.music_volume, 9);
         k.pad_tap(0, GamepadButton::Start);
         assert!(matches!(k.g.screen, Screen::Menu { .. }), "Start backs out");
-        k.pad_tap(0, GamepadButton::DPadUp);
+        for _ in 0..3 {
+            k.pad_tap(0, GamepadButton::DPadUp);
+        }
         k.pad_tap(0, GamepadButton::South);
         k.pad_tap(0, GamepadButton::South);
         assert_eq!(k.g.screen, Screen::TITLE);
@@ -693,6 +701,35 @@ mod tests {
 
     /// Remapping in the options screen: the next key pressed is bound, keys already taken are
     /// refused, and the new key works at once.
+    /// Letters are letters on the code screen, even the ones that move somebody.
+    #[test]
+    fn a_room_code_can_be_typed_or_dialled_in() {
+        let mut k = Keys::new();
+        for _ in 0..2 {
+            k.tap(KeyCode::KeyS);
+        }
+        assert_eq!(
+            k.g.screen,
+            Screen::Menu { sel: MENU_ITEMS.iter().position(|i| *i == MenuItem::JoinOnline).unwrap() }
+        );
+        k.tap(KeyCode::Space);
+        assert_eq!(k.g.screen, Screen::JoinCode);
+        for key in [KeyCode::KeyW, KeyCode::KeyA, KeyCode::KeyD, KeyCode::Digit7, KeyCode::KeyX, KeyCode::Backspace] {
+            k.tap(key);
+        }
+        assert_eq!(k.g.code_entry, "WD7", "A isn't in any code");
+        k.tap(KeyCode::Enter);
+        assert_eq!(k.g.screen, Screen::JoinCode, "too short");
+        k.plug_in(7);
+        k.pad_tap(0, GamepadButton::DPadRight);
+        k.pad_tap(0, GamepadButton::DPadDown);
+        assert_eq!(k.g.code_entry, "WD74");
+        k.pad_tap(0, GamepadButton::DPadLeft);
+        assert_eq!(k.g.code_entry, "WD7");
+        k.tap(KeyCode::Escape);
+        assert!(matches!(k.g.screen, Screen::Menu { .. }));
+    }
+
     #[test]
     fn remapped_keys_take_effect_at_once() {
         let mut k = Keys::new();

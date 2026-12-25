@@ -92,7 +92,15 @@ fn main() -> AppExit {
         }
     };
     game.use_settings(settings::default_path());
-    if opts.room.is_some() {
+    if opts.host {
+        game.host_online();
+        println!("golds-gains: room code {}", game.online_code());
+    } else if let Some(code) = &opts.join {
+        if !game.join_online(code) {
+            eprintln!("golds-gains: {code:?} isn't a room code (it's 8 letters and numbers)");
+            return AppExit::from_code(2);
+        }
+    } else if opts.room.is_some() {
         game.start_playing(Device::KeysA);
     }
     if opts.watch {

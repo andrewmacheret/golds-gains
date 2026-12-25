@@ -18,6 +18,7 @@ dev = ["bevy/dynamic_linking"]
 
 [dependencies]
 whey_sim.workspace = true
+postcard = { version = "1", default-features = false, features = ["alloc"] }
 whey_art.workspace = true
 whey_sfx.workspace = true
 whey_music.workspace = true

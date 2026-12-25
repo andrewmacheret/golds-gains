@@ -157,6 +157,40 @@ impl Game {
         self.next_line();
     }
 
+    /// Which scene is up, which line, and whether it has finished typing, for online guests.
+    pub(super) fn story_at(&self) -> Option<(String, usize, bool)> {
+        let (scene, _) = self.scene_line()?;
+        let s = self.story.as_ref()?;
+        Some((scene.id.clone(), s.line, s.t >= TYPED))
+    }
+
+    /// Follow the host's story.
+    pub(super) fn mirror_story(&mut self, id: &str, line: usize, typed: bool) {
+        let Some(i) = self.scenes.scenes.iter().position(|s| s.id == id) else { return };
+        let same_scene = self.story.as_ref().is_some_and(|s| s.queue.first() == Some(&i));
+        if !same_scene {
+            self.story = Some(Story { queue: vec![i], line, t: 0, panel: None, after: After::Card, replay: true });
+            self.begin_line();
+        } else if let Some(s) = &mut self.story
+            && s.line != line
+        {
+            s.line = line;
+            self.begin_line();
+        }
+        if typed && let Some(s) = &mut self.story {
+            s.t = s.t.max(TYPED);
+        }
+    }
+
+    /// Let the line type itself out without listening to anybody.
+    pub(super) fn tick_story(&mut self, steps: u32) {
+        let Some(s) = &mut self.story else { return };
+        s.t = s.t.saturating_add(steps);
+        if let Some((_, t)) = &mut s.panel {
+            *t = t.saturating_add(steps);
+        }
+    }
+
     fn next_line(&mut self) {
         let Some(s) = &mut self.story else { return };
         s.line += 1;
@@ -234,7 +268,7 @@ impl Game {
     }
 
     pub(super) fn draw_credits(&self, c: &mut Canvas, t: u32) {
-        let device = self.players.list.first().map(|p| p.device.kind()).unwrap_or(self.menu_device);
+        let device = self.prompt_device();
         story::credits(c, &self.view.art, &self.scenes.credits, t, device);
     }
 
@@ -256,7 +290,7 @@ impl Game {
             }
         }
         let cast = self.scenes.cast(&line.who);
-        let device = self.players.list.first().map(|p| p.device.kind()).unwrap_or(self.menu_device);
+        let device = self.prompt_device();
         let d = Dialog {
             name: cast.map_or("", |c| c.name.as_str()),
             portrait: cast.map_or("", |c| c.portrait.as_str()),

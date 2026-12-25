@@ -6,7 +6,7 @@ use whey_art::{Art, Blit, Canvas};
 
 use crate::glyph::{self, Act, DeviceKind};
 use crate::ui::{HERO_NAMES, big_text, big_width, centred, dim, hint_centred, title_backdrop};
-use crate::{W, draw_sprite};
+use crate::{PLAYER_COLORS, W, draw_sprite};
 
 /// One line of a menu.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -151,13 +151,13 @@ pub fn title_menu(c: &mut Canvas, art: &Art, frame: u32, rows: &[Row], sel: usiz
     let (gold, cream, grey) = (art.color("gold"), art.color("cream"), art.color("grey_light"));
     title_backdrop(c, art, frame);
     let bob = ((frame / 20) % 2) as i32;
-    big_text(c, 320 - big_width("GOLDS GAINS", 5) / 2, 14 + bob, "GOLDS GAINS", 5, gold, ink);
-    big_text(c, 320 - big_width("NO WHEY OUT", 3) / 2, 56, "NO WHEY OUT", 3, cream, ink);
-    centred(c, 82, "A CO-OP PUZZLE PLATFORMER FOR 1-4 GYM GOERS", grey, ink);
-    let my = 100;
+    big_text(c, 320 - big_width("GOLDS GAINS", 5) / 2, 4 + bob, "GOLDS GAINS", 5, gold, ink);
+    big_text(c, 320 - big_width("NO WHEY OUT", 3) / 2, 46, "NO WHEY OUT", 3, cream, ink);
+    centred(c, 71, "A CO-OP PUZZLE PLATFORMER FOR 1-4 GYM GOERS", grey, ink);
+    let my = 85;
     centred_list(c, art, rows, sel, (220, my, 200));
     if !note.is_empty() {
-        centred(c, my + rows.len() as i32 * ROW + 16, note, grey, ink);
+        centred(c, my + rows.len() as i32 * ROW + 13, note, grey, ink);
     }
     heroes(c, art, frame);
     hint_centred(c, art, 346, &[(Act::UpDown, "CHOOSE"), (Act::Jump, "OK")], d, gold);
@@ -286,7 +286,7 @@ pub fn options(c: &mut Canvas, art: &Art, rows: &[Row], sel: usize, note: &str, 
     let (y, w) = (44, 320);
     value_list(c, art, rows, sel, (320 - w / 2, y, w), d);
     if !note.is_empty() {
-        centred(c, y + rows.len() as i32 * ROW + 16, note, grey, ink);
+        centred(c, y + rows.len() as i32 * ROW + 13, note, grey, ink);
     }
     let pills = [(Act::UpDown, "CHOOSE"), (Act::LeftRight, "CHANGE"), (Act::Jump, "OK"), (Act::Pause, "BACK")];
     hint_centred(c, art, 346, &pills, d, art.color("gold"));
@@ -332,6 +332,99 @@ pub fn remap(
     } else {
         hint_centred(c, art, 346, &[(Act::UpDown, "CHOOSE"), (Act::Jump, "OK"), (Act::Pause, "BACK")], d, gold);
     }
+}
+
+/// The online lobby: the code to share and who's here.
+pub struct OnlineLobby<'a> {
+    pub code: &'a str,
+    /// What's going on with the connection.
+    pub note: &'a str,
+    /// Each seat's hero; `None` is an empty seat.
+    pub seats: [Option<usize>; 4],
+    /// This screen's own seat. Seat 0 is the host.
+    pub me: usize,
+    pub room: &'a str,
+}
+
+pub fn online_lobby(c: &mut Canvas, art: &Art, frame: u32, l: &OnlineLobby, d: DeviceKind) {
+    let ink = art.color("ink");
+    let (gold, cream, grey) = (art.color("gold"), art.color("cream"), art.color("grey_light"));
+    title_backdrop(c, art, frame);
+    heading(c, art, 10, "PLAY ONLINE");
+    panel(c, art, (130, 42, 380, 190));
+    centred(c, 50, "ROOM CODE", grey, ink);
+    big_text(c, 320 - big_width(l.code, 4) / 2, 62, l.code, 4, gold, ink);
+    centred(c, 102, l.note, grey, ink);
+    for (s, hero) in l.seats.iter().enumerate() {
+        let y = 122 + s as i32 * 15;
+        c.panel(190, y - 2, 20, 11, PLAYER_COLORS[s], ink);
+        c.text(194, y, &format!("P{}", s + 1), ink);
+        let Some(h) = hero else {
+            c.text(218, y, "OPEN", art.color("ink_soft"));
+            continue;
+        };
+        let who = match (s == l.me, s == 0) {
+            (true, true) => "YOU (HOST)",
+            (true, false) => "YOU",
+            (false, true) => "HOST",
+            _ => "FRIEND",
+        };
+        c.text_outline(218, y, who, if s == l.me { cream } else { grey }, ink);
+        let mut x = 320;
+        if s == l.me {
+            x += glyph::keycap(c, art, x, y, d, Act::LeftRight) + 5;
+        }
+        c.text_outline(x, y, HERO_NAMES[*h], cream, ink);
+    }
+    let host = l.me == 0;
+    let rw = text_width(l.room) + if host { 8 + glyph::keycap_width(d, Act::UpDown) } else { 0 };
+    c.text_outline(320 - rw / 2, 192, l.room, cream, ink);
+    if host {
+        glyph::keycap(c, art, 320 - rw / 2 + text_width(l.room) + 8, 192, d, Act::UpDown);
+        hint_centred(c, art, 214, &[(Act::Jump, "START"), (Act::Interact, "HELP AND CONTROLS")], d, gold);
+    } else {
+        centred(c, 206, "THE HOST PICKS THE ROOM AND STARTS", grey, ink);
+        hint_centred(c, art, 218, &[(Act::Interact, "HELP AND CONTROLS")], d, gold);
+    }
+    heroes(c, art, frame);
+    for (s, hero) in l.seats.iter().enumerate() {
+        if let Some(h) = hero {
+            let x = 200 + *h as i32 * 80;
+            c.panel(x - 10, 252, 20, 11, PLAYER_COLORS[s], ink);
+            c.text(x - 6, 254, &format!("P{}", s + 1), ink);
+        }
+    }
+    hint_centred(c, art, 346, &[(Act::Pause, if host { "CLOSE THE ROOM" } else { "LEAVE" })], d, gold);
+}
+
+/// Typing in a room code (`code` is what's typed so far), or waiting to get in.
+pub fn join_online(c: &mut Canvas, art: &Art, frame: u32, code: &str, waiting: Option<&str>, d: DeviceKind) {
+    let ink = art.color("ink");
+    let (gold, cream, grey) = (art.color("gold"), art.color("cream"), art.color("grey_light"));
+    title_backdrop(c, art, frame);
+    heading(c, art, 30, "JOIN ONLINE");
+    panel(c, art, (130, 90, 380, 110));
+    centred(c, 102, "ROOM CODE", grey, ink);
+    let mut shown: String = code.chars().chain(std::iter::repeat('_')).take(8).collect();
+    shown.insert(4, '-');
+    big_text(c, 320 - big_width(&shown, 4) / 2, 118, &shown, 4, gold, ink);
+    if let Some(w) = waiting {
+        let dots = ".".repeat((frame / 20 % 4) as usize);
+        let x = 320 - text_width(w) / 2;
+        c.text_outline(x, 172, &format!("{w}{dots}"), cream, ink);
+    } else if d == DeviceKind::Pad {
+        hint_centred(c, art, 172, &[(Act::UpDown, "CHANGE"), (Act::LeftRight, "BACK / NEXT")], d, cream);
+    } else {
+        centred(c, 166, "TYPE THE CODE YOUR FRIEND'S SCREEN SHOWS.", cream, ink);
+        centred(c, 180, "BACKSPACE FIXES MISTAKES. ENTER JOINS.", grey, ink);
+    }
+    heroes(c, art, frame);
+    let hints: &[(Act, &str)] = if waiting.is_none() && d == DeviceKind::Pad {
+        &[(Act::Jump, "JOIN"), (Act::Pause, "BACK")]
+    } else {
+        &[(Act::Pause, "BACK")]
+    };
+    hint_centred(c, art, 346, hints, d, gold);
 }
 
 #[cfg(test)]

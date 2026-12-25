@@ -13,6 +13,8 @@ pub enum MenuItem {
     Continue,
     NewGame,
     Load,
+    HostOnline,
+    JoinOnline,
     RoomSelect,
     Scenes,
     Options,
@@ -20,10 +22,12 @@ pub enum MenuItem {
     Quit,
 }
 
-pub const MENU_ITEMS: [MenuItem; 8] = [
+pub const MENU_ITEMS: [MenuItem; 10] = [
     MenuItem::Continue,
     MenuItem::NewGame,
     MenuItem::Load,
+    MenuItem::HostOnline,
+    MenuItem::JoinOnline,
     MenuItem::RoomSelect,
     MenuItem::Scenes,
     MenuItem::Options,
@@ -37,6 +41,8 @@ impl MenuItem {
             MenuItem::Continue => "CONTINUE",
             MenuItem::NewGame => "NEW GAME",
             MenuItem::Load => "LOAD GAME",
+            MenuItem::HostOnline => "HOST ONLINE",
+            MenuItem::JoinOnline => "JOIN ONLINE",
             MenuItem::RoomSelect => "ROOM SELECT",
             MenuItem::Scenes => "SCENES",
             MenuItem::Options => "OPTIONS",
@@ -155,12 +161,13 @@ impl Game {
     /// To the title menu, keeping whoever has joined.
     pub(super) fn back_to_menu(&mut self) {
         self.refresh_slots();
-        self.screen = Screen::Menu { sel: self.menu_start() };
+        // An online game goes back to its lobby, so the group stays together.
+        self.screen = if self.online.is_some() { Screen::TITLE } else { Screen::Menu { sel: self.menu_start() } };
         self.sounds.push(Sfx::Blip);
         self.players.mask_all();
     }
 
-    fn open_menu_at(&mut self, item: MenuItem) {
+    pub(super) fn open_menu_at(&mut self, item: MenuItem) {
         self.screen = Screen::Menu { sel: index_of(&MENU_ITEMS, item) };
         self.sounds.push(Sfx::Blip);
     }
@@ -187,6 +194,23 @@ impl Game {
                 if let Some(slot) = self.continue_slot() {
                     self.open_slot(inp, slot, None);
                 }
+            }
+            MenuItem::HostOnline => {
+                // The last save played, or a new one. The lobby can pick any room it has reached.
+                match self.continue_slot() {
+                    Some(slot) => self.open_slot(inp, slot, None),
+                    None => {
+                        let empty = self.slots.iter().position(|s| *s == Slot::Empty).unwrap_or(0);
+                        self.new_game(inp, empty);
+                    }
+                }
+                if self.screen == Screen::TITLE {
+                    self.host_online();
+                }
+            }
+            MenuItem::JoinOnline => {
+                self.code_entry.clear();
+                self.screen = Screen::JoinCode;
             }
             MenuItem::NewGame => {
                 let sel = self.slots.iter().position(|s| *s == Slot::Empty).unwrap_or(0);
@@ -588,7 +612,9 @@ impl Game {
                 Some(n) => format!("SLOT {}: {} SCENES SEEN", n + 1, self.seen_scenes(n).len()),
                 None => String::new(),
             },
-            Some(MenuItem::Continue | MenuItem::RoomSelect) => match self.continue_slot() {
+            Some(MenuItem::JoinOnline) => "TYPE IN THE CODE YOUR FRIEND GOT FROM HOST ONLINE".into(),
+            Some(MenuItem::HostOnline) if self.continue_slot().is_none() => "FRIENDS JOIN WITH A ROOM CODE".into(),
+            Some(MenuItem::Continue | MenuItem::RoomSelect | MenuItem::HostOnline) => match self.continue_slot() {
                 Some(n) => {
                     let r = self.progress_of(Some(n)).reached(&self.rooms);
                     format!("SLOT {}: ROOM {} - {}", n + 1, r + 1, self.room_name(r).to_uppercase())
@@ -713,7 +739,7 @@ impl Game {
     pub(super) fn draw_menus(&self, c: &mut Canvas) -> bool {
         let art = &self.view.art;
         let md = self.menu_device;
-        match self.screen {
+        match self.showing() {
             Screen::Menu { sel } => {
                 let (rows, note) = self.menu_rows(sel);
                 draw::title_menu(c, art, self.frame, &rows, sel, &note, md);

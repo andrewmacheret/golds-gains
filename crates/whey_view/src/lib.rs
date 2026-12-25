@@ -61,6 +61,8 @@ pub struct Hud {
     pub devices: [Option<glyph::DeviceKind>; 4],
     /// P1's device kind (for the corner hints); `None` when nobody has joined.
     pub device: Option<glyph::DeviceKind>,
+    /// The hero this screen's own player drives, when it isn't simply P1's (online).
+    pub own: Option<usize>,
     /// Barks up right now: (hero, line). Cosmetic, from `whey_sim::barks::Barker`.
     pub barks: Vec<(usize, String)>,
     /// Bodies whose line is hushed (one voice per crowd), from `whey_sim::chorus::Chorus`.

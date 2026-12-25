@@ -24,6 +24,7 @@ use crate::settings::Settings;
 use crate::sfx::sfx_for;
 
 mod menus;
+pub mod online;
 mod story;
 
 /// All timers count 60 Hz ticks.
@@ -136,6 +137,10 @@ pub enum Screen {
     Credits {
         t: u32,
     },
+    /// Typing in a friend's room code.
+    JoinCode,
+    /// Looking for the host, for the first time or after losing them.
+    Connecting,
 }
 
 impl Screen {
@@ -257,6 +262,12 @@ pub struct Game {
     story: Option<story::Story>,
     /// Scene lines started this frame, for their voices; the shell drains them.
     pub said: Vec<crate::voices::Line>,
+    /// The online game we're hosting or in, if any.
+    online: Option<Box<online::Online>>,
+    /// A connection saying goodbye.
+    closing: Option<online::Closing>,
+    /// The room code typed so far.
+    pub code_entry: String,
 }
 
 /// Find a room by number (`2` matches `02_rerack`, else the 2nd file), file key, or part of the key.
@@ -340,6 +351,9 @@ impl Game {
             scenes,
             story: None,
             said: Vec::new(),
+            online: None,
+            closing: None,
+            code_entry: String::new(),
         })
         .map(|mut g| {
             g.refresh_slots();
@@ -426,6 +440,7 @@ impl Game {
         if self.recording {
             self.recorder = Some(Recorder::new(&self.def.key));
         }
+        self.new_round();
     }
 
     fn load_room(&mut self, idx: usize) -> bool {
@@ -573,22 +588,30 @@ impl Game {
             let s = r.ticks() / 60;
             format!("REC {}:{:02} - F9 TO STOP", s / 60, s % 60)
         } else {
-            String::new()
+            self.online_status().unwrap_or_default()
         };
+        let own = self.own_hero();
+        let mut devices = if self.watching() { [None; 4] } else { self.players.kinds() };
+        let mut device = self.players.list.first().map(|p| p.device.kind());
+        if self.online.is_some() {
+            devices = std::array::from_fn(|h| (Some(h) == own).then_some(self.menu_device));
+            device = Some(self.menu_device);
+        }
         Hud {
             players,
             reset_hold: (self.reset_hold * 255 / RESET_HOLD_TICKS).min(255) as u8,
             status,
             room_no: self.room_idx,
             room_count: self.rooms.len(),
-            card: match self.screen {
+            card: match self.showing() {
                 Screen::Card { t } => Card::Up { t, ready: t >= CARD_MIN_TICKS },
                 Screen::Play if self.card_out < CARD_OUT_TICKS => Card::Leaving { t: self.card_out },
                 _ => Card::Hidden,
             },
             toast: self.toast.as_ref().map(|t| t.0.clone()),
-            devices: if self.watching() { [None; 4] } else { self.players.kinds() },
-            device: self.players.list.first().map(|p| p.device.kind()),
+            devices,
+            device,
+            own,
             barks: self.barker.showing(&self.world).into_iter().map(|(h, t)| (h, t.to_string())).collect(),
             hushed: self.chorus.hushed(),
         }
@@ -602,6 +625,10 @@ impl Game {
             if *ttl == 0 {
                 self.toast = None;
             }
+        }
+        self.finish_closing(steps);
+        if self.online.is_some() {
+            return self.online_frame(inp, steps);
         }
         let present: Vec<Device> = inp.devices.iter().map(|d| d.0).collect();
         self.players.retain_devices(&present);
@@ -626,6 +653,8 @@ impl Game {
             Screen::End => self.end_frame(inp),
             Screen::Scene { .. } => self.scene_frame(inp, steps),
             Screen::Credits { t } => self.credits_frame(inp, t, steps),
+            Screen::JoinCode => self.join_code_frame(inp),
+            Screen::Connecting => self.back_to_menu(),
         }
         self.prev_held = inp.devices.iter().map(|(d, st)| (*d, st.held)).collect();
         self.poll_t += steps;
@@ -642,7 +671,7 @@ impl Game {
             let before = self.prev_held.iter().find(|p| p.0 == *d).map(|p| p.1).unwrap_or(Buttons::NONE);
             let b = Buttons(st.pressed.0 | (st.held.0 & !before.0));
             self.nav.push((*d, b));
-            if !b.is_empty() || st.start || st.swap != 0 {
+            if !matches!(d, Device::Online(_)) && (!b.is_empty() || st.start || st.swap != 0) {
                 self.menu_device = d.kind();
             }
         }
@@ -874,6 +903,9 @@ impl Game {
         if self.reset_hold >= RESET_HOLD_TICKS {
             self.reset_hold = 0;
             self.reset_armed = false;
+            if self.online.is_some() {
+                return self.ask(online::Ask::Restart);
+            }
             if self.watch.take().is_some() {
                 self.players.mask_all();
             }
@@ -903,19 +935,7 @@ impl Game {
         if let Some(r) = &mut self.recorder {
             r.after_step(&self.world);
         }
-        self.view.after_step(&self.world);
-        self.voices.extend(self.barker.update(&self.world, &self.barks));
-        self.chorus.update(&self.world);
-        for e in &self.world.events {
-            if let Some(s) = sfx_for(e, &self.world) {
-                self.sounds.push(s);
-            }
-        }
-        let charging = self.world.heroes[ANDEAD].charge == Charge::Charging;
-        if charging && !self.charging {
-            self.sounds.push(Sfx::Charge);
-        }
-        self.charging = charging;
+        self.show_step();
         if self.world.cleared {
             self.save_recording();
             let watched = self.watch.take().is_some();
@@ -929,6 +949,23 @@ impl Game {
             self.screen = Screen::RestDay { sel: 0 };
             self.sounds.push(Sfx::Blip);
         }
+    }
+
+    /// Effects, barks and sounds for the tick the world just took.
+    fn show_step(&mut self) {
+        self.view.after_step(&self.world);
+        self.voices.extend(self.barker.update(&self.world, &self.barks));
+        self.chorus.update(&self.world);
+        for e in &self.world.events {
+            if let Some(s) = sfx_for(e, &self.world) {
+                self.sounds.push(s);
+            }
+        }
+        let charging = self.world.heroes[ANDEAD].charge == Charge::Charging;
+        if charging && !self.charging {
+            self.sounds.push(Sfx::Charge);
+        }
+        self.charging = charging;
     }
 
     /// "Rest day? Restart room": Restart resets, Cancel leaves everything as it lies.
@@ -975,6 +1012,8 @@ impl Game {
             PauseItem::Hint => format!("SHOW HINT {} OF {n}", hints + 1),
             PauseItem::Restart => "RESTART ROOM".into(),
             PauseItem::Skip => "SKIP ROOM".into(),
+            PauseItem::Players if self.online.is_some() => format!("ROOM CODE {}", self.online_code()),
+            PauseItem::Title if self.online.is_some() => "LEAVE THE ONLINE GAME".into(),
             PauseItem::Players => "PLAYERS".into(),
             PauseItem::Options => "OPTIONS".into(),
             PauseItem::Title => "RETURN TO TITLE".into(),
@@ -1033,7 +1072,11 @@ impl Game {
             return;
         }
         let at = |view| Screen::Pause { sel, view, hints };
-        match PAUSE_ITEMS[sel.min(n - 1)] {
+        let item = PAUSE_ITEMS[sel.min(n - 1)];
+        if self.online.is_some() && self.online_pause_item(item) {
+            return;
+        }
+        match item {
             PauseItem::Resume => self.resume(),
             PauseItem::Help => {
                 self.screen = at(PauseView::Help);
@@ -1140,6 +1183,9 @@ impl Game {
     }
 
     fn poll_files(&mut self) {
+        if self.online.is_some() {
+            return;
+        }
         self.rooms = whey_sim::room_files(&self.assets);
         if let Some(i) = self.rooms.iter().position(|p| *p == self.room_path) {
             self.room_idx = i;
@@ -1183,7 +1229,9 @@ impl Game {
         let hud = self.hud();
         let md = self.menu_device;
         let slots = self.players.slots();
-        match self.screen {
+        match self.showing() {
+            Screen::Title { help: false } if self.online.is_some() => self.draw_online_lobby(c),
+            Screen::JoinCode | Screen::Connecting => self.draw_joining(c),
             Screen::Title { help: false } => {
                 let lobby = ui::Lobby {
                     slots: &slots,
@@ -2105,7 +2153,7 @@ mod tests {
         crate::saves::write(&dir, 2, &s).unwrap();
         g.use_settings(Some(dir.join("settings.ron")));
         assert_eq!(g.screen, menu_at(MenuItem::Continue));
-        for _ in 0..3 {
+        for _ in 0..5 {
             click(&mut g, down());
         }
         assert_eq!(g.screen, menu_at(MenuItem::RoomSelect));
@@ -2145,7 +2193,7 @@ mod tests {
         s.reach(&g.rooms, 0);
         crate::saves::write(&dir, 1, &s).unwrap();
         g.use_settings(Some(dir.join("settings.ron")));
-        for _ in 0..4 {
+        for _ in 0..6 {
             click(&mut g, down());
         }
         assert_eq!(g.screen, menu_at(MenuItem::Options), "nothing seen yet: Scenes is skipped");
@@ -2153,7 +2201,7 @@ mod tests {
         s.scenes = ["boss_pb", "intro", "no_such_scene"].map(String::from).into();
         crate::saves::write(&dir, 1, &s).unwrap();
         g.back_to_menu();
-        for _ in 0..4 {
+        for _ in 0..6 {
             click(&mut g, down());
         }
         let shots = std::env::var_os("GG_SHOTS").map(PathBuf::from);

@@ -3344,6 +3344,7 @@ name = "golds_gains"
 version = "0.3.0"
 dependencies = [
  "bevy",
+ "postcard",
  "ron 0.10.1",
  "serde",
  "whey_art",

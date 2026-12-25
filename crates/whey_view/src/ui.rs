@@ -297,20 +297,21 @@ fn gap_before(keys: &[Key], k: usize) -> i32 {
     }
 }
 
-/// The bottom row while playing: menu and swap pills, then P1's hero's own buttons.
+/// The bottom row while playing: menu and swap pills, then your hero's own buttons (P1's when
+/// everyone shares the screen).
 pub fn play_hints(c: &mut Canvas, art: &Art, w: &World, hud: &Hud) {
     let Some(d) = hud.device else { return };
     if !hud.status.is_empty() {
         return;
     }
     let items = menu_pills(hud);
-    let hero = (0..4).find(|&h| hud.players[h] == Some(0));
+    let hero = hud.own.or_else(|| (0..4).find(|&h| hud.players[h] == Some(0)));
     let keys = hero.map(|h| hero_keys(w, h)).unwrap_or_default();
     c.fill_rect_a(2, 344, hints_width(&items, &keys, d) + 12, 15, art.color("ink"), 170);
     let cream = art.color("cream");
     let mut x = 6 + glyph::hint_row(c, art, (6, 348), &items, d, cream);
     if let Some(h) = hero.filter(|_| !keys.is_empty()) {
-        c.fill_rect(x + 6, 346, 2, 11, PLAYER_COLORS[0]);
+        c.fill_rect(x + 6, 346, 2, 11, PLAYER_COLORS[hud.players[h].unwrap_or(0) as usize % 4]);
         x += 15;
         for (k, (a, name, cost)) in keys.iter().enumerate() {
             if k > 0 {
