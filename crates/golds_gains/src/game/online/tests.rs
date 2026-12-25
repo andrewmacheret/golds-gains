@@ -154,6 +154,29 @@ fn two_players_far_apart_play_one_room() {
     assert_eq!((p.x(0, h), p.x(0, g)), (p.x(1, h), p.x(1, g)));
 }
 
+/// Another guest is two trips away, so their jumps are the worst guesses there are; they
+/// shouldn't teleport.
+#[test]
+fn corrections_slide_instead_of_jumping() {
+    let mut p = Party::new(2);
+    p.start();
+    let g = p.games[2].own_hero().unwrap();
+    let (mut real, mut drawn) = (0, 0);
+    let mut at = (p.games[1].world.bodies[g].y, p.games[1].world.bodies[g].y);
+    for n in 0..240 {
+        p.held[2] = if n % 60 < 20 { Buttons::JUMP } else { Buttons::NONE };
+        let b = if n % 60 == 0 { Buttons::JUMP } else { Buttons::NONE };
+        p.frame(2, DeviceState { pressed: b, ..Default::default() });
+        let now = (p.games[1].world.bodies[g].y, p.games[1].drawn().bodies[g].y);
+        (real, drawn) = (real.max((now.0 - at.0).abs()), drawn.max((now.1 - at.1).abs()));
+        at = now;
+    }
+    println!("biggest move in a frame: {real} for real, {drawn} drawn");
+    assert!(real > drawn * 3 / 2, "{real} vs {drawn}");
+    p.assert_agree();
+    assert!(matches!(p.games[1].drawn(), Cow::Borrowed(_)), "settled");
+}
+
 #[test]
 fn a_menu_holds_the_room_and_closes_again() {
     let mut p = Party::new(1);
@@ -345,6 +368,36 @@ fn over_the_real_network() {
     let at = |g: &Game| g.online.as_ref().unwrap().roll.as_ref().unwrap().hash_at(120);
     assert!(at(&games[0]).is_some());
     assert_eq!(at(&games[0]), at(&games[1]));
+
+    // Quit without a word, start again and use the same code.
+    games[1] = new_game();
+    let gone = std::time::Instant::now();
+    while games[0].seats()[1].is_some() {
+        frames(&mut games, 1, Buttons::NONE, Buttons::NONE);
+        assert!(gone.elapsed().as_secs() < 20, "never noticed");
+    }
+    println!("noticed they'd gone after {:?}", gone.elapsed());
+    let back = std::time::Instant::now();
+    assert!(games[1].join_online(&code));
+    while games[1].screen != Screen::Play {
+        frames(&mut games, 1, Buttons::NONE, Buttons::NONE);
+        assert!(back.elapsed().as_secs() < 60, "never got back in");
+    }
+    println!("back in the room after {:?}", back.elapsed());
+    frames(&mut games, 300, Buttons::LEFT, Buttons::NONE);
+    let roll = |i: usize| games[i].online.as_ref().unwrap().roll.as_ref().unwrap();
+    let t = roll(0).confirmed().tick.min(roll(1).confirmed().tick) / 120 * 120;
+    assert_eq!(roll(0).hash_at(t), roll(1).hash_at(t));
+
+    // The host vanishing ends it for everyone.
+    let host = std::mem::replace(&mut games[0], new_game());
+    drop(host);
+    let gone = std::time::Instant::now();
+    while games[1].online.is_some() {
+        frames(&mut games, 1, Buttons::NONE, Buttons::NONE);
+        assert!(gone.elapsed().as_secs() < 90, "waited forever");
+    }
+    println!("gave up on the host after {:?}: {:?}", gone.elapsed(), games[1].toast);
 }
 
 #[test]

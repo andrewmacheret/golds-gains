@@ -6,6 +6,7 @@
 //! the host's screen. Pausing, options and help belong to one player's own screen (the
 //! `overlay`); the room waits for everyone while anybody has one open.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
@@ -32,6 +33,8 @@ const RESYNC_TICKS: u32 = 300;
 /// Send inputs every so many ticks through a relay, which are shared and slow down anyone who
 /// sends too much.
 const RELAY_EVERY: u32 = 2;
+/// Corrections longer than two tiles jump: that's a respawn or a pounce, not a stumble.
+const SLIDE_MAX: i32 = whey_sim::fixed::tiles(2);
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 enum Msg {
@@ -151,6 +154,9 @@ pub struct Online {
     waiting: u32,
     /// Ticks since inputs were last sent.
     quiet: u32,
+    /// How far from its real place each body is drawn, in sub-pixels: a corrected guess slides
+    /// over instead of jumping.
+    slide: Vec<(i32, i32)>,
 }
 
 /// A connection being let go of once its goodbye has had time to arrive.
@@ -213,6 +219,15 @@ fn version() -> String {
     env!("CARGO_PKG_VERSION").to_string()
 }
 
+/// Keep drawing everything where it `was`, unless it's gone too far to pretend.
+fn slide(slides: &mut Vec<(i32, i32)>, was: &[(i32, i32)], now: &World) {
+    slides.resize(now.bodies.len(), (0, 0));
+    for ((s, b), w) in slides.iter_mut().zip(&now.bodies).zip(was) {
+        let to = (s.0 + w.0 - b.x, s.1 + w.1 - b.y);
+        *s = if to.0.abs().max(to.1.abs()) > SLIDE_MAX { (0, 0) } else { to };
+    }
+}
+
 fn at_seat(seat: usize) -> Device {
     Device::Online(seat as u8)
 }
@@ -247,6 +262,7 @@ impl Game {
             asked: Vec::new(),
             waiting: 0,
             quiet: 0,
+            slide: Vec::new(),
         }));
         self.screen = Screen::TITLE;
         self.reset_room();
@@ -277,6 +293,7 @@ impl Game {
             asked: Vec::new(),
             waiting: 0,
             quiet: 0,
+            slide: Vec::new(),
         }));
         self.screen = Screen::Connecting;
     }
@@ -315,6 +332,20 @@ impl Game {
     /// The screen to draw: our own menu if it's open, else what everyone sees.
     pub(super) fn showing(&self) -> Screen {
         self.online.as_ref().and_then(|o| o.overlay).unwrap_or(self.screen)
+    }
+
+    /// The room as drawn: like it is, but with corrections still sliding into place.
+    pub(super) fn drawn(&self) -> Cow<'_, World> {
+        let slides = self.online.as_ref().map_or(&[][..], |o| &o.slide);
+        if slides.iter().all(|s| *s == (0, 0)) {
+            return Cow::Borrowed(&self.world);
+        }
+        let mut w = self.world.clone();
+        for (b, s) in w.bodies.iter_mut().zip(slides) {
+            b.x += s.0;
+            b.y += s.1;
+        }
+        Cow::Owned(w)
     }
 
     /// The hero this machine's player drives, when playing online.
@@ -358,6 +389,7 @@ impl Game {
         let Role::Host(h) = &mut o.role else { return };
         h.round += 1;
         o.roll = Some(Rollback::new(h.round, &self.def, &[]));
+        o.slide.clear();
         o.waiting = 0;
         let to: Vec<Peer> = h.guests.keys().copied().collect();
         for p in to {
@@ -768,8 +800,15 @@ impl Game {
             if roll.behind() > FAR_BEHIND {
                 roll.catch_up(&mut self.world, u32::MAX);
                 self.view.reset();
+                o.slide.clear();
             } else {
-                roll.reconcile(&mut self.world);
+                let was: Vec<(i32, i32)> = self.world.bodies.iter().map(|b| (b.x, b.y)).collect();
+                if roll.reconcile(&mut self.world) {
+                    slide(&mut o.slide, &was, &self.world);
+                }
+            }
+            for s in &mut o.slide {
+                *s = (0..steps).fold(*s, |(x, y), _| (x * 4 / 5, y * 4 / 5));
             }
         }
         presses
@@ -969,6 +1008,7 @@ impl Game {
         }
         roll.catch_up(&mut self.world, u32::MAX);
         o.roll = Some(roll);
+        o.slide.clear();
         o.waiting = 0;
     }
 

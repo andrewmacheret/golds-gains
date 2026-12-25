@@ -1243,10 +1243,10 @@ impl Game {
                 draw_toast(c, art, &hud, 330);
             }
             Screen::Title { help: true } => ui::title_help(c, art, self.frame, self.settings.help_page, md),
-            Screen::Card { .. } | Screen::Play => self.view.draw_room(c, &self.def, &self.world, &hud),
+            Screen::Card { .. } | Screen::Play => self.view.draw_room(c, &self.def, &self.drawn(), &hud),
             Screen::Pause { sel, view, hints } => {
                 let quiet = Hud { toast: None, device: None, ..hud.clone() };
-                self.view.draw_room(c, &self.def, &self.world, &quiet);
+                self.view.draw_room(c, &self.def, &self.drawn(), &quiet);
                 match view {
                     PauseView::Menu => {
                         let items: Vec<String> = PAUSE_ITEMS.iter().map(|&i| self.pause_label(i, hints)).collect();
@@ -1259,15 +1259,15 @@ impl Game {
                 draw_toast(c, art, &hud, 330);
             }
             Screen::RestDay { sel } => {
-                self.view.draw_room(c, &self.def, &self.world, &Hud { toast: None, device: None, ..hud.clone() });
+                self.view.draw_room(c, &self.def, &self.drawn(), &Hud { toast: None, device: None, ..hud.clone() });
                 ui::rest_day(c, art, sel, md);
             }
             Screen::Cleared { .. } => {
-                self.view.draw_room(c, &self.def, &self.world, &Hud { device: None, ..hud.clone() });
+                self.view.draw_room(c, &self.def, &self.drawn(), &Hud { device: None, ..hud.clone() });
                 ui::cleared(c, art, &self.def, self.world.tick, self.frame, hud.device.unwrap_or(md));
             }
             Screen::End => {
-                self.view.draw_room(c, &self.def, &self.world, &Hud { toast: None, device: None, ..hud.clone() });
+                self.view.draw_room(c, &self.def, &self.drawn(), &Hud { toast: None, device: None, ..hud.clone() });
                 ui::the_end(c, art, self.frame, hud.device.unwrap_or(md));
                 draw_toast(c, art, &hud, 330);
             }
