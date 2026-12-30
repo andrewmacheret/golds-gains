@@ -253,6 +253,48 @@ fn satisfied(c: &mut Canvas, art: &Art, x: i32, bottom: i32, col: Rgba) {
     }
 }
 
+/// The cable runs from the crank over a pulley to the three-tile sling.
+fn draw_belay(c: &mut Canvas, art: &Art, w: &World, lift: &whey_sim::bouldering::Belay) {
+    let (ink, gold, teal) = (art.color("ink"), art.color("gold"), art.color("teal"));
+    let lever = &w.levers[lift.lever];
+    let (crank, deck) = (lever.tx * TILE + 8, to_px(lift.deck(w)) + OY);
+    let (x, y) = (lift.x * TILE + 8, to_px(lift.y) + OY);
+    let pulley = deck - 46;
+    let anchor = w.buttons.iter().find(|b| b.id == lift.anchor);
+    let last = lift.last_trip(w);
+    let line = if last || anchor.is_some_and(|a| a.pressed) { teal } else { gold };
+    c.line(crank, deck - 10, x, pulley, ink);
+    c.line(crank, deck - 11, x, pulley - 1, line);
+    c.fill_rect(x - 1, pulley, 3, y - 28 - pulley, ink);
+    c.line(x, pulley, x, y - 28, line);
+    c.panel(x - 5, pulley - 5, 11, 11, art.color("grey"), ink);
+    c.panel(x - 2, pulley - 2, 5, 5, gold, ink);
+    for side in [-1, 1] {
+        let edge = x + side * 23;
+        c.line(x, y - 28, edge, y - 14, line);
+        c.fill_rect(edge - 1, y - 14, 3, 14, ink);
+        c.line(edge, y - 14, edge, y - 2, line);
+    }
+    c.panel(x - 24, y - 5, 49, 5, line, ink);
+    for i in -2..=2 {
+        c.fill_rect(x + i * 9 - 1, y - 4, 3, 3, ink);
+    }
+    draw_sprite(c, art, "winch", 0, crank, deck - 1, &Blit::default());
+    let (dx, dy) = if lever.on { [(9, 0), (0, 9), (-9, 0), (0, -9)][(w.tick / 5 % 4) as usize] } else { (-7, -7) };
+    c.line(crank, deck - 11, crank + dx, deck - 11 + dy, gold);
+    c.panel(crank + dx - 2, deck - 13 + dy, 5, 5, gold, ink);
+    if let Some(a) = anchor {
+        let label = if last { "SOLO" } else { "300 LB" };
+        c.text_outline(
+            a.tx * TILE + 8 - whey_art::canvas::text_width(label) / 2,
+            a.ty * TILE + OY - 29,
+            label,
+            line,
+            ink,
+        );
+    }
+}
+
 pub fn mechanisms(c: &mut Canvas, art: &Art, w: &World, formulas: bool) {
     let ink = art.color("ink");
     let teal = art.color("teal");
@@ -278,7 +320,30 @@ pub fn mechanisms(c: &mut Canvas, art: &Art, w: &World, formulas: bool) {
     let lw = whey_art::canvas::text_width(&label);
     c.text_outline(ecx - lw / 2, to_px(ey0) + OY - 10, &label, if inside == 4 { teal } else { cream }, ink);
 
-    for l in &w.levers {
+    for b in &w.bodies {
+        let Kind::Boulder(rock) = &b.kind else { continue };
+        let (x, y) = (to_px(b.cx()), to_px(b.spawn.1) + b.h + OY);
+        // Split cradle and a chalk mark on each side of the catch zone.
+        for side in [-1, 1] {
+            let edge = x + side * 18;
+            c.panel(edge - 2, y - 6, 5, 10, art.color("grey"), ink);
+            if !rock.falling {
+                c.line(edge, y, x + side * 4, y, art.color("gold_dark"));
+            }
+            for above in [3, 2] {
+                let y = to_px(rock.trigger) - above * TILE + OY;
+                c.line(edge - 3, y, edge + 3, y, cream);
+                c.line(edge - 2, y + 1, edge + 1, y + 1, art.color("grey"));
+            }
+        }
+    }
+    if let Some(lift) = &w.belay {
+        draw_belay(c, art, w, lift);
+    }
+    for (i, l) in w.levers.iter().enumerate() {
+        if w.belay.as_ref().is_some_and(|b| b.lever == i) {
+            continue;
+        }
         let kind = if l.heavy {
             "heavy."
         } else if l.stiff {
@@ -554,6 +619,7 @@ fn body_sprite(w: &World, i: usize, fx: &Fx) -> (String, u32, i32) {
         Kind::Brody(_) => (format!("brody.{}", whey_sim::brody::pose(w, i)), anim, 0),
         Kind::Seesaw(ai) => (s(if ai.low_left { "seesaw.left" } else { "seesaw.right" }), 0, 0),
         Kind::Squeak(ai) => (s("squeak.idle"), if ai.out { 0 } else { anim }, if ai.out { 90 } else { 0 }),
+        Kind::Boulder(_) => (s("boulder"), 0, 0),
         Kind::Fist(f) => {
             use whey_sim::squeak::Punch;
             let punching = matches!(f.punch, Punch::Slam | Punch::Hold(_)) || b.frozen;
@@ -801,8 +867,9 @@ pub fn darkness(c: &mut Canvas, art: &Art, w: &World) {
         lights.push((to_px(b.cx()), to_px(b.cy()) + OY, -HALO));
     }
     let (y0, y1) = (OY, OY + w.grid.h * TILE);
+    let width = w.dark_width.unwrap_or(w.grid.w) * TILE;
     for y in y0..y1 {
-        for x in 0..w.grid.w * TILE {
+        for x in 0..width {
             let mut a: i32 = DARK;
             for &(lx, ly, r) in &lights {
                 let d2 = (x - lx).pow(2) + (y - ly).pow(2);
@@ -823,7 +890,9 @@ pub fn darkness(c: &mut Canvas, art: &Art, w: &World) {
         }
     }
     for (k, &(x, y, wd, ht)) in glint_spots(w).iter().enumerate() {
-        glint(c, art, w.tick, k as u32, x, y, wd, ht);
+        if x < width {
+            glint(c, art, w.tick, k as u32, x, y, wd, ht);
+        }
     }
 }
 

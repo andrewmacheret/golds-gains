@@ -414,4 +414,22 @@
         felyna: "Little end, little cat. I see the plan.",
         otto: "Mass times height. Freeze it: stairs.",
     ),
+    Boulder: (
+        uruk: "That rock would make a great step.",
+        andead: "(grunt)",
+        felyna: "Pete! Mind your head!",
+        otto: "I can pause that rock mid-drop.",
+    ),
+    Winch: (
+        uruk: "Finally. A machine for my forearms.",
+        andead: "(grunt)",
+        felyna: "Uruk, give it a crank.",
+        otto: "Two hands. Sorry, Clippy.",
+    ),
+    Harness: (
+        uruk: "Hop in. I'll crank from up top.",
+        andead: "(grunt!)",
+        felyna: "You anchor, big guy. You ride last.",
+        otto: "A lift! My preferred sport.",
+    ),
 }

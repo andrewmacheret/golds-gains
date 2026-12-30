@@ -11,7 +11,7 @@ The first time a hero comes near a kind of object in a room, they say one short 
 
 Edit the lines in `assets/barks.ron`, then regenerate this file with `UPDATE_BARKS_DOC=1 cargo test -p whey_sim --test barks`.
 
-Rooms: 01 Check-In · 02 DOD's Workshop · 03 Rest Day · 04 DOD's Final Exam · 05 Always Rerack Your Weights · 06 Mirror, Mirror · 07 Nap Time · 08 Fastball Special · 09 Salmonleena · 10 Trent's Totally Legit Meet · 11 Logan the Broserker · 12 Lights Out · 13 Pre-Workout · 14 Fine Print · 15 The Swarm · 16 Brody the Necrotrainer · 17 Grease Monkey · 18 Spotters · 19 Seesaw Session · 20 Ringmaster Squeak.
+Rooms: 01 Check-In · 02 DOD's Workshop · 03 Rest Day · 04 DOD's Final Exam · 05 Always Rerack Your Weights · 06 Mirror, Mirror · 07 Nap Time · 08 Fastball Special · 09 Salmonleena · 10 Trent's Totally Legit Meet · 11 Logan the Broserker · 12 Lights Out · 13 Pre-Workout · 14 Fine Print · 15 The Swarm · 16 Brody the Necrotrainer · 17 Grease Monkey · 18 Spotters · 19 Seesaw Session · 20 Ringmaster Squeak · 21 Bouldering.
 
 | Object | Rooms | Uruk | Andead | Felyna | Otto |
 |---|---|---|---|---|---|
@@ -21,7 +21,7 @@ Rooms: 01 Check-In · 02 DOD's Workshop · 03 Rest Day · 04 DOD's Final Exam ·
 | Pin lever | 04, 07 | A locking pin. Pull it, stuff happens. | (grunt!) | A pin, holding something back. | A locking pin. Like a frozen cell. |
 | Padlock | 11 | Padlocked. Nobody gave the leader a key? | (grunt!) | A padlock. No keys grow in this forest. | Padlock. Key lookup returned #N/A. |
 | Breaker (stiff lever: the lights) | 12 | The breaker! Lights back on, by MUSCLE. | (grunt!) | The breaker. Way up, and stiff as a board. | Main breaker. Rusted. Not for noodle arms. |
-| Pressure plate | 03, 04, 19 | A pressure plate. Weigh-in time! | (grunt!) | A pressure plate. Paws on, please. | Pressure plate. Weight in, TRUE out. |
+| Pressure plate | 03, 04, 19, 21 | A pressure plate. Weigh-in time! | (grunt!) | A pressure plate. Paws on, please. | Pressure plate. Weight in, TRUE out. |
 | Lift | 11 | A lift. Needs some real weight on it. | (grunt!) | A lift. It wants a heavy passenger. | A lift. IF(weight >= enough, UP). |
 | Buzzer | 01 | A buzzer. Out of reach. Rude. | (grunt) | A buzzer, way back there. | A buzzer. Needs a hand. A small one. |
 | Bell | 10 | A bell! Ring it for a new PR! | (grunt) | A bell. The judges must love that. | A bell. Needs a hand to ring it. |
@@ -43,7 +43,7 @@ Rooms: 01 Check-In · 02 DOD's Workshop · 03 Rest Day · 04 DOD's Final Exam ·
 | Mirror | 06, 11, 12, 17 | A mirror! Hello, gorgeous. | (grunt!) | A mirror. I'm looking feline fine. | A mirror. I'm not running into that. |
 | Cobweb | 02, 06 | Cobwebs. Who skipped cleaning day? | (grunt) | Webs. Nothing a little heat can't fix. | Spiders. Nope. Nope nope nope. |
 | Bars | 01, 02, 03, 04, 05, 07, 09, 10, 11, 12, 18, 20 | Bars. My traps would never fit. | (grunt) | Bars. Not even a kitten could squeeze. | Bars. Clippy-sized gaps, I calculated. |
-| Climbing holds | 12, 18, 20 | Climbing holds! Chalk up, it's go time. | (grunt) | Holds. My arms are more twig than tree. | Climbing holds? I'll wait for an elevator. |
+| Climbing holds | 12, 18, 20, 21 | Climbing holds! Chalk up, it's go time. | (grunt) | Holds. My arms are more twig than tree. | Climbing holds? I'll wait for an elevator. |
 | Ladder or chain | 01, 03, 06, 07, 13, 15, 16, 18, 20 | A ladder. Leaders go first. Follow me! | (grunt!) | A ladder. Climbing is for cats anyway. | A ladder. Rows go up. I can do rows. |
 | Cat flap | 03, 14, 18 | What is this, a door for cats? | (grunt) | If I sits, I could fits. | I'm too big and Clippy is too weak to fit through that. |
 | Hanging rope | 04 | A rope. Not even good for climbing. | (grunt) | A hemp rope. Highly flammable. | A rope. Something's hanging by a thread. |
@@ -52,7 +52,7 @@ Rooms: 01 Check-In · 02 DOD's Workshop · 03 Rest Day · 04 DOD's Final Exam ·
 | Protein station (Uruk) | 03, 06, 07, 08, 12, 14, 15, 17, 18 | My Uplink station! Ask me how! | (grunt) | Uplink powder. Smells like a pyramid. | Uplink station. Uruk's thing, not mine. |
 | Turkey leg (Andead) | 01, 05, 06, 11, 18 | A turkey leg. Andead's kind of protein. | (grunt!) | A turkey leg. My cat would approve. | Turkey leg. Andead's fuel. Not mine. |
 | Bowl of beans (Felyna) | 04, 06, 07, 11, 13, 15, 16, 18, 20 | Beans. Keep those away from me. | (grunt) | Beans! Hold your noses, friends. | Beans. Felyna's fuel. Stand back. |
-| Outlet (Otto) | 02, 04, 07, 08, 09, 10, 12, 13, 19 | An outlet. For nerds. | (grunt) | An outlet. Not very green of you. | An outlet! My battery's best friend. |
+| Outlet (Otto) | 02, 04, 07, 08, 09, 10, 12, 13, 19, 21 | An outlet. For nerds. | (grunt) | An outlet. Not very green of you. | An outlet! My battery's best friend. |
 | Burrito (Andead, Felyna) | 02 | A burrito? Bad macros, bro. | (grunt!) | Bean burrito! I'm burrito-ly excited. | A bean burrito. Not near my laptop. |
 | Proffee (Uruk, Otto) | 03, 05, 11, 16, 17, 20 | Proffee. Liquid leadership. | (grunt) | Protein coffee? Seattle would riot. | Proffee. Caffeine is a valid fuel. |
 | Gassy Cola (Felyna, Otto) | 01 | Gassy Cola? Empty calories, bro. | (grunt) | Gassy Cola. Bubbles for days. | Cola. Caffeine, my old friend. |
@@ -81,3 +81,6 @@ Rooms: 01 Check-In · 02 DOD's Workshop · 03 Rest Day · 04 DOD's Final Exam ·
 | Pocket sand (Andead can't see through it; a belch clears it) | 20 | Pocket sand! The OLDEST trick! | (grunt) | Dust. I could blow that away. | Particulates. Visibility zero. |
 | Globold spotter (nothing it spots can be knocked out) | 18 | Never lift without a spotter. Or fight one. | (grunt!) | It watches its buddy. Who watches IT? | Trace precedents. Top of the chain first. |
 | Seesaw (drop onto the up end to launch the down end; frozen, it's a step) | 19 | Drop sets! From the TOP rope! | (grunt!) | Little end, little cat. I see the plan. | Mass times height. Freeze it: stairs. |
+| Falling boulder (freeze it for a foothold) | 21 | That rock would make a great step. | (grunt) | Pete! Mind your head! | I can pause that rock mid-drop. |
+| Belay winch (Uruk cranks it from the deck) | 21 | Finally. A machine for my forearms. | (grunt) | Uruk, give it a crank. | Two hands. Sorry, Clippy. |
+| Harness (Andead anchors it, then rides last) | 21 | Hop in. I'll crank from up top. | (grunt!) | You anchor, big guy. You ride last. | A lift! My preferred sport. |

@@ -120,6 +120,7 @@ pub fn can_lift(w: &World, carrier: usize, j: usize) -> bool {
         | Kind::Bag(_)
         | Kind::Squeak(_)
         | Kind::Fist(_)
+        | Kind::Boulder(_)
         | Kind::Brody(_)
         | Kind::Spotter(_)
         | Kind::Seesaw(_) => false,
@@ -286,6 +287,21 @@ fn lever_at(w: &World, i: usize) -> Option<usize> {
 
 /// Pull a lever. A stiff one is rusted solid: only Uruk or Andead have the muscle.
 fn pull(w: &mut World, i: usize, li: usize) {
+    if let Some(belay) = w.belay.as_ref().filter(|b| b.lever == li) {
+        if i != URUK || !w.bodies[i].grounded || w.bodies[i].bottom() != belay.deck(w) {
+            match i {
+                URUK => w.say(i, "Feet on the deck first.", 80),
+                ANDEAD => w.say(i, "(grunt)", 80),
+                FELYNA | OTTO => w.say(i, "That's Uruk's job.", 80),
+                _ => {}
+            }
+            w.emit_at(Ev::Fizzle, i);
+            return;
+        }
+        if w.levers[li].on {
+            return;
+        }
+    }
     let super_clippy = i == CLIPPY && w.knows(Ability::SuperClippy);
     if w.levers[li].stiff && i != URUK && i != ANDEAD && !super_clippy {
         let line = match i {
@@ -561,8 +577,12 @@ fn tap_out(w: &mut World, i: usize) {
 
 pub fn update(w: &mut World) {
     tick_timers(w);
-    for i in 0..4 {
-        control(w, i);
+    // The sling holds its passengers in place until they land or the anchor lets go.
+    let riders = w.belay.as_ref().map_or([false; 4], |b| b.riders);
+    for (i, riding) in riders.into_iter().enumerate() {
+        if !riding {
+            control(w, i);
+        }
     }
     if w.bodies[JIMOTHY].alive {
         familiar(w, JIMOTHY, FELYNA);
@@ -573,7 +593,9 @@ pub fn update(w: &mut World) {
     if w.bodies[PETE].alive {
         familiar(w, PETE, FELYNA);
     }
-    andead_ai(w);
+    if !riders[ANDEAD] {
+        andead_ai(w);
+    }
     haul(w);
     hook(w);
     minions(w);
@@ -822,9 +844,17 @@ fn climb(w: &mut World, i: usize) {
         w.emit_at(Ev::Jump(i as u16), i);
         return;
     }
+    // On the bouldering route, wait at the last lit grip for Pete or a jump.
+    // Holding Up while changing heroes shouldn't send Uruk off the wall.
+    let b = &w.bodies[i];
+    let stop = w.belay.is_some()
+        && i == URUK
+        && input.dy() < 0
+        && (!w.lit(b.cx(), b.cy() - px(1))
+            || w.grid.get(to_tile(b.cx()), to_tile(b.cy() - px(1))) != crate::tiles::Tile::Holds);
     let b = &mut w.bodies[i];
     b.vx = input.dx() * px(1);
-    b.vy = input.dy() * px(1);
+    b.vy = if stop { 0 } else { input.dy() * px(1) };
     if input.dx() != 0 {
         b.facing = input.dx();
     }
@@ -1254,6 +1284,9 @@ fn smash(w: &mut World) {
     }
     for li in 0..w.levers.len() {
         let l = &w.levers[li];
+        if w.belay.as_ref().is_some_and(|b| b.lever == li) {
+            continue;
+        }
         if crate::body::rects_overlap(r, (tiles(l.tx), tiles(l.ty), tiles(l.tx + 1), tiles(l.ty + 1))) {
             toggle_lever(w, li);
         }
@@ -1490,6 +1523,9 @@ pub fn freeze_candidates(w: &World) -> Vec<Target> {
     for j in 0..w.bodies.len() {
         let b = &w.bodies[j];
         if j == OTTO || !b.alive || b.is_armored() || matches!(b.kind, Kind::Clippy) {
+            continue;
+        }
+        if matches!(&b.kind, Kind::Boulder(r) if !r.falling) {
             continue;
         }
         let d = dist2(ox, oy, b.cx(), b.cy());

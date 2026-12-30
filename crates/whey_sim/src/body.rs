@@ -209,6 +209,7 @@ pub enum Kind {
     Squeak(crate::squeak::SqueakAi),
     /// One of Squeak's mage fists.
     Fist(crate::squeak::FistAi),
+    Boulder(crate::bouldering::Boulder),
     /// The seesaw's up end (3-3), see [`crate::seesaw`].
     Seesaw(crate::seesaw::SeesawAi),
 }

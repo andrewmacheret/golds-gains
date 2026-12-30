@@ -429,11 +429,15 @@ pub struct World {
     pub silver: u8,
     /// Pitch dark until `lights` holds (see [`World::lit`]).
     pub dark: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dark_width: Option<i32>,
     pub lights: Option<crate::room::Cond>,
     pub lights_on: bool,
     /// Otto's PowerPoint Slide: one greased floor patch at a time.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub grease: Option<Grease>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub belay: Option<crate::bouldering::Belay>,
     /// The way Sweet Pete crawled last tick (a unit step), so a held input follows him round corners.
     #[serde(skip_serializing_if = "is_still")]
     pub pete_dir: (i32, i32),
@@ -499,9 +503,11 @@ impl World {
             known: crate::ability::known_in(&room.key),
             silver: crate::ability::silver_in(&room.key),
             dark: room.dark,
+            dark_width: room.dark_width,
             lights: room.lights.clone(),
             lights_on: false,
             grease: None,
+            belay: None,
             pete_dir: (0, 0),
             waiver: Default::default(),
             events: Vec::new(),
@@ -685,6 +691,10 @@ impl World {
                 EntityDef::Squeak { red, blue, gallery, .. } => {
                     crate::squeak::spawn(&mut w, tx, ty, *red, *blue, *gallery)
                 }
+                EntityDef::Boulder { trigger, floor, .. } => crate::bouldering::spawn(&mut w, tx, ty, *trigger, *floor),
+                EntityDef::Belay { winch, anchor, .. } => {
+                    w.belay = Some(crate::bouldering::Belay::new(&mut w, tx, ty, *winch, anchor.clone()));
+                }
                 EntityDef::Fist { corner, .. } => crate::squeak::spawn_fist(&mut w, ty, *corner),
                 EntityDef::Spotter { id, spots, bench, facing, plated, .. } => {
                     crate::spotters::spawn(&mut w, tx, ty, id, spots.as_deref(), *bench, facing.dir(), *plated)
@@ -725,6 +735,7 @@ impl World {
         enemies::clouds(self);
         mechs::contacts(self);
         mechs::update(self);
+        crate::bouldering::update(self);
         self.check_end();
         for s in &mut self.speech {
             s.ttl -= 1;
@@ -761,10 +772,10 @@ impl World {
         b.alive = false;
     }
 
-    /// Whether anyone can see the point (x, y) (sub-pixels): always, unless the room is dark and
-    /// the lights are off, and then only within Sweet Pete's glow.
+    /// Visibility at (x, y) in sub-pixels. In dark columns, Sweet Pete's glow is the only
+    /// light until the room lights come on.
     pub fn lit(&self, x: i32, y: i32) -> bool {
-        if !self.dark || self.lights_on {
+        if !self.dark || self.lights_on || self.dark_width.is_some_and(|n| x >= tiles(n)) {
             return true;
         }
         let p = &self.bodies[PETE];

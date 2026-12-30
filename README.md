@@ -1,13 +1,15 @@
 # Golds Gains: No Whey Out
 
+[![CI](https://github.com/andrewmacheret/golds-gains/actions/workflows/ci.yml/badge.svg)](https://github.com/andrewmacheret/golds-gains/actions/workflows/ci.yml) [![License](https://img.shields.io/badge/license-MIT-lightgray.svg)](https://github.com/andrewmacheret/golds-gains/blob/main/LICENSE.md)
+
 A cute, pixely, 1–4 player co-op puzzle platformer in Rust, for the couch or online. Four mismatched gym-bro
 adventurers (an athlete with a supplement habit, a dim undead strongman, a gassy shape-shifter
 and a fragile spreadsheet sorcerer) combine their abilities, and their flaws, to escape a
 dungeon gym. Think *Lost Vikings* or *Trine*: the puzzles are hard and clever, but the controls
 ask for very little dexterity.
 
-**Status:** the Prologue and Zones 1–3 are playable: twenty rooms, on one computer or online with
-a room code. [`docs/HANDOFF.md`](docs/HANDOFF.md) lists what's unfinished and what to do next.
+**Status:** Play 21 rooms through Bouldering in Zone 4, on one computer or online with a room code.
+[`docs/HANDOFF.md`](docs/HANDOFF.md) lists what's unfinished and what to do next.
 See [`docs/GDD.md`](docs/GDD.md) for the full design and [`docs/PUZZLES.md`](docs/PUZZLES.md) for
 every room's puzzle.
 
@@ -35,7 +37,7 @@ cargo run --release
 The first build takes a few minutes; later builds are fast. Useful flags:
 
 ```sh
-cargo run --release -- --room 3          # jump straight to a room (number or name)
+cargo run --release -- --room 21         # jump straight to a room (number or name)
 cargo run --release -- --check           # verify the assets and every room's solution, then exit
 cargo run --release -- --room 3 --watch  # watch the room's solution play itself
 cargo run --release -- --help            # every flag
@@ -289,7 +291,9 @@ Good to know:
 - **Controls:** use the Keyboard A layout or any gamepad, with your own remapping. Layouts B, C
   and D are only for sharing a keyboard on the couch.
 - **Saves:** progress goes to the host's save slot. Guests' saves aren't touched.
-- **Menus** hold the game for everyone. Any player can restart or skip the room.
+- **Menus** hold the game for everyone. Any player can restart or skip the room. If a guest's
+  game stops responding and blocks play, the host frees their hero after about three seconds.
+  Taking your time in a menu with a working connection is fine.
 - **If someone drops out,** the others can swap to their hero. They get back in with the same
   code while the host is still running, and a brief loss of connection reconnects by itself. If
   the host quits, the game ends for everyone.
@@ -317,8 +321,8 @@ the couch game with Parsec instead.
 
 ## The rooms
 
-Rooms run in campaign order. The lobby's room picker lists them all, and every room is open
-for now (saving progress comes later).
+Room select lists the rooms your save slot has reached. Use `--room` to jump straight to
+any room by number or name.
 
 **Prologue: the lobby and DOD's workshop**
 
@@ -359,6 +363,34 @@ for now (saving progress comes later).
 11. **Logan the Broserker** (boss): Logan hurls 45 lb plates from his squat cage. Freeze one
     mid-air as a step, roll a mirror in front of him so the ricochets fill his lift and snap his
     chain, pitch him Uplink, gas him while he listens, and SMASH the cage lock.
+
+**Zone 2: the locker room and office**
+
+12. **Lights Out**: Sweet Pete lights a path past a skeleton rat to the showers. Uruk climbs to
+    the breaker to turn the lights back on.
+13. **Pre-Workout**: Uplink gives Uruk three jumps before the Crash. The others have to clear
+    the way so he can spend all three climbing to the rope.
+14. **Fine Print**: four heroes, four signature plates and one waiver. Otto reads the contract
+    and Uruk's chalk reveals the clause in invisible ink.
+15. **The Swarm**: lure fifty rats into a pile, put them to sleep and use the pile to give
+    Andead's Back Day enough height to launch Uruk to the chain.
+16. **Brody the Necrotrainer** (boss): put Brody to sleep so Jimothy can steal his Staff.
+    Otto raises just enough skeleton to balance the exit scale.
+
+**Zone 3: the boxing ring**
+
+17. **Grease Monkey**: Otto greases the floor so Andead's charge slides right through Brad
+    and smashes the mirror behind him.
+18. **Spotters**: take three globold spotters off duty so Andead can charge T-Bone.
+19. **Seesaw Session**: drop Uruk onto the seesaw to launch Jimothy into a high mousehole.
+    Otto freezes the seesaw into a step for the others.
+20. **Ringmaster Squeak** (boss): freeze a giant fist, swap corners at the whistle and clear
+    the pocket sand so Andead can see who to charge.
+
+**Zone 4: climbing wall and cardio**
+
+21. **Bouldering**: Pete lights the holds and Otto freezes a falling rock so Uruk can reach
+    the winch. Andead anchors the lift, then rides up alone.
 
 Each room has one sign, and it's only there for flavor. Stuck? Open the menu and choose **Show
 hint** (or press F1 while paused) for the next hint, or press F10 to watch the solution. Both are

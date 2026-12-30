@@ -477,3 +477,29 @@ fn a_different_version_is_turned_away() {
     assert!(matches!(said, Some(Msg::Refused(why)) if why.contains("0.0.1")));
     assert_eq!(p.games[0].seats()[1], None);
 }
+
+#[test]
+fn four_players_clear_bouldering_online() {
+    let mut p = Party::new(3);
+    assert!(p.games[0].load_room(20));
+    p.start();
+    p.assert_agree();
+    let host = &p.games[0];
+    assert_eq!(host.def.key, "21_bouldering");
+    // Send each hero's part of the walk-through over their own connection.
+    // Brace Andead at spawn so the solo script doesn't have him follow Uruk
+    // while his online player is standing still.
+    let src = std::fs::read_to_string(host.assets.join("solutions/21_bouldering.script")).unwrap();
+    let src = format!("as andead\ntap 1\n{}", src.replace("walk_to 15", "tap 1\nwalk_to 15"));
+    let (frames, _) = whey_sim::script::compile(&host.def, &src).unwrap();
+    let seats = host.seats();
+    for input in frames {
+        for (seat, hero) in seats.iter().enumerate() {
+            p.held[seat] = input[hero.unwrap()].unwrap_or_default();
+        }
+        p.run(1);
+    }
+    p.held.fill(Buttons::NONE);
+    p.run(90);
+    assert!(p.games.iter().all(|g| matches!(g.screen, Screen::Cleared { .. })), "{:?}", p.screens());
+}

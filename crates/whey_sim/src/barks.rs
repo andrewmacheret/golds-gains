@@ -101,10 +101,13 @@ pub enum Thing {
     Spotter,
     /// The seesaw in the kettlebell corner (3-3).
     Seesaw,
+    Boulder,
+    Winch,
+    Harness,
 }
 
 impl Thing {
-    pub const ALL: [Thing; 66] = [
+    pub const ALL: [Thing; 69] = [
         Thing::Lever,
         Thing::StiffLever,
         Thing::HeavyLever,
@@ -171,6 +174,9 @@ impl Thing {
         Thing::Sand,
         Thing::Spotter,
         Thing::Seesaw,
+        Thing::Boulder,
+        Thing::Winch,
+        Thing::Harness,
     ];
 
     /// What the object is, for `docs/BARKS.md`.
@@ -241,6 +247,9 @@ impl Thing {
             Thing::BluePad => "Blue pad (up by Squeak; only a heavyweight counts)",
             Thing::Sand => "Pocket sand (Andead can't see through it; a belch clears it)",
             Thing::Spotter => "Globold spotter (nothing it spots can be knocked out)",
+            Thing::Boulder => "Falling boulder (freeze it for a foothold)",
+            Thing::Winch => "Belay winch (Uruk cranks it from the deck)",
+            Thing::Harness => "Harness (Andead anchors it, then rides last)",
             Thing::Seesaw => "Seesaw (drop onto the up end to launch the down end; frozen, it's a step)",
         }
     }
@@ -295,6 +304,7 @@ pub fn andead_acts_on(t: Thing) -> bool {
         | Thing::RedCorner
         | Thing::BluePad
         | Thing::Spotter
+        | Thing::Harness
         | Thing::Seesaw => true,
         Thing::Buzzer
         | Thing::Bell
@@ -331,6 +341,8 @@ pub fn andead_acts_on(t: Thing) -> bool {
         | Thing::HeavyBag
         | Thing::Fan
         | Thing::Waiver
+        | Thing::Boulder
+        | Thing::Winch
         | Thing::Fist
         | Thing::Sand
         | Thing::Brody => false,
@@ -458,6 +470,7 @@ fn tile_thing(t: Tile) -> Option<Thing> {
 
 fn lever_thing(heavy: bool, stiff: bool, look: Option<&str>) -> Thing {
     match look {
+        Some("winch") => Thing::Winch,
         Some("pin") => Thing::Pin,
         Some("padlock") => Thing::Padlock,
         Some("breaker") => Thing::Breaker,
@@ -524,6 +537,7 @@ pub const DECOR_PROPS: &[&str] = &["desk", "vending_machine", "trent_cousin.judg
 
 /// Every look a room may give a lever, button or gate, and so a bark (see the classifiers above).
 pub const KNOWN_LOOKS: &[&str] = &[
+    "winch",
     "pin",
     "padlock",
     "buzzer",
@@ -609,6 +623,7 @@ fn body_thing(b: &Body) -> Option<Thing> {
         Kind::Brody(_) => Some(Thing::Brody),
         Kind::Spotter(_) => Some(Thing::Spotter),
         Kind::Squeak(_) => Some(Thing::Squeak),
+        Kind::Boulder(r) => (r.falling && !b.frozen).then_some(Thing::Boulder),
         Kind::Fist(_) => Some(Thing::Fist),
         Kind::Seesaw(_) => Some(Thing::Seesaw),
         Kind::Hero(_)
@@ -666,10 +681,17 @@ pub fn spots(w: &World) -> Vec<Spot> {
     for (x, y) in mouseholes(g) {
         v.push(Spot { thing: Thing::Mousehole, rect: tile_rect(x, y, 1, 1) });
     }
+    let needs_lift = w.belay.as_ref().is_some_and(|b| w.bodies[..4].iter().any(|h| h.bottom() > b.deck(w)));
     for l in w.levers.iter().filter(|l| !l.on) {
+        if l.look.as_deref() == Some("winch") && !needs_lift {
+            continue;
+        }
         v.push(Spot { thing: lever_thing(l.heavy, l.stiff, l.look.as_deref()), rect: tile_rect(l.tx, l.ty, 1, 1) });
     }
     for b in w.buttons.iter().filter(|b| !b.pressed) {
+        if w.belay.as_ref().is_some_and(|lift| lift.anchor == b.id && lift.last_trip(w)) {
+            continue;
+        }
         if let Some(thing) = button_thing(b.target, b.only, b.look.as_deref()) {
             v.push(Spot { thing, rect: tile_rect(b.tx, b.ty, 1, 1) });
         }
@@ -716,6 +738,12 @@ pub fn spots(w: &World) -> Vec<Spot> {
     }
     for p in &w.waiver.plates {
         v.push(Spot { thing: Thing::SigPlate, rect: tile_rect(p.tx, p.ty, 1, 1) });
+    }
+    if let Some(b) = &w.belay
+        && !w.levers[b.lever].on
+        && needs_lift
+    {
+        v.push(Spot { thing: Thing::Harness, rect: tile_rect(b.x - 1, b.floor - 2, 3, 2) });
     }
     for (thing, rect) in crate::squeak::marks(w) {
         v.push(Spot { thing, rect });

@@ -299,6 +299,18 @@ pub enum EntityDef {
         at: char,
         corner: (i32, i32, i32, i32),
     },
+    /// Top of the falling rock, and the rows that trigger it and catch it.
+    Boulder {
+        at: char,
+        trigger: i32,
+        floor: i32,
+    },
+    /// The harness at the bottom, the winch tile on the deck and its pressure plate.
+    Belay {
+        at: char,
+        winch: (i32, i32),
+        anchor: String,
+    },
     /// A globold spotter called `id`, keeping its beam on `spots`; `bench: true` is T-Bone,
     /// benching (he gets spotted). See [`crate::spotters`].
     Spotter {
@@ -436,6 +448,8 @@ impl EntityDef {
             | EntityDef::Clause { at, .. }
             | EntityDef::Squeak { at, .. }
             | EntityDef::Fist { at, .. }
+            | EntityDef::Boulder { at, .. }
+            | EntityDef::Belay { at, .. }
             | EntityDef::Spotter { at, .. }
             | EntityDef::Seesaw { at } => *at,
         }
@@ -461,6 +475,9 @@ struct RoomFile {
     /// Pitch dark until `lights` holds (if ever): only Sweet Pete's glow shows anything.
     #[serde(default)]
     dark: bool,
+    /// Limit the darkness to this many columns from the left wall.
+    #[serde(default)]
+    dark_width: Option<i32>,
     #[serde(default)]
     lights: Option<Cond>,
 }
@@ -484,6 +501,7 @@ pub struct RoomDef {
     pub music: Option<String>,
     /// Dark until `lights` holds (see [`crate::world::World::lit`]).
     pub dark: bool,
+    pub dark_width: Option<i32>,
     pub lights: Option<Cond>,
 }
 
@@ -580,6 +598,7 @@ impl RoomDef {
             entities: file.entities,
             music: file.music,
             dark: file.dark,
+            dark_width: file.dark_width.map(|n| n.clamp(0, w)),
             lights: file.lights,
         })
     }

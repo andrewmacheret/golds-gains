@@ -129,7 +129,7 @@ Changes from the GDD:
 | 3-2 | Spotters | room | 4 | **BUILT** |
 | 3-3 | Seesaw Session | room | 4 | **BUILT** |
 | 3-B | Ringmaster Squeak | boss | 4 | **BUILT** |
-| 4-1 | Bouldering | room | 3 | new |
+| 4-1 | Bouldering | room | 3 | **BUILT** |
 | 4-2 | Treadmillipede | room | 4 | new |
 | 4-3 | Web Design | room | 5 | new |
 | 4-4 | All Liars | room (riddle) | 4 | new |
@@ -796,7 +796,7 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
 
 *New: the Belt of Hydra Ron, which lets Uruk lift and throw Andead.*
 
-### 4-1 · Bouldering ★3 (new)
+### 4-1 · Bouldering ★3 (BUILT)
 - **Setup:**
   - A dark climbing wall where holds are grabbable only when lit.
   - One section has no holds; there's a **falling boulder** there instead.
@@ -813,6 +813,11 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
   - Uruk: climbs and winches.
 - **If it goes wrong:** a fall returns the climber to the start. The boulder resets to its perch.
 - **Sign:** "ROUTE SET BY: SOMEONE WHO HATES YOU."
+- **As built** (`21_bouldering.ron`)
+  - Only the left wall is dark. Move Pete up in two stages, ending under the overhang. Hold Up and Uruk waits at the last lit grip. The gap is too wide to jump straight across, and Back Day alone falls short.
+  - The rock slows between the chalk marks and keeps coming back. Freeze it there, jump onto it, then jump to the deck. Landing upstairs lights the wall. Landing on either floor returns the rock and releases the freeze. Otto can recharge under the drop.
+  - Uruk cranks from the deck. Brace Andead on the plate so he stays put when you swap. Felyna and Otto can ride together or separately. If the anchor moves off, the riders drop safely and can try again.
+  - Once both are up, the plate reads SOLO. Brace Andead in the sling, switch to Uruk and crank once more.
 
 ### 4-2 · Treadmillipede ★4 (new)
 *Teaches the treadmill generator: Andead charging on a treadmill never arrives, so he runs forever and powers it.*
@@ -1123,7 +1128,7 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
 | Grease (PowerPoint Slide) | 3-1 | a charge slides *through* its target |
 | Spotter beams | 3-2 | Show Formulas draws them |
 | Seesaw launch | 3-3 | |
-| Light-dependent holds, falling boulder, winch | 4-1 | |
+| Light-dependent holds, falling boulder, winch | 4-1 | built |
 | Treadmill generator, treadmillipede | 4-2 | |
 | Chain-burning webs; frozen means fireproof | 4-3 | |
 | Speaker-specific statements | 4-4 | solver test |

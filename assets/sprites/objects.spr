@@ -685,3 +685,54 @@ BBBBBBBBBBBBBBBB
 .nyn........nyn.
 ..N..........N..
 end
+
+# The flat stripe along the top is the usable edge of the frozen stone.
+sprite boulder
+outline k
+frame 8
+.....llllllllllllllllllll.....
+....lwwlllllllnnnnnnllllln....
+...lllllnnnnlnnnNNNNnnnnnnn...
+..lllllnnnnnlnnNNKNNNnnnnnnn..
+.lllllnnnnnnnlnnnNNNNnnnnnnnN.
+.lllllnnnnnnnnlnnnnnnnnnnnnNN.
+.lllnnnnnnnnnnlnnnnNNnnnnnnNN.
+lllnnnnnnnnnnnnlnnnnNNnnnnnNNN
+llnnnnNNNnnnnnnnlnnnnNNnnnNNNN
+lnnnnNNKNNnnnnnnnnnnnnNNNNNNNK
+nnnnnNNNNNnnnnnnnnnnnnnNNNNNKK
+nnnnnnNNnnnnnnnnnnnnnnnNNNNKKK
+.nnnnnnnnnnnnNNNnnnnnnNNNNKKK.
+.nnnnnnnnnnnNNNNNNnnnNNNNNKKK.
+..NNnnnnnnnNNNNNNNNNNNNNNKKK..
+..NNNNNNnnNNNNNNNNNNNNNKKKKK..
+...NNNNNNNNNNNNNNNNNNKKKKKK...
+....NNNNNNNNNNNKKKKKKKKKKK....
+.....KKKKKKKKKKKKKKKKKKKK.....
+.......KKKKKKKKKKKKKKKK.......
+end
+
+sprite winch
+outline k
+frame 8
+......lllllll......
+....llnnnnnnnll....
+...lnnNNNNNNNnnl...
+..lnNNkkkkkkkNNnl..
+.lnNKyyyyyyyyyKNnl.
+.lnKyyYYYYYYYyyKnl.
+lnNKyYnnnnnnnYyKNnl
+lnNKyYnnlllnnYyKNnl
+lnNKyYnlyyylnYyKNnl
+lnNKyYnlywylnYyKNnl
+NnNKyYnlyyylnYyKNnN
+NnNKyYnnlllnnYyKNnN
+NNNKyyYYYYYYYyyKNNN
+.NNNKyyyyyyyyyKNNN.
+.NNNNKkkkkkkkKNNNN.
+..NNNNNNNNNNNNNNN..
+...NnNKKKKKKKNnN...
+..NnnN.......NnnN..
+.llnnlllllllllnnll.
+NNNNNNNNNNNNNNNNNNN
+end

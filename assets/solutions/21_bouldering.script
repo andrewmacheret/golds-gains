@@ -1,0 +1,86 @@
+# Leave Otto plugged in under the drop. Pete lights the route in two stretches.
+as otto
+walk_to 5
+expect otto pips 1
+as felyna
+tap DI
+press L
+until pete before 1 within 180
+wait 6
+release
+press U
+until pete above 15.5 within 120
+release
+
+as uruk
+walk_to 2
+press U
+until uruk above 13 within 180
+release
+expect uruk climbing
+
+as felyna                  # tuck Pete under the little ceiling
+press U
+until pete above 10 within 120
+release
+
+as uruk
+press U
+until uruk above 10 within 120
+release
+expect uruk climbing
+
+as otto                    # a stepping stone
+until boulder below 9.4 within 400
+cast freeze boulder
+expect boulder frozen
+
+as uruk                    # two jumps to the deck
+press R
+tap J
+until uruk grounded within 90
+release
+expect uruk above 9
+press R
+tap J
+until uruk grounded within 90
+release
+expect uruk above 6
+walk_to 18
+
+as andead                  # belay
+walk_to 15
+tap 1                      # brace so he stays put when we swap away
+expect button anchor pressed
+
+as felyna
+tap 3
+walk_to 21
+as otto
+walk_to 23
+as uruk                    # up together
+tap I
+expect lever winch on
+until lever winch off within 180
+expect felyna above 6
+expect otto above 6
+
+as andead                  # last one rides alone
+tap 1
+walk_to 22
+tap 1
+expect button anchor up
+as uruk
+tap I
+until lever winch off within 180
+expect andead above 6
+
+walk_to 35
+as felyna
+walk_to 35
+as otto
+walk_to 35
+as andead
+tap 1
+walk_to 35
+until cleared within 60

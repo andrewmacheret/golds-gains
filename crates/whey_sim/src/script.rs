@@ -110,6 +110,14 @@ impl Runner {
                 "out" => crate::squeak::out(w),
                 s => return Err(format!("bad squeak state {s:?}")),
             },
+            "boulder" => {
+                let b = w.bodies.iter().find(|b| matches!(b.kind, Kind::Boulder(_))).ok_or("no boulder")?;
+                match *rest.first().ok_or("boulder frozen|below <row>")? {
+                    "frozen" => b.frozen,
+                    "below" => b.y >= px((num::<f32>(rest.get(1), "tile row")? * 16.0) as i32),
+                    s => return Err(format!("bad boulder state {s:?}")),
+                }
+            }
             "fist" => {
                 let n: usize = num(rest.first(), "fist number")?;
                 let (top, frozen) = crate::squeak::fist(w, n).ok_or_else(|| format!("no fist #{n}"))?;
@@ -323,6 +331,7 @@ impl Runner {
                         | ("jimothy", Kind::Jimothy)
                         | ("bag", Kind::Bag(_))
                         | ("fist", Kind::Fist(_))
+                        | ("boulder", Kind::Boulder(_))
                         | ("seesaw", Kind::Seesaw(_))
                 )
             }
