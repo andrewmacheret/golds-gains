@@ -120,15 +120,15 @@ Changes from the GDD:
 | 1-5 | Salmonleena | room | 3 | **BUILT** |
 | 1-B1 | Trent's Totally Legit Meet | boss (logic) | 3 | **BUILT** |
 | 1-B2 | Logan the Broserker | boss | 3 | **BUILT** |
-| 2-1 | Lights Out | room | 3 | new |
-| 2-2 | Pre-Workout | room | 3 | new |
-| 2-3 | Fine Print | room | 4 | new |
-| 2-4 | The Swarm | room | 3 | new |
-| 2-B | Brody the Necrotrainer | boss | 4 | new |
-| 3-1 | Grease Monkey | room | 3 | new |
-| 3-2 | Spotters | room | 4 | new |
-| 3-3 | Seesaw Session | room | 4 | new |
-| 3-B | Ringmaster Squeak | boss | 4 | new |
+| 2-1 | Lights Out | room | 3 | **BUILT** |
+| 2-2 | Pre-Workout | room | 3 | **BUILT** |
+| 2-3 | Fine Print | room | 4 | **BUILT** |
+| 2-4 | The Swarm | room | 3 | **BUILT** |
+| 2-B | Brody the Necrotrainer | boss | 4 | **BUILT** |
+| 3-1 | Grease Monkey | room | 3 | **BUILT** |
+| 3-2 | Spotters | room | 4 | **BUILT** |
+| 3-3 | Seesaw Session | room | 4 | **BUILT** |
+| 3-B | Ringmaster Squeak | boss | 4 | **BUILT** |
 | 4-1 | Bouldering | room | 3 | new |
 | 4-2 | Treadmillipede | room | 4 | new |
 | 4-3 | Web Design | room | 5 | new |
@@ -451,7 +451,7 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
 
 *New: Sweet Pete (Lost & Found) and the Staff of the Necrotrainer (Brody). New enemy: **skeleton rats**. They have no lungs, so Sleeping Gas does nothing to them. When knocked out they collapse into a bone pile, and noise reassembles them.*
 
-### 2-1 · Lights Out ★3 (new)
+### 2-1 · Lights Out ★3 (BUILT)
 *Teaches darkness, Sweet Pete and salt.*
 - **Rules:**
   - Nobody sees in the dark, so Andead can't charge what he can't see, and Otto walks into rats he can't see.
@@ -493,7 +493,7 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
     - Otto never meets the rat, because it's behind the glass.
   - **Known alternate:** Uruk can super-jump off a braced Andead to skip the lower holds. It still needs all four heroes and is no simpler.
 
-### 2-2 · Pre-Workout ★3 (new)
+### 2-2 · Pre-Workout ★3 (BUILT)
 *Teaches Uruk's Supplement Problem as a jump budget.*
 - **Rules:**
   - Uruk drinks from the **Uplink EnerGainZ** dispenser whenever he walks past it, and it can't be avoided here.
@@ -533,7 +533,7 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
     - The HUD counts his jumps on his status pill ("PRE x3" … "CRASH").
   - **Known risk:** freezing a falling Felyna or Andead in a gap as a bridge is a 1–2 tick trick. It's accepted rather than changing the rules.
 
-### 2-3 · Fine Print ★4 (new)
+### 2-3 · Fine Print ★4 (BUILT)
 *Teaches chalk revealing invisible ink, and a clause-logic puzzle.*
 - **Setup:**
   - Brody's waiver must be "signed" by all four heroes standing on four signature plates at once.
@@ -580,7 +580,7 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
   - **Solver test:** every arrangement (24 orders × 16 downed sets × both of Felyna's forms) leaves exactly one valid signing, or two without the ink clause. The sim agrees with the solver in every case.
   - **If Uruk is bitten in the pen:** he holds Jump to tap out back to his start, still downed, and Andead hauls him to the Protein Station. The soft-lock test checks that path.
 
-### 2-4 · The Swarm ★3 (new)
+### 2-4 · The Swarm ★3 (BUILT)
 *The DM's least favorite fight, turned into a one-combo room.*
 - **Setup:**
   - Fifty 1-HP rats pour out of a drain when anyone crosses the middle of the room. They move as one slow mass toward the nearest hero.
@@ -604,7 +604,7 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
   - **HERE** replaces HEEL (built rule): Uruk parks Andead behind the lockers before the lure.
   - A bitten Uruk is hauled by Andead back to the Proffee; the swarm drains back down whenever nobody is in the middle.
 
-### 2-B · Brody the Necrotrainer ★4 (boss; rewards the Staff and Silver #1)
+### 2-B · Brody the Necrotrainer ★4 (boss; BUILT; rewards the Staff and Silver #1)
 - **Setup:**
   - Brody sits behind his desk with the Staff.
   - Any noise makes him reassemble every bone pile into a skeleton rat.
@@ -645,7 +645,7 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
 
 *New: PowerPoint Slide (vending machine) and Super Clippy (Squeak).*
 
-### 3-1 · Grease Monkey ★3 (new)
+### 3-1 · Grease Monkey ★3 (BUILT)
 *Teaches grease: a greased charge slides Andead **through** his target and into whatever is behind it.*
 - **Setup:**
   - Brad (asleep) is chained to his bench, so he can't be carried. He wears a front plate and his bench backs onto the wall, so darts and chalk can't wake him; only noise does.
@@ -682,7 +682,7 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
     - **Grease lasts 1200 ticks** and survives Andead walking over it. A dry charge (toot before greasing) just knocks Brad out; grease, then toot again.
     - **A floor Protein Station** lets Uruk revive anyone Brad bites.
 
-### 3-2 · Spotters ★4 (new)
+### 3-2 · Spotters ★4 (BUILT)
 *Teaches buff chains, a dependency-graph puzzle.*
 - **Rules:**
   - Globold spotters "spot" one creature each with a visible beam.
@@ -720,7 +720,7 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
     - **B and C wear safety gear** (`plated: true`): chalked head to toe, so any hit short of Andead's tinks (Chalk Bullet, darts, Fartflame), and a nose clip, so Sleeping Gas won't take. Felyna says why when she tries. A belch still shoves them and the MLM Pitch still gets through. Spotted, B answers the pitch "Not now, bro. Mid-set." C is out of earshot from anywhere Uruk can stand.
     - **C greets Felyna** the first time she's near him as an elf: "Nose clip in, chalked to the eyebrows. Gas and fire can't touch a spotter, sis." / "Ugh. Then we do this the old-fashioned way."
 
-### 3-3 · Seesaw Session ★4 (new)
+### 3-3 · Seesaw Session ★4 (BUILT)
 *Teaches a seesaw launcher where the height depends on the weight difference.*
 - **Setup:**
   - A seesaw in the kettlebell corner.
@@ -756,7 +756,7 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
     - **Felyna can't be the payload**: neither form fits the 16 px vent, and an elf placed on the low end by hand only reaches 85 px (the mousehole is at 128 px).
     - **Uruk's throw is blocked by solid rock**: the mousehole is only reachable up a closed shaft above the low end.
 
-### 3-B · Ringmaster Squeak ★4 (boss; rewards Super Clippy)
+### 3-B · Ringmaster Squeak ★4 (boss; BUILT; rewards Super Clippy)
 - **Setup:**
   - Squeak, a globold sorcerer, floats above the ring with **4 mage fists**, one per corner. Each fist downs anyone who enters its corner.
   - **Split the Decision:** whenever someone steps in the **red corner**, his whistle swaps them with whoever is standing in the **blue corner**.

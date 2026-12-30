@@ -6,9 +6,10 @@ and a fragile spreadsheet sorcerer) combine their abilities, and their flaws, to
 dungeon gym. Think *Lost Vikings* or *Trine*: the puzzles are hard and clever, but the controls
 ask for very little dexterity.
 
-**Status: Stage 4, batch 1.** The Prologue and Zone 1 are playable: eleven rooms, including
-three bosses. See [`docs/GDD.md`](docs/GDD.md) for the full design and
-[`docs/PUZZLES.md`](docs/PUZZLES.md) for every room's puzzle.
+**Status:** the Prologue and Zones 1–3 are playable: twenty rooms, on one computer or online with
+a room code. [`docs/HANDOFF.md`](docs/HANDOFF.md) lists what's unfinished and what to do next.
+See [`docs/GDD.md`](docs/GDD.md) for the full design and [`docs/PUZZLES.md`](docs/PUZZLES.md) for
+every room's puzzle.
 
 ## Setup
 
