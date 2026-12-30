@@ -195,6 +195,59 @@ fn a_menu_holds_the_room_and_closes_again() {
 }
 
 #[test]
+fn room_code_shows_only_local_links_and_leaves_seats_alone() {
+    let mut p = Party::new(2);
+    let path = Some((100, true));
+    assert_eq!(p.games[0].online.as_ref().unwrap().paths(), [None, path, path, None]);
+    assert_eq!(p.games[2].online.as_ref().unwrap().paths(), [path, None, None, None]);
+    p.start();
+    let seats = p.games[0].seats();
+    choose(&mut p, 2, PauseItem::Players);
+    assert!(matches!(p.games[2].showing(), Screen::Pause { view: PauseView::Players, .. }));
+    if let Some(dir) = std::env::var_os("GG_SHOTS") {
+        let mut c = Canvas::new(whey_view::W, whey_view::H);
+        p.games[2].draw(&mut c);
+        c.save_png(&PathBuf::from(dir).join("online_players.png")).unwrap();
+    }
+    let at = p.roll(0).tick();
+    p.tap(2, Buttons::RIGHT);
+    p.tap(2, Buttons::ATTACK);
+    p.run(SILENT_TICKS);
+    assert_eq!(p.roll(0).tick(), at);
+    assert_eq!(p.games[2].seats(), seats);
+    p.key(2, pause());
+    assert!(matches!(p.games[2].showing(), Screen::Pause { view: PauseView::Menu, .. }));
+    p.key(2, pause());
+    p.assert_agree();
+    assert!(p.roll(0).tick() > at);
+}
+
+#[test]
+fn a_frozen_guest_cannot_hold_the_room_forever() {
+    for paused in [false, true] {
+        let mut p = Party::new(2);
+        p.start();
+        if paused {
+            p.key(2, pause());
+        }
+        // Stop running their game but leave the link up. The other guest is still playing.
+        let frozen = p.games.pop().unwrap();
+        let hero = frozen.own_hero();
+        p.run(90);
+        assert_eq!(p.games[0].seats()[2], hero, "allow a short hiccup");
+        let at = p.roll(0).tick();
+        p.run(SILENT_TICKS);
+        assert_eq!(p.games[0].seats()[2], None);
+        assert!(p.roll(0).tick() > at + 30, "room resumed");
+        p.assert_agree();
+        p.games.push(frozen);
+        p.run(200);
+        assert_eq!(p.games[2].own_hero(), hero);
+        p.assert_agree();
+    }
+}
+
+#[test]
 fn four_players_swap_restart_and_change_rooms() {
     let mut p = Party::new(3);
     assert!(p.games.iter().all(|g| g.seats().iter().all(|s| s.is_some())), "a full house");

@@ -33,8 +33,9 @@ play was built to fix that, for US players about 100 ms apart. It has **not** be
 
 Known limits:
 
-- An abrupt connection loss can hold the room for about 8 seconds before that hero is freed
-  (`IDLE` in `crates/whey_net/src/iroh_link.rs`).
+- A guest who stops responding and blocks play or holds a menu open gets about 3 seconds to
+  recover before the host frees their hero. The transport timeout is still 8 seconds. Check
+  **Pause → Room Code** for direct vs. relay and the round-trip time of each local link.
 - The public iroh relays are free and shared, with no uptime promise. They throttled us when
   inputs were sent at uncapped frame rates. Keep the cap: once per tick, or 30 a second relayed.
 - A room code is an invitation, not a password. Anyone who has it can join, or pose as the host.

@@ -154,6 +154,7 @@ pub fn title_menu(c: &mut Canvas, art: &Art, frame: u32, rows: &[Row], sel: usiz
     big_text(c, 320 - big_width("GOLDS GAINS", 5) / 2, 4 + bob, "GOLDS GAINS", 5, gold, ink);
     big_text(c, 320 - big_width("NO WHEY OUT", 3) / 2, 46, "NO WHEY OUT", 3, cream, ink);
     centred(c, 71, "A CO-OP PUZZLE PLATFORMER FOR 1-4 GYM GOERS", grey, ink);
+    c.text_outline(8, 8, concat!("V", env!("CARGO_PKG_VERSION")), grey, ink);
     let my = 85;
     centred_list(c, art, rows, sel, (220, my, 200));
     if !note.is_empty() {
@@ -344,23 +345,26 @@ pub struct OnlineLobby<'a> {
     /// This screen's own seat. Seat 0 is the host.
     pub me: usize,
     pub room: &'a str,
+    /// Round-trip time in ms and whether the link is direct, by seat.
+    pub paths: [Option<(u32, bool)>; 4],
+    pub paused: bool,
 }
 
 pub fn online_lobby(c: &mut Canvas, art: &Art, frame: u32, l: &OnlineLobby, d: DeviceKind) {
     let ink = art.color("ink");
     let (gold, cream, grey) = (art.color("gold"), art.color("cream"), art.color("grey_light"));
     title_backdrop(c, art, frame);
-    heading(c, art, 10, "PLAY ONLINE");
+    heading(c, art, 10, if l.paused { "ONLINE PLAYERS" } else { "PLAY ONLINE" });
     panel(c, art, (130, 42, 380, 190));
     centred(c, 50, "ROOM CODE", grey, ink);
     big_text(c, 320 - big_width(l.code, 4) / 2, 62, l.code, 4, gold, ink);
     centred(c, 102, l.note, grey, ink);
     for (s, hero) in l.seats.iter().enumerate() {
         let y = 122 + s as i32 * 15;
-        c.panel(190, y - 2, 20, 11, PLAYER_COLORS[s], ink);
-        c.text(194, y, &format!("P{}", s + 1), ink);
+        c.panel(148, y - 2, 20, 11, PLAYER_COLORS[s], ink);
+        c.text(152, y, &format!("P{}", s + 1), ink);
         let Some(h) = hero else {
-            c.text(218, y, "OPEN", art.color("ink_soft"));
+            c.text(176, y, "OPEN", art.color("ink_soft"));
             continue;
         };
         let who = match (s == l.me, s == 0) {
@@ -369,17 +373,24 @@ pub fn online_lobby(c: &mut Canvas, art: &Art, frame: u32, l: &OnlineLobby, d: D
             (false, true) => "HOST",
             _ => "FRIEND",
         };
-        c.text_outline(218, y, who, if s == l.me { cream } else { grey }, ink);
-        let mut x = 320;
-        if s == l.me {
+        c.text_outline(176, y, who, if s == l.me { cream } else { grey }, ink);
+        let mut x = 260;
+        if s == l.me && !l.paused {
             x += glyph::keycap(c, art, x, y, d, Act::LeftRight) + 5;
         }
         c.text_outline(x, y, HERO_NAMES[*h], cream, ink);
+        if let Some((ms, direct)) = l.paths[s] {
+            let path = if direct { "DIRECT" } else { "RELAY" };
+            let label = format!("{path}  {ms} MS");
+            c.text_outline(492 - text_width(&label), y, &label, art.color("teal"), ink);
+        }
     }
-    let host = l.me == 0;
+    let host = l.me == 0 && !l.paused;
     let rw = text_width(l.room) + if host { 8 + glyph::keycap_width(d, Act::UpDown) } else { 0 };
     c.text_outline(320 - rw / 2, 192, l.room, cream, ink);
-    if host {
+    if l.paused {
+        centred(c, 214, "MS IS THE ROUND TRIP BETWEEN HOST AND GUEST.", grey, ink);
+    } else if host {
         glyph::keycap(c, art, 320 - rw / 2 + text_width(l.room) + 8, 192, d, Act::UpDown);
         hint_centred(c, art, 214, &[(Act::Jump, "START"), (Act::Interact, "HELP AND CONTROLS")], d, gold);
     } else {
@@ -394,7 +405,14 @@ pub fn online_lobby(c: &mut Canvas, art: &Art, frame: u32, l: &OnlineLobby, d: D
             c.text(x - 6, 254, &format!("P{}", s + 1), ink);
         }
     }
-    hint_centred(c, art, 346, &[(Act::Pause, if host { "CLOSE THE ROOM" } else { "LEAVE" })], d, gold);
+    let back = if l.paused {
+        "BACK"
+    } else if host {
+        "CLOSE THE ROOM"
+    } else {
+        "LEAVE"
+    };
+    hint_centred(c, art, 346, &[(Act::Pause, back)], d, gold);
 }
 
 /// Typing in a room code (`code` is what's typed so far), or waiting to get in.

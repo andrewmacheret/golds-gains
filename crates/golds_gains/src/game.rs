@@ -1039,6 +1039,13 @@ impl Game {
                     self.sounds.push(Sfx::Blip);
                 }
             }
+            PauseView::Players if self.online.is_some() => {
+                let k = self.menu_keys(inp);
+                if k.back || k.ok {
+                    self.screen = Screen::Pause { sel, view: PauseView::Menu, hints };
+                    self.sounds.push(Sfx::Blip);
+                }
+            }
             PauseView::Players => self.players_frame(inp, sel, hints),
         }
     }
@@ -1230,7 +1237,8 @@ impl Game {
         let md = self.menu_device;
         let slots = self.players.slots();
         match self.showing() {
-            Screen::Title { help: false } if self.online.is_some() => self.draw_online_lobby(c),
+            Screen::Title { help: false } if self.online.is_some() => self.draw_online_lobby(c, false),
+            Screen::Pause { view: PauseView::Players, .. } if self.online.is_some() => self.draw_online_lobby(c, true),
             Screen::JoinCode | Screen::Connecting => self.draw_joining(c),
             Screen::Title { help: false } => {
                 let lobby = ui::Lobby {

@@ -142,8 +142,13 @@ impl Link for FakeLink {
         self.net.cut(self.guest.unwrap_or(peer));
     }
 
-    fn path(&self, _: Peer) -> Option<(u32, bool)> {
-        None
+    fn path(&self, peer: Peer) -> Option<(u32, bool)> {
+        let guest = self.guest.unwrap_or(peer);
+        let n = self.net.net();
+        if n.cut.contains(&guest) {
+            return None;
+        }
+        n.weather.get(&guest).map(|w| (w.latency * 2, true))
     }
 }
 

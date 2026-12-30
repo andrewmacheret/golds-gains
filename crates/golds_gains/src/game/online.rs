@@ -24,6 +24,9 @@ const PROTOCOL: u32 = 1;
 const SEAT_LEAD: u32 = 60;
 /// Say who we're waiting for after this many frames.
 const WAIT_NOTICE: u32 = 30;
+/// A guest that has gone silent and is blocking the room gets three seconds to recover.
+/// Transport keepalives can continue even when the game itself has stopped responding.
+const SILENT_TICKS: u32 = 3 * 60;
 /// Jump forward instead of playing through when this far behind.
 const FAR_BEHIND: u32 = 30;
 /// How long a goodbye gets to go out.
@@ -111,6 +114,7 @@ struct Guest {
     seat: usize,
     remote: Remote,
     token: u64,
+    silent: u32,
     /// Don't check them for drift until this runs out.
     trust: u32,
 }
@@ -187,6 +191,20 @@ impl Online {
 
     fn is_host(&self) -> bool {
         matches!(self.role, Role::Host(_))
+    }
+
+    /// Only report links this machine can measure. Two guests have no link to each other.
+    fn paths(&self) -> [Option<(u32, bool)>; SEATS] {
+        let mut paths = [None; SEATS];
+        match &self.role {
+            Role::Host(h) => {
+                for (&peer, g) in &h.guests {
+                    paths[g.seat] = self.link.path(peer);
+                }
+            }
+            Role::Guest(_) => paths[0] = self.link.path(HOST),
+        }
+        paths
     }
 
     fn paused(&self) -> Option<u8> {
@@ -416,7 +434,6 @@ impl Game {
                 self.ask(Ask::Skip);
                 self.resume();
             }
-            PauseItem::Players => {}
             PauseItem::Title => self.hang_up("", false),
             PauseItem::Quit => self.hang_up("", true),
             _ => return false,
@@ -619,10 +636,7 @@ impl Game {
             }
         }
         o.quiet += steps;
-        let relayed = match &o.role {
-            Role::Host(h) => h.guests.keys().any(|p| o.link.path(*p).is_some_and(|(_, direct)| !direct)),
-            Role::Guest(_) => o.link.path(HOST).is_some_and(|(_, direct)| !direct),
-        };
+        let relayed = o.paths().into_iter().flatten().any(|(_, direct)| !direct);
         let every = match self.screen {
             Screen::Play if !relayed => 1,
             Screen::Play => RELAY_EVERY,
@@ -785,6 +799,7 @@ impl Game {
         if let Role::Host(h) = &mut o.role {
             for g in h.guests.values_mut() {
                 g.trust = g.trust.saturating_sub(steps);
+                g.silent = g.silent.saturating_add(steps);
             }
         }
         for e in o.link.poll() {
@@ -810,6 +825,24 @@ impl Game {
             }
             for s in &mut o.slide {
                 *s = (0..steps).fold(*s, |(x, y), _| (x * 4 / 5, y * 4 / 5));
+            }
+        }
+        // Check after polling so a packet received this frame wins over the timeout.
+        if let Some(o) = &self.online
+            && let Role::Host(h) = &o.role
+            && let Some(roll) = &o.roll
+            && matches!(self.screen, Screen::Play | Screen::Card { .. })
+        {
+            let mut gone = Vec::new();
+            for (&peer, g) in &h.guests {
+                if g.silent >= SILENT_TICKS
+                    && (h.menus[g.seat] || (roll.stalled() && roll.waiting_for().contains(&g.seat)))
+                {
+                    gone.push(peer);
+                }
+            }
+            for peer in gone {
+                self.unseat(peer);
             }
         }
         presses
@@ -848,6 +881,7 @@ impl Game {
             return self.seat(from, token, refuse);
         }
         let Some(g) = h.guests.get_mut(&from) else { return };
+        g.silent = 0;
         let seat = g.seat;
         match msg {
             Msg::Roll(p) => {
@@ -902,7 +936,7 @@ impl Game {
         {
             self.players.list[p].hero = old;
         }
-        h.guests.insert(peer, Guest { seat, remote: Remote::default(), token, trust: 0 });
+        h.guests.insert(peer, Guest { seat, remote: Remote::default(), token, silent: 0, trust: 0 });
         h.menus[seat] = false;
         h.sent = None;
         if let Some(roll) = &mut o.roll
@@ -1137,7 +1171,7 @@ impl Game {
         draw_toast(c, &self.view.art, &self.hud(), 330);
     }
 
-    pub(super) fn draw_online_lobby(&self, c: &mut Canvas) {
+    pub(super) fn draw_online_lobby(&self, c: &mut Canvas, paused: bool) {
         let Some(o) = &self.online else { return };
         let seats = self.seats();
         let note = match &o.role {
@@ -1146,7 +1180,15 @@ impl Game {
             _ => "FRIENDS PICK JOIN ONLINE AND TYPE THIS IN, NOW OR MID-GAME",
         };
         let room = format!("ROOM {}: {}", self.room_idx + 1, self.def.name.to_uppercase());
-        let l = whey_view::menus::OnlineLobby { code: &o.code, note, seats, me: o.me, room: &room };
+        let l = whey_view::menus::OnlineLobby {
+            code: &o.code,
+            note,
+            seats,
+            me: o.me,
+            room: &room,
+            paths: o.paths(),
+            paused,
+        };
         whey_view::menus::online_lobby(c, &self.view.art, self.frame, &l, self.menu_device);
         draw_toast(c, &self.view.art, &self.hud(), 330);
     }

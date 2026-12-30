@@ -295,6 +295,10 @@ Good to know:
   the host quits, the game ends for everyone.
 - **Lag:** your own hero answers within about three frames whatever the connection. Friends'
   moves are guessed for a moment and corrected.
+- **Checking a connection:** the lobby and **Pause → Room Code** show DIRECT or RELAY and
+  round-trip time in milliseconds. The host sees each guest's link. Guests see their link to
+  the host. The title menu shows the version, but two builds with the same version can still
+  differ, so use the same download run.
 - **Connections** go straight between players where their routers allow it, and otherwise through
   [iroh](https://www.iroh.computer)'s free public relays. Anyone with the code can join, so only
   give it to friends.
