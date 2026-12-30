@@ -253,11 +253,21 @@ impl Game {
         self.players.mask_all();
     }
 
+    /// Only the host selects the campaign room. Keep the save out of the
+    /// simulation, which also runs in guests, replays and standalone practice.
+    pub(super) fn campaign_room(&self, progress: &Save, requested: usize) -> usize {
+        if self.room_codes().get(requested) == Some(&Some(crate::scenes::FINALE)) {
+            return progress.missing_silver(&self.rooms).unwrap_or(requested);
+        }
+        requested
+    }
+
     /// Play `slot`, from `room` or wherever it got to.
     fn open_slot(&mut self, inp: &FrameInput, slot: usize, room: Option<usize>) {
         self.rooms = whey_sim::room_files(&self.assets);
         let progress = self.progress_of(Some(slot));
-        let idx = room.unwrap_or_else(|| progress.reached(&self.rooms));
+        let requested = room.unwrap_or_else(|| progress.reached(&self.rooms));
+        let idx = self.campaign_room(&progress, requested);
         if !self.load_room(idx) {
             return;
         }
@@ -266,6 +276,9 @@ impl Game {
         self.settings.last_slot = Some(slot);
         self.save_settings();
         self.enter_lobby(inp);
+        if idx != requested {
+            self.toast(format!("MIL NEEDS FOUR SILVER. GET ONE IN ROOM {}", idx + 1));
+        }
     }
 
     /// Start `slot` over from the first room.
@@ -404,6 +417,10 @@ impl Game {
             None => self.rooms.len(),
         };
         let idx = (self.room_idx as i32 + delta).rem_euclid(limit.max(1) as i32) as usize;
+        if self.slot.is_some() && self.campaign_room(&self.progress, idx) != idx {
+            self.toast("COLLECT ALL FOUR SILVER CARDS BEFORE MIL");
+            return;
+        }
         if idx == self.room_idx {
             self.toast("CLEAR THIS ROOM TO UNLOCK THE NEXT ONE");
             return;

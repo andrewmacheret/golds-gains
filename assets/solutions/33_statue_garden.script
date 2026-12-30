@@ -1,0 +1,49 @@
+as otto
+walk_to 4
+face left
+tap D3
+wait 110
+as andead
+walk_to 14
+tap 1
+as uruk
+walk_to 10
+tap I
+expect carrying
+walk_to 14
+tap J
+until on andead
+tap J
+until grounded
+expect above 11
+walk_to 16
+face right
+power 0
+tap I
+tap DJ
+wait 65
+as andead
+tap 1
+as felyna
+walk_to 24
+tap I
+press R
+until jimothy past 30
+release
+wait 12
+tap 2
+wait 5
+tap I 3
+
+expect solved
+
+# Everyone through.
+as uruk
+walk_to 36
+as andead
+walk_to 36
+as felyna
+walk_to 36
+as otto
+walk_to 36
+until cleared within 90

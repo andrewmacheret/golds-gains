@@ -438,6 +438,8 @@ pub struct World {
     pub grease: Option<Grease>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub belay: Option<crate::bouldering::Belay>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub challenge: Option<crate::challenge::Challenge>,
     /// The way Sweet Pete crawled last tick (a unit step), so a held input follows him round corners.
     #[serde(skip_serializing_if = "is_still")]
     pub pete_dir: (i32, i32),
@@ -508,6 +510,7 @@ impl World {
             lights_on: false,
             grease: None,
             belay: None,
+            challenge: crate::challenge::Challenge::new(&room.key),
             pete_dir: (0, 0),
             waiver: Default::default(),
             events: Vec::new(),
@@ -534,6 +537,7 @@ impl World {
         for e in &room.entities {
             let (tx, ty) = room.anchor(e.at()).expect("validated anchor");
             match e {
+                EntityDef::Object { kind, .. } => kind.spawn(&mut w, tx, ty),
                 EntityDef::Lever { id, heavy, stiff, look, .. } => w.levers.push(Lever {
                     id: id.clone(),
                     tx,
@@ -736,6 +740,7 @@ impl World {
         mechs::contacts(self);
         mechs::update(self);
         crate::bouldering::update(self);
+        crate::challenge::update(self);
         self.check_end();
         for s in &mut self.speech {
             s.ttl -= 1;
@@ -746,7 +751,7 @@ impl World {
     /// The room is cleared once every hero stands in the exit. There's no fail state; the one
     /// dead end is [`World::rest_day`].
     fn check_end(&mut self) {
-        if self.cleared {
+        if self.cleared || self.challenge.as_ref().is_some_and(|c| !c.solved) {
             return;
         }
         let all_in = (0..4).all(|i| {
@@ -916,7 +921,7 @@ impl World {
         if b.is_enemy() && b.asleep && b.flight.is_none() {
             return true;
         }
-        if matches!(b.kind, Kind::Crate(_) | Kind::Seesaw(_)) {
+        if matches!(b.kind, Kind::Crate(_) | Kind::Seesaw(_) | Kind::Object(crate::challenge::Object::Mill)) {
             return true;
         }
         i == HeroId::Andead.index() && self.heroes[1].braced && !self.heroes[1].downed

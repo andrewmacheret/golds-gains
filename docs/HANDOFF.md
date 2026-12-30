@@ -6,10 +6,10 @@ build, test and add rooms.
 
 ## Where things stand
 
-- **Playable:** rooms 01–21, from the Prologue through Bouldering in Zone 4. Each room
+- **Playable:** all 36 rooms, from Check-In through MIL. Each room
   has a scripted solution, a pinned replay and tests.
-- **Online play** with room codes is built, for up to four players. CI passed on Windows, macOS
-  and Linux at `7421f35`.
+- **Online play** with room codes is built, for up to four players. Everyone in the party needs
+  the same build. Protocol 2 shares the host’s earned Silver count.
 - **Also done:** music, synthesized voices, menus, saves, options, story scenes, credits and
   object barks.
 - **Branches:** work on `main`. The old prototype branch predates Bouldering.
@@ -25,7 +25,7 @@ play was built to fix that, for US players about 100 ms apart. It has **not** be
 
 - Tested: simulated ~100 ms networks with jitter and 3% loss, and real internet runs with every
   copy on one Mac, both direct and through the public relays. A four-player simulation clears
-  Bouldering over the simulated network, including both winch trips.
+  Bouldering and MIL over the simulated network, including the final Silver trade.
 - Not tested: two different homes and routers, or how it feels to real people.
 - First step: a two-person trial. If a connection fails, isolate it from the game with
   `cargo run -p whey_net --example probe -- host` and `-- join CODE`.
@@ -58,23 +58,21 @@ mismatched copies refuse to connect.
 The owner expects online play to address most of the first playtest's issues and will revisit
 the rest after trying it.
 
-### 4. Remaining 15 rooms
+### 4. Campaign playtest
 
-The owner resumed room work with 4-1 Bouldering. Its solution, replay and tests are in place.
-The remaining designs are in `PUZZLES.md`.
+All rooms in §§8–11 of `PUZZLES.md` are playable. The room files, solution scripts and pinned
+replays share a key. Start at `--room 22` for the second half or use `--room 36 --watch` for
+the finale. Use a save slot to test the ending and credits. A save needs Silver from rooms
+16, 27, 30 and 35 to enter MIL. Practice rooms assume the preceding rewards.
 
-| Zone | Rooms | Design |
-|---|---|---|
-| 4: Climbing Wall & Cardio | 4-2 Treadmillipede, 4-3 Web Design, 4-4 All Liars, 4-B Hydra-Shawn | §8 |
-| 5: Studio, Spa & Kitchen | 5-1 Step Class, 5-2 Hot Yoga, 5-3 Couch Potato, 5-S Matchmaking, 5-B Rybak's Kitchen | §9 |
-| 6: Server Room & Storeroom | 6-1 Keycard, 6-2 Quasit Quota, 6-3 Statue Garden, 6-4 Panic Button, 6-B DOD | §10 |
-| Finale | MIL | §11 |
-
-- Next is 4-2 Treadmillipede, as `assets/rooms/22_*.ron`.
-- §12 lists the new mechanics each room needs, and §2 the abilities still to unlock: Belt of Hydra
-  Ron, Telefart and Hammer of Measure Twice. `ability.rs` already lists their names and reward text.
-- Music and story scenes for these zones, the ending and the credits already exist.
-- Silver cards for 5-2, 5-B and 6-B, and the Gold card that opens the exit, depend on these rooms.
+- `crates/whey_sim/src/challenge.rs` dispatches to `cardio.rs`, `studio.rs` and
+  `storeroom.rs`. Keep them in the fingerprinted source directory. The view draws the room
+  readouts from the same state. When moving a puzzle, check the tile coordinates in both.
+- `cargo test -p whey_sim --test campaign` covers each solution with each hero removed,
+  the snake and Step Class solvers, recovery, Telefart and the Gold trade.
+- Human playtest priorities are clarity of the snake clues, the timing of the two Hydra rows,
+  the throw through the server vent and the frozen Hammer strike. In co-op, Uruk's player
+  keeps holding Pitch while Felyna uses gas. In solo, switching away holds it for you.
 
 ### 5. Smaller items
 
@@ -88,7 +86,7 @@ The remaining designs are in `PUZZLES.md`.
   [#3](https://github.com/andrewmacheret/golds-gains/pull/3) (tokio 1.55) pass CI but haven't been
   reviewed.
 - **Polish not started:** a hero animation pass, a colorblind audit, and a full bug-hunting
-  playthrough of all 21 rooms.
+  playthrough of all 36 rooms.
 - **Slow CI:** runs since online play was added have taken about 37 to 54 minutes.
 
 ## Owner's rules for the game

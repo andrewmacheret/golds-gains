@@ -1,0 +1,62 @@
+also andead
+as felyna
+walk_to 11
+tap I
+press R
+until jimothy past 16
+release
+wait 8
+tap I
+as otto
+walk_to 11
+tap 3
+hold D 26
+press R
+until clippy past 18
+release
+tap I
+tap 3
+as felyna
+tap 3
+as uruk
+walk_to 3
+tap I
+expect carrying
+walk_to 12
+tap J
+press R
+wait 56
+release
+walk_to 21
+face right
+power 3
+as otto
+tap I 3
+as uruk
+tap JI
+until solved within 210
+as felyna
+walk_to 12
+tap J
+press R
+wait 46
+release
+as otto
+walk_to 12
+tap J
+press R
+wait 46
+release
+
+expect solved
+
+# Everyone through.
+as uruk
+walk_to 36
+as andead
+walk_to 36
+as felyna
+walk_to 36
+as otto
+walk_to 36
+until cleared within 90

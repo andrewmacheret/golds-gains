@@ -1,0 +1,37 @@
+as otto
+walk_to 17
+face left
+tap D3
+wait 230
+walk_to 16
+face right
+tap D1
+walk_to 11
+as uruk
+walk_to 14
+tap 2
+wait 90
+as felyna
+walk_to 10
+walk_to 14
+tap I
+press L
+until jimothy before 6
+release
+wait 10
+tap 2
+wait 130
+tap I
+
+expect solved
+
+# Everyone through.
+as uruk
+walk_to 36
+as andead
+walk_to 36
+as felyna
+walk_to 36
+as otto
+walk_to 36
+until cleared within 90

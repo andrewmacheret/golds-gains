@@ -18,7 +18,7 @@ use whey_net::rollback::{CHANNELS, DELAY, MAP, Packet, Remote, Rollback, Rows, S
 use super::*;
 
 /// Bump when the messages or the rollback change.
-const PROTOCOL: u32 = 1;
+const PROTOCOL: u32 = 2;
 /// A hero taken over mid-room starts listening this many ticks from now, which gives its new
 /// player time to catch up.
 const SEAT_LEAD: u32 = 60;
@@ -73,6 +73,7 @@ enum Msg {
 /// What the host has on screen.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 struct Flow {
+    banked_silver: Option<u32>,
     screen: Shared,
     heroes: [Option<u8>; SEATS],
     /// Whose menu is holding things up.
@@ -132,6 +133,7 @@ struct Host {
 }
 
 struct Client {
+    banked_silver: Option<u32>,
     host: Remote,
     /// The host let us in at least once.
     been_in: bool,
@@ -306,7 +308,14 @@ impl Game {
             dial,
             code,
             me: 1,
-            role: Role::Guest(Client { host, been_in: false, menu: false, paused: None, token: random() }),
+            role: Role::Guest(Client {
+                banked_silver: None,
+                host,
+                been_in: false,
+                menu: false,
+                paused: None,
+                token: random(),
+            }),
             roll: None,
             overlay: None,
             asked: Vec::new(),
@@ -351,6 +360,15 @@ impl Game {
     /// The screen to draw: our own menu if it's open, else what everyone sees.
     pub(super) fn showing(&self) -> Screen {
         self.online.as_ref().and_then(|o| o.overlay).unwrap_or(self.screen)
+    }
+
+    // Campaign progress belongs to the host. Drawing it separately keeps
+    // skipped rooms from granting phantom Silver or changing replay hashes.
+    pub(super) fn banked_silver(&self) -> Option<u32> {
+        match self.online.as_ref().map(|o| &o.role) {
+            Some(Role::Guest(g)) => g.banked_silver,
+            _ => self.slot.map(|_| self.progress.silver_total()),
+        }
     }
 
     /// The room as drawn: like it is, but with corrections still sliding into place.
@@ -622,7 +640,8 @@ impl Game {
             Role::Host(h) => {
                 h.menus[0] = menu;
                 let paused = h.menus.iter().position(|m| *m).map(|s| s as u8);
-                let flow = Flow { screen, heroes, paused };
+                let flow =
+                    Flow { screen, heroes, paused, banked_silver: self.slot.map(|_| self.progress.silver_total()) };
                 if h.sent.as_ref() != Some(&flow) {
                     h.sent = Some(flow.clone());
                     o.send_all(&Msg::Flow(flow));
@@ -1053,6 +1072,7 @@ impl Game {
         let me = o.me;
         if let Role::Guest(g) = &mut o.role {
             g.paused = f.paused;
+            g.banked_silver = f.banked_silver;
         }
         let before = self.seats();
         for (s, hero) in f.heroes.iter().enumerate() {

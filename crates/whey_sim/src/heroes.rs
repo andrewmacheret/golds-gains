@@ -71,7 +71,7 @@ pub fn jump_velocity(i: usize) -> i32 {
     }
 }
 
-/// Uruk is the only hero who lifts: anything up to 150 lb, so every ally except Andead, every
+/// Uruk is the only hero who lifts: up to 150 lb (plus Andead with the Belt), every
 /// plate, Jimothy, the Dummy and any napping or stunned enemy without armor.
 fn lift_limit(i: usize) -> Option<i32> {
     match i {
@@ -93,6 +93,7 @@ pub fn can_lift(w: &World, carrier: usize, j: usize) -> bool {
     }
     let fam = carrier == JIMOTHY || carrier == CLIPPY;
     let ok_kind = match &o.kind {
+        Kind::Object(o) => carrier == URUK && o.portable(),
         Kind::Plate => {
             o.weight
                 <= if carrier == CLIPPY && w.knows(Ability::SuperClippy) {
@@ -128,7 +129,11 @@ pub fn can_lift(w: &World, carrier: usize, j: usize) -> bool {
     if !ok_kind {
         return false;
     }
-    // Including whatever is stacked on it: Andead (320 lb) is too much even for Uruk.
+    // The belt adds one exception. It cannot lift a whole stack or a hooked crate.
+    if j == ANDEAD && carrier == URUK && w.knows(Ability::Belt) {
+        let a = &w.heroes[ANDEAD];
+        return !a.braced && !a.hauling && a.hooked.is_none() && a.charge == Charge::Idle && w.load(j) == o.weight;
+    }
     if carrier == URUK && w.load(j) > limit {
         return false;
     }
@@ -584,7 +589,7 @@ pub fn update(w: &mut World) {
             control(w, i);
         }
     }
-    if w.bodies[JIMOTHY].alive {
+    if w.bodies[JIMOTHY].alive && w.heroes[FELYNA].familiar {
         familiar(w, JIMOTHY, FELYNA);
     }
     if w.bodies[CLIPPY].alive {
@@ -622,6 +627,10 @@ fn control(w: &mut World, i: usize) {
         }
         w.heroes[URUK].pitching = false;
     }
+    if crate::challenge::transfixed(w, i) {
+        brake(w, i);
+        return;
+    }
     if w.heroes[i].downed {
         brake(w, i);
         if w.heroes[i].claimed && w.held(i, Buttons::JUMP) && !w.bodies[i].frozen {
@@ -636,6 +645,11 @@ fn control(w: &mut World, i: usize) {
     }
     let b = &w.bodies[i];
     if b.frozen {
+        // Otto suspends Andead at the golem's head. The enchanted hammer can
+        // strike while its wielder stays frozen.
+        if i == ANDEAD && w.knows(Ability::Hammer) && w.pressed(i, Buttons::ATTACK) && spend(w, i) {
+            smash(w);
+        }
         return;
     }
     let carried = b.carried_by.is_some();
@@ -681,7 +695,9 @@ fn control(w: &mut World, i: usize) {
     // Channeling a familiar: the hero stands still, the familiar gets the input.
     if (i == FELYNA && (w.heroes[FELYNA].familiar || w.bodies[PETE].alive)) || (i == OTTO && w.bodies[CLIPPY].alive) {
         brake(w, i);
-        if w.pressed(i, Buttons::A3) {
+        if i == FELYNA && w.heroes[i].familiar && w.knows(Ability::Telefart) && w.pressed(i, Buttons::A2) {
+            telefart(w);
+        } else if w.pressed(i, Buttons::A3) {
             let fam = match i {
                 OTTO => CLIPPY,
                 _ if w.bodies[PETE].alive => PETE,
@@ -732,6 +748,9 @@ fn control(w: &mut World, i: usize) {
     walk(w, i, dx);
     throw_power(w, i);
     jump(w, i);
+    if w.pressed(i, Buttons::INTERACT) && crate::challenge::console(w, i) {
+        return;
+    }
     match i {
         URUK => uruk_actions(w),
         ANDEAD => andead_actions(w),
@@ -1267,6 +1286,23 @@ fn minions(w: &mut World) {
 }
 
 fn smash(w: &mut World) {
+    if w.knows(Ability::Hammer) {
+        let a = &w.bodies[ANDEAD];
+        let (x, y) = (a.cx(), a.bottom());
+        for b in &mut w.bodies[FIRST_ENTITY..] {
+            if b.alive
+                && !b.frozen
+                && b.carried_by.is_none()
+                && matches!(b.kind, Kind::Plate | Kind::Crate(_))
+                && (b.cx() - x).abs() <= tiles(4)
+                && (b.bottom() - y).abs() <= tiles(1)
+            {
+                b.vy = -px(4);
+                b.vx = (b.cx() - x).signum() * px(2);
+                b.facing = -b.facing;
+            }
+        }
+    }
     let b = &w.bodies[ANDEAD];
     let r = if b.facing > 0 {
         (b.right() - px(4), b.y - px(4), b.right() + px(18), b.bottom())
@@ -1300,6 +1336,38 @@ fn smash(w: &mut World) {
     w.noise(cx, cy, 4);
 }
 
+/// Exchange feet, keeping held items and pressure-plate weight at the new positions.
+/// A failed swap (including a mousehole too small for the elf) costs nothing.
+fn telefart(w: &mut World) {
+    let (f, j) = (&w.bodies[FELYNA], &w.bodies[JIMOTHY]);
+    let ready = |b: &Body| b.alive && b.grounded && !b.frozen && b.flight.is_none() && b.carried_by.is_none();
+    let fits = |a: &Body, b: &Body| {
+        let x = b.cx() - px(a.w) / 2;
+        !w.rect_blocked((x, b.bottom() - px(a.h), x + px(a.w), b.bottom()), false)
+    };
+    if !ready(f) || !ready(j) || !fits(f, j) || !fits(j, f) {
+        w.say(FELYNA, "Pfft. Both feet down. Room for an elf!", 75);
+        w.emit_at(Ev::Fizzle, FELYNA);
+        return;
+    }
+    let ends = [(f.cx(), f.bottom()), (j.cx(), j.bottom())];
+    if !spend(w, FELYNA) {
+        return;
+    }
+    for (i, (x, y)) in [JIMOTHY, FELYNA].into_iter().zip(ends) {
+        let b = &mut w.bodies[i];
+        b.x = x - px(b.w) / 2;
+        b.y = y - px(b.h);
+        b.vx = 0;
+        b.vy = 0;
+        b.support = Support::None;
+        w.emit_at(Ev::Toot(0), i);
+        w.noise(x, y - px(6), 7);
+    }
+    w.heroes[FELYNA].familiar = false;
+    w.say(FELYNA, "PFFRT!", 42);
+}
+
 fn felyna_actions(w: &mut World) {
     let form = w.heroes[FELYNA].form;
     if w.pressed(FELYNA, Buttons::A3) {
@@ -1315,6 +1383,9 @@ fn felyna_actions(w: &mut World) {
                     summon(w, PETE, FELYNA);
                     w.say(FELYNA, "Sweet Pete! Glow, baby.", 50);
                 } else if w.bodies[FELYNA].grounded {
+                    if w.bodies[JIMOTHY].alive {
+                        dismiss_familiar(w, JIMOTHY);
+                    }
                     summon(w, JIMOTHY, FELYNA);
                     w.say(FELYNA, "Jimothy! Go!", 40);
                 }
@@ -1523,6 +1594,9 @@ pub fn freeze_candidates(w: &World) -> Vec<Target> {
     for j in 0..w.bodies.len() {
         let b = &w.bodies[j];
         if j == OTTO || !b.alive || b.is_armored() || matches!(b.kind, Kind::Clippy) {
+            continue;
+        }
+        if matches!(b.kind,Kind::Object(o) if !o.freezable()) {
             continue;
         }
         if matches!(&b.kind, Kind::Boulder(r) if !r.falling) {
@@ -2278,7 +2352,11 @@ pub fn post_physics(w: &mut World) {
             w.heroes[i].climbing = false;
             w.bodies[i].fly = false;
             if w.bodies[i].vy < 0 {
-                w.bodies[i].vy = -px(3);
+                // Climbing holds stop a row below the one-way deck.
+                // Give Uruk enough lift to clear it without a timed jump.
+                let deck = i == URUK
+                    && matches!(w.challenge.as_ref().map(|c| &c.puzzle), Some(crate::challenge::Puzzle::Cardio { .. }));
+                w.bodies[i].vy = if deck { -jump_velocity(URUK) } else { -px(3) };
             }
         }
     }

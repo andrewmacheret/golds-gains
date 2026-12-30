@@ -1,0 +1,41 @@
+as otto
+walk_to 14
+cast freeze silk
+as felyna
+walk_to 8
+as uruk
+walk_to 8
+face right
+tap I
+expect carrying
+walk_to 10
+power 3
+tap JI
+wait 110
+as felyna
+walk_to 15
+face right
+tap 1
+wait 45
+tap DJ
+wait 55
+as andead
+walk_to 17
+expect andead pips 1
+walk_to 29
+face right
+tap X
+wait 30
+
+expect solved
+
+# Everyone through.
+as uruk
+walk_to 36
+as andead
+walk_to 36
+as felyna
+walk_to 36
+as otto
+walk_to 36
+until cleared within 90

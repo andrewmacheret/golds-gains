@@ -186,6 +186,7 @@ pub enum Kind {
     Jimothy,
     Clippy,
     Plate,
+    Object(crate::challenge::Object),
     Rat(RatAi),
     Archer(ArcherAi),
     Dummy(DummyAi),

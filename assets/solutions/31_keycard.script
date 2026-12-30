@@ -1,0 +1,56 @@
+also andead
+as andead
+walk_to 9
+face right
+tap I
+walk_to 15
+tap I
+walk_to 10
+as otto
+walk_to 19
+cast freeze rat
+# Jimothy takes the express route to the catwalk.
+as felyna
+walk_to 13
+tap I
+hold R 18
+wait 10
+as uruk
+walk_to 14.5
+face right
+tap I
+expect carrying
+walk_to 14
+face right
+power 3
+tap JI
+wait 100
+as felyna
+press R
+until jimothy past 26 within 210
+release
+wait 20
+tap I
+press R
+until jimothy past 31
+release
+wait 10
+tap I
+tap 2
+wait 5
+tap I
+tap DJ
+wait 65
+
+expect solved
+
+# Everyone through.
+as uruk
+walk_to 36
+as andead
+walk_to 36
+as felyna
+walk_to 36
+as otto
+walk_to 36
+until cleared within 90

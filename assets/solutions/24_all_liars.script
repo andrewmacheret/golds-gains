@@ -1,0 +1,40 @@
+# The three snakes only whisper to their chosen listeners.
+also andead
+as uruk
+walk_to 6
+as otto
+walk_to 9
+wait 80
+tap DJ
+wait 42
+as uruk
+walk_to 15
+as felyna
+walk_to 18
+wait 80
+tap DJ
+wait 42
+walk_to 21
+as uruk
+walk_to 24
+as andead
+walk_to 27
+wait 80
+tap DJ
+wait 42
+as uruk
+walk_to 18
+tap I
+
+expect solved
+
+# Everyone through.
+as uruk
+walk_to 36
+as andead
+walk_to 36
+as felyna
+walk_to 36
+as otto
+walk_to 36
+until cleared within 90

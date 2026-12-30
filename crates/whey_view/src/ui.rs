@@ -144,6 +144,8 @@ mod keys {
     pub const HAUL: &[Key] = &[(Interact, "HAUL URUK", false), (Attack, "SMASH", true), (A1, "BACK DAY", false)];
     pub const HAULING: &[Key] = &[(LeftRight, "DRAG TO HIS REFILL", false), (Interact, "LET GO", false)];
     pub const DOWNED: &[Key] = &[(Jump, "HOLD: BACK TO START", false)];
+    pub const SWAP_JIM: &[Key] =
+        &[(Move, "JIMOTHY", false), (Interact, "USE", false), (A2, "TELEFART", true), (A3, "RECALL", false)];
     pub const JIMOTHY: &[Key] = &[(Move, "JIMOTHY", false), (Interact, "USE", false), (A3, "RECALL", false)];
     pub const ELF: &[Key] = &[
         (Attack, "BELCH", true),
@@ -178,7 +180,7 @@ mod keys {
         (A3, "RAISE", true),
     ];
     #[cfg(test)]
-    pub const ALL: [&[Key]; 21] = [
+    pub const ALL: [&[Key]; 22] = [
         SET_DOWN,
         CARRY,
         CLIMB,
@@ -189,6 +191,7 @@ mod keys {
         HAULING,
         DOWNED,
         JIMOTHY,
+        SWAP_JIM,
         ELF,
         PANTHER,
         CLIPPY,
@@ -248,6 +251,7 @@ fn state_keys(w: &World, h: usize) -> &'static [Key] {
         ANDEAD if whey_sim::heroes::can_haul(w) => keys::HAUL,
         ANDEAD if w.knows(Ability::Meathooks) && whey_sim::heroes::hookable(w).is_some() => keys::HOOK,
         ANDEAD => keys::ANDEAD,
+        FELYNA if hs.familiar && w.knows(Ability::Telefart) => keys::SWAP_JIM,
         FELYNA if hs.familiar => keys::JIMOTHY,
         FELYNA if w.bodies[PETE].alive => keys::PETE,
         FELYNA => match hs.form {
@@ -348,8 +352,10 @@ pub fn top_strip(c: &mut Canvas, art: &Art, def: &RoomDef, w: &World, hud: &Hud)
         c.fill_rect_a(320 - tw / 2 - 3, 40, tw + 6, 11, ink, 220);
         c.text(320 - tw / 2, 42, t, art.color("cream"));
     }
-    if w.silver > 0 {
-        let s = format!("x{}", w.silver);
+    if matches!(w.challenge.as_ref().map(|c| &c.puzzle), Some(whey_sim::challenge::Puzzle::Mil { gold: true, .. })) {
+        draw_sprite_centred(c, art, "gold_card", 0, 627, 32, &Blit::default());
+    } else if let silver @ 1..=u32::MAX = hud.banked_silver.unwrap_or(u32::from(w.silver)) {
+        let s = format!("x{silver}");
         let tw = whey_art::canvas::text_width(&s);
         c.fill_rect_a(618 - tw, 26, tw + 20, 13, ink, 170);
         draw_sprite_centred(c, art, "silver_card", 0, 627, 32, &Blit::default());

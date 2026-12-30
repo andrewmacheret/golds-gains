@@ -155,7 +155,7 @@ fn uruk_carries_a_45_and_always_sets_it_down() {
 }
 
 #[test]
-fn andead_never_lifts_and_nobody_lifts_andead() {
+fn andead_never_lifts_and_uruk_needs_the_belt_to_lift_him() {
     let tiles_ = "\
 ########################################
 #                                      #
@@ -165,6 +165,7 @@ fn andead_never_lifts_and_nobody_lifts_andead() {
 #  UA  pF              O            e  #
 ########################################";
     let mut w = room(tiles_, "Exit(at: 'e'), Plate(at: 'p', lb: 5)");
+    w.known = ability::known_in("25_before_belt");
     idle(&mut w, 5);
     w.bodies[URUK].facing = 1;
     tap(&mut w, URUK, Buttons::INTERACT);
@@ -543,6 +544,7 @@ fn outlets_recharge_otto_every_time() {
 #[test]
 fn a_knocked_out_rat_naps_can_be_carried_and_wakes_on_noise() {
     let mut w = room(&FLAT.replace("A  ", "Ar "), "Exit(at: 'e'), Rat(at: 'r', asleep: true)");
+    w.known = ability::known_in("25_before_belt");
     idle(&mut w, 5);
     let rat = (FIRST_ENTITY..w.bodies.len()).find(|&j| w.bodies[j].is_enemy()).unwrap();
     w.bodies[rat].asleep = false;
@@ -1359,6 +1361,7 @@ const DITCH: &str = "\
 #[test]
 fn meathooks_drag_and_push_a_crate_that_drops_into_a_ditch_as_a_bridge() {
     let mut w = room(DITCH, "Exit(at: 'e'), Crate(at: 'c')");
+    w.known = ability::known_in("25_before_belt");
     idle(&mut w, 5);
     let c = first(&w, |k| matches!(k, body::Kind::Crate(_)));
     tap(&mut w, URUK, Buttons::INTERACT);

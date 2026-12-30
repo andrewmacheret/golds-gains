@@ -1,0 +1,57 @@
+as otto
+walk_to 12
+cast freeze twins
+walk_to 8
+as felyna
+walk_to 7
+tap I
+press L
+until jimothy before 3.5
+release
+tap 3
+walk_to 3
+expect felyna pips 1
+# Line up a row, then toot before the cut.
+as andead
+walk_to 12
+tap 1
+as felyna
+walk_to 20
+face right
+tap 3
+as uruk
+tap 2
+as felyna
+tap 3
+wait 165
+tap 1
+wait 12
+walk_to 3
+# Line up a row, then toot before the cut.
+as andead
+walk_to 22
+tap 1
+as felyna
+walk_to 30
+face right
+tap 3
+as uruk
+tap 2
+as felyna
+tap 3
+wait 165
+tap 1
+wait 12
+
+expect solved
+
+# Everyone through.
+as uruk
+walk_to 36
+as andead
+walk_to 36
+as felyna
+walk_to 36
+as otto
+walk_to 36
+until cleared within 90

@@ -104,10 +104,25 @@ pub enum Thing {
     Boulder,
     Winch,
     Harness,
+    BeltRun,
+    WebKnot,
+    SnakeDoor,
+    HydraHead,
+    Cowbell,
+    YogurtPool,
+    Potato,
+    Elemental,
+    KitchenPass,
+    Camera,
+    Booth,
+    Statue,
+    Alarm,
+    Snoopy,
+    Cake,
 }
 
 impl Thing {
-    pub const ALL: [Thing; 69] = [
+    pub const ALL: [Thing; 84] = [
         Thing::Lever,
         Thing::StiffLever,
         Thing::HeavyLever,
@@ -177,6 +192,21 @@ impl Thing {
         Thing::Boulder,
         Thing::Winch,
         Thing::Harness,
+        Thing::BeltRun,
+        Thing::WebKnot,
+        Thing::SnakeDoor,
+        Thing::HydraHead,
+        Thing::Cowbell,
+        Thing::YogurtPool,
+        Thing::Potato,
+        Thing::Elemental,
+        Thing::KitchenPass,
+        Thing::Camera,
+        Thing::Booth,
+        Thing::Statue,
+        Thing::Alarm,
+        Thing::Snoopy,
+        Thing::Cake,
     ];
 
     /// What the object is, for `docs/BARKS.md`.
@@ -249,6 +279,21 @@ impl Thing {
             Thing::Spotter => "Globold spotter (nothing it spots can be knocked out)",
             Thing::Boulder => "Falling boulder (freeze it for a foothold)",
             Thing::Winch => "Belay winch (Uruk cranks it from the deck)",
+            Thing::BeltRun => "Generator treadmill",
+            Thing::WebKnot => "Web junction",
+            Thing::SnakeDoor => "Bisnakeles door",
+            Thing::HydraHead => "Hydra necks",
+            Thing::Cowbell => "Class reset bell",
+            Thing::YogurtPool => "Yogurt pool",
+            Thing::Potato => "Couch Potato",
+            Thing::Elemental => "Flame elemental",
+            Thing::KitchenPass => "Kitchen counter",
+            Thing::Camera => "Security camera",
+            Thing::Booth => "Cancellation booth",
+            Thing::Statue => "Muscle statue",
+            Thing::Alarm => "Emergency button",
+            Thing::Snoopy => "Mechanical shield",
+            Thing::Cake => "Kransekake tower",
             Thing::Harness => "Harness (Andead anchors it, then rides last)",
             Thing::Seesaw => "Seesaw (drop onto the up end to launch the down end; frozen, it's a step)",
         }
@@ -305,6 +350,16 @@ pub fn andead_acts_on(t: Thing) -> bool {
         | Thing::BluePad
         | Thing::Spotter
         | Thing::Harness
+        | Thing::BeltRun
+        | Thing::SnakeDoor
+        | Thing::HydraHead
+        | Thing::Cowbell
+        | Thing::YogurtPool
+        | Thing::Camera
+        | Thing::Booth
+        | Thing::Statue
+        | Thing::Snoopy
+        | Thing::Cake
         | Thing::Seesaw => true,
         Thing::Buzzer
         | Thing::Bell
@@ -343,6 +398,11 @@ pub fn andead_acts_on(t: Thing) -> bool {
         | Thing::Waiver
         | Thing::Boulder
         | Thing::Winch
+        | Thing::WebKnot
+        | Thing::Potato
+        | Thing::Elemental
+        | Thing::KitchenPass
+        | Thing::Alarm
         | Thing::Fist
         | Thing::Sand
         | Thing::Brody => false,
@@ -612,6 +672,7 @@ pub fn pickups(w: &World) -> Vec<(usize, Thing)> {
 
 fn body_thing(b: &Body) -> Option<Thing> {
     match &b.kind {
+        Kind::Object(_) => None,
         Kind::Plate => Some(Thing::WeightPlate),
         Kind::Dummy(d) if d.costume => Some(Thing::CostumeDummy),
         Kind::Dummy(d) if !d.id.is_empty() => Some(Thing::ExamDummy),
@@ -744,6 +805,42 @@ pub fn spots(w: &World) -> Vec<Spot> {
         && needs_lift
     {
         v.push(Spot { thing: Thing::Harness, rect: tile_rect(b.x - 1, b.floor - 2, 3, 2) });
+    }
+    if let Some(c) = &w.challenge
+        && !c.solved
+    {
+        use crate::challenge::Puzzle::*;
+        let mut spot = |thing, x, y| v.push(Spot { thing, rect: tile_rect(x, y, 1, 1) });
+        match &c.puzzle {
+            Cardio { power: 0, .. } => spot(Thing::BeltRun, 20, 19),
+            Web { burnt: 0, .. } => spot(Thing::WebKnot, 13, 12),
+            Liars { heard, .. } => {
+                for i in 0..3 {
+                    if heard & (1 << i) == 0 {
+                        spot(Thing::SnakeDoor, 9 + 9 * i, 15);
+                    }
+                }
+            }
+            Hydra { row, cut: 0, .. } => spot(Thing::HydraHead, 18 + 10 * (*row as i32), 18),
+            Class { .. } => spot(Thing::Cowbell, 7, 19),
+            Yoga { card: crate::challenge::Card::Pool } => spot(Thing::YogurtPool, 11, 16),
+            Couch { remote: crate::challenge::Remote::Potato, .. } => spot(Thing::Potato, 15, 17),
+            Dance { flames, .. } => {
+                for (i, col) in [14, 22].into_iter().enumerate() {
+                    if flames[i] {
+                        spot(Thing::Elemental, col, 19);
+                    }
+                }
+            }
+            Kitchen { .. } => spot(Thing::KitchenPass, 23, 19),
+            Keycard { .. } => spot(Thing::Camera, 13, 18),
+            Quota { out: false, .. } => spot(Thing::Booth, 20, 18),
+            Statues { dial, .. } if *dial != 1 => spot(Thing::Statue, 30, 19),
+            Panic { .. } => spot(Thing::Alarm, 6, 19),
+            Dod { stage: 1..=4, .. } => spot(Thing::Snoopy, 21, 18),
+            Mil { stage: 1..=4, .. } => spot(Thing::Cake, 19, 18),
+            _ => {}
+        }
     }
     for (thing, rect) in crate::squeak::marks(w) {
         v.push(Spot { thing, rect });

@@ -93,6 +93,7 @@ impl Runner {
         Ok(match head {
             "not" => !self.cond(rest)?,
             "cleared" => w.cleared,
+            "solved" => w.challenge.as_ref().is_some_and(|c| c.solved),
             "tick" => w.tick >= num::<u32>(rest.first(), "tick")?,
             "bag" => match *rest.first().ok_or("bag low|frozen")? {
                 "low" => crate::bag::low(w).ok_or("no bag")?,
@@ -323,6 +324,9 @@ impl Runner {
                     return n.parse() == Ok(j);
                 }
                 let k = &self.w.bodies[j].kind;
+                if let Kind::Object(o) = k {
+                    return format!("{o:?}").eq_ignore_ascii_case(spec);
+                }
                 matches!(
                     (spec, k),
                     ("rat", Kind::Rat(_))

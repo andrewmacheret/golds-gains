@@ -1,0 +1,61 @@
+also andead
+as felyna
+walk_to 25
+tap I
+press R
+until jimothy past 30
+release
+wait 145
+tap I
+tap 2
+wait 10
+face right
+tap 1
+as otto
+walk_to 9
+cast freeze shield
+as uruk
+walk_to 17
+face right
+tap X
+wait 30
+as andead
+walk_to 21
+face right
+tap X
+wait 45
+as otto
+cast freeze watch
+as andead
+walk_to 20
+walk_to 22
+face right
+tap X
+wait 42
+walk_to 19
+as uruk
+walk_to 15
+tap I
+expect carrying
+walk_to 22
+face right
+power 0
+tap I
+wait 15
+walk_to 18
+as andead
+walk_to 22
+tap I
+
+expect solved
+
+# Everyone through.
+as uruk
+walk_to 36
+as andead
+walk_to 36
+as felyna
+walk_to 36
+as otto
+walk_to 36
+until cleared within 90

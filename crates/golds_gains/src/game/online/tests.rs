@@ -491,15 +491,51 @@ fn four_players_clear_bouldering_online() {
     // while his online player is standing still.
     let src = std::fs::read_to_string(host.assets.join("solutions/21_bouldering.script")).unwrap();
     let src = format!("as andead\ntap 1\n{}", src.replace("walk_to 15", "tap 1\nwalk_to 15"));
-    let (frames, _) = whey_sim::script::compile(&host.def, &src).unwrap();
+    clear_with_party(p, &src);
+}
+
+#[test]
+fn four_players_trade_for_gold_online() {
+    let mut p = Party::new(3);
+    assert!(p.games[0].load_room(35));
+    p.start();
+    p.assert_agree();
+    let src = std::fs::read_to_string(p.games[0].assets.join("solutions/36_mil.script")).unwrap();
+    clear_with_party(p, &src);
+}
+
+fn clear_with_party(mut p: Party, src: &str) {
+    let host = &p.games[0];
+    let (frames, _) = whey_sim::script::compile(&host.def, src).unwrap();
     let seats = host.seats();
     for input in frames {
         for (seat, hero) in seats.iter().enumerate() {
-            p.held[seat] = input[hero.unwrap()].unwrap_or_default();
+            // Solo Uruk keeps pitching while the player switches to Felyna.
+            // In co-op his player keeps holding the pitch button.
+            let h = hero.unwrap();
+            if h == whey_sim::heroes::URUK && input[h].is_none() && p.held[seat] == Buttons::A3 {
+                continue;
+            }
+            p.held[seat] = input[h].unwrap_or_default();
         }
         p.run(1);
     }
     p.held.fill(Buttons::NONE);
     p.run(90);
     assert!(p.games.iter().all(|g| matches!(g.screen, Screen::Cleared { .. })), "{:?}", p.screens());
+}
+
+#[test]
+fn the_party_sees_only_the_hosts_earned_silver() {
+    let mut party = Party::new(1);
+    let host = &mut party.games[0];
+    host.slot = Some(0);
+    host.progress.clear(&host.rooms, 15, 1);
+    host.progress.reach(&host.rooms, 34);
+    assert!(host.load_room(34));
+    party.start();
+    party.assert_agree();
+    for g in &party.games {
+        assert_eq!(g.hud().banked_silver, Some(1));
+    }
 }

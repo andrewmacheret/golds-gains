@@ -13,6 +13,7 @@ pub mod barks;
 pub mod body;
 pub mod bouldering;
 pub mod brody;
+pub mod challenge;
 pub mod chorus;
 pub mod enemies;
 pub mod fixed;

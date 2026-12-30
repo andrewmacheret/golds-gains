@@ -1,0 +1,106 @@
+also andead
+as otto
+walk_to 9
+cast freeze disc
+as uruk
+walk_to 11
+tap J
+until grounded
+hold 3 12
+as felyna
+walk_to 16
+face right
+tap 2
+wait 5
+as uruk
+tap DJ
+wait 50
+# Jimothy takes the express route to the catwalk.
+as felyna
+walk_to 13
+tap I
+hold R 18
+wait 10
+as uruk
+walk_to 14.5
+face right
+tap I
+expect carrying
+walk_to 14
+face right
+power 3
+tap JI
+wait 100
+as felyna
+press R
+until jimothy past 30 within 210
+release
+wait 20
+tap 2
+wait 5
+face right
+tap 1
+tap DJ
+wait 60
+as otto
+cast freeze ring
+as uruk
+walk_to 19
+walk_to 16
+face right
+tap X
+wait 20
+as andead
+walk_to 23
+face right
+tap X
+wait 45
+as felyna
+walk_to 16
+tap DI
+hold L 15
+tap 3
+walk_to 17
+face right
+tap 2
+wait 8
+tap 1
+wait 50
+as andead
+walk_to 22
+as uruk
+walk_to 22
+tap I
+expect carrying
+walk_to 15
+face right
+power 3
+as otto
+walk_to 19
+cast freeze andead
+as uruk
+tap JI
+wait 70
+as andead
+tap X
+wait 35
+as felyna
+walk_to 17
+walk_to 20
+face right
+tap 1
+walk_to 31
+tap I
+
+expect solved
+
+# Everyone through.
+as uruk
+walk_to 36
+as andead
+walk_to 36
+as felyna
+walk_to 36
+as otto
+walk_to 36
+until cleared within 90

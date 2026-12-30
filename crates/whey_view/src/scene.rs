@@ -302,7 +302,8 @@ pub fn mechanisms(c: &mut Canvas, art: &Art, w: &World, formulas: bool) {
     // Exit.
     let (ex0, ey0, ex1, ey1) = w.exit;
     let inside = (0..4).filter(|&h| w.bodies[h].overlaps_rect(w.exit) && !w.heroes[h].downed).count();
-    let exit_spr = if inside > 0 || w.cleared { "exit.open" } else { "exit.closed" };
+    let locked = w.challenge.as_ref().is_some_and(|c| !c.solved);
+    let exit_spr = if !locked && (inside > 0 || w.cleared) { "exit.open" } else { "exit.closed" };
     let ecx = to_px(ex0 + ex1) / 2;
     draw_sprite(c, art, exit_spr, w.tick, ecx, to_px(ey1) + OY - 1, &Blit::default());
     // Squeak's red corner and blue pad: coloured mats on the floor.
@@ -316,7 +317,8 @@ pub fn mechanisms(c: &mut Canvas, art: &Art, w: &World, formulas: bool) {
         c.fill_rect_a(x0, y1 - 3, x1 - x0, 3, col, 200);
         c.fill_rect_a(x0, y1 - 12, x1 - x0, 9, col, 40);
     }
-    let label = format!("{inside}/4");
+    let label = if locked { "LOCKED".into() } else { format!("{inside}/4") };
+    crate::challenge::draw(c, art, w, formulas);
     let lw = whey_art::canvas::text_width(&label);
     c.text_outline(ecx - lw / 2, to_px(ey0) + OY - 10, &label, if inside == 4 { teal } else { cream }, ink);
 
@@ -620,6 +622,7 @@ fn body_sprite(w: &World, i: usize, fx: &Fx) -> (String, u32, i32) {
         Kind::Seesaw(ai) => (s(if ai.low_left { "seesaw.left" } else { "seesaw.right" }), 0, 0),
         Kind::Squeak(ai) => (s("squeak.idle"), if ai.out { 0 } else { anim }, if ai.out { 90 } else { 0 }),
         Kind::Boulder(_) => (s("boulder"), 0, 0),
+        Kind::Object(o) => (s(crate::challenge::sprite(*o, w)), anim, 0),
         Kind::Fist(f) => {
             use whey_sim::squeak::Punch;
             let punching = matches!(f.punch, Punch::Slam | Punch::Hold(_)) || b.frozen;
@@ -905,6 +908,9 @@ const HALO_FLOOR: i32 = 196;
 /// that are still shut, and the exit.
 fn glint_spots(w: &World) -> Vec<(i32, i32, i32, i32)> {
     let mut v = Vec::new();
+    if matches!(w.challenge.as_ref().map(|c| &c.puzzle), Some(whey_sim::challenge::Puzzle::Mil { stage: 5, .. })) {
+        v.push((14 * TILE, 18 * TILE + OY, 3 * TILE, 2 * TILE));
+    }
     for l in &w.levers {
         v.push((l.tx * TILE, l.ty * TILE + OY, TILE, TILE));
     }

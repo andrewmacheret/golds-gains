@@ -238,7 +238,11 @@ impl Game {
     /// After the finale's clear, in a save slot: the ending (once per slot), then the
     /// credits. Returns false elsewhere, so the plain end screen shows.
     pub(super) fn play_ending(&mut self) -> bool {
-        if self.slot.is_none() || self.room_codes().get(self.room_idx).copied().flatten() != Some(scenes::FINALE) {
+        if self.slot.is_none()
+            || !self.progress.cleared.contains(&self.def.key)
+            || self.progress.missing_silver(&self.rooms).is_some()
+            || self.room_codes().get(self.room_idx).copied().flatten() != Some(scenes::FINALE)
+        {
             return false;
         }
         let queue: Vec<usize> = self

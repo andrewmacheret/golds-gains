@@ -89,6 +89,10 @@ fn default_one() -> f32 {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum EntityDef {
+    Object {
+        at: char,
+        kind: crate::challenge::Object,
+    },
     Lever {
         at: char,
         id: String,
@@ -422,7 +426,8 @@ impl Refill {
 impl EntityDef {
     pub fn at(&self) -> char {
         match self {
-            EntityDef::Lever { at, .. }
+            EntityDef::Object { at, .. }
+            | EntityDef::Lever { at, .. }
             | EntityDef::Button { at, .. }
             | EntityDef::Scale { at, .. }
             | EntityDef::Gate { at, .. }
@@ -585,6 +590,9 @@ impl RoomDef {
         }
         if exits != 1 {
             return Err(RoomError(format!("{key}: needs exactly one Exit, found {exits}")));
+        }
+        if let Some(challenge) = crate::challenge::Challenge::new(key) {
+            challenge.validate(&file.entities).map_err(|reason| RoomError(format!("{key}: {reason}")))?;
         }
         Ok(RoomDef {
             key: key.to_string(),

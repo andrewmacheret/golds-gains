@@ -1,0 +1,70 @@
+# Follow the gates. The outside steps are free.
+as andead
+face right
+tap J
+until grounded within 90
+as uruk
+face right
+tap J
+until grounded within 90
+as andead
+face left
+tap J
+until grounded within 90
+as uruk
+face right
+tap J
+until grounded within 90
+as andead
+face left
+tap J
+until grounded within 90
+as felyna
+face right
+tap J
+until grounded within 90
+as andead
+face left
+tap J
+until grounded within 90
+as andead
+face left
+tap J
+until grounded within 90
+as otto
+face left
+tap J
+until grounded within 90
+as andead
+face right
+tap J
+until grounded within 90
+as andead
+face right
+tap J
+until grounded within 90
+as otto
+face left
+tap J
+until grounded within 90
+as andead
+face left
+tap J
+until grounded within 90
+as felyna
+face right
+tap J
+until grounded within 90
+
+expect solved
+
+# Everyone through.
+as uruk
+walk_to 36
+as andead
+walk_to 36
+as felyna
+walk_to 36
+as otto
+walk_to 36
+until cleared within 90

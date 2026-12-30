@@ -1,0 +1,46 @@
+also andead
+as andead
+walk_to 11
+tap DJ
+wait 55
+walk_to 13
+hold U 42
+tap J
+wait 65
+walk_to 18
+as felyna
+walk_to 30
+tap 3
+as uruk
+walk_to 15
+face right
+tap I
+expect carrying
+power 2
+tap I
+wait 200
+as otto
+walk_to 23
+cast freeze dog
+wait 5
+tap 3
+press U
+until clippy above 8 within 140
+release
+tap I
+tap 3
+as felyna
+tap 3
+
+expect solved
+
+# Everyone through.
+as uruk
+walk_to 36
+as andead
+walk_to 36
+as felyna
+walk_to 36
+as otto
+walk_to 36
+until cleared within 90

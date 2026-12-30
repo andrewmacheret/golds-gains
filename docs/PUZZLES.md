@@ -1,8 +1,8 @@
-# Golds Gains: No Whey Out: Puzzle Bible (Stage 4 draft)
+# Golds Gains: No Whey Out: Puzzle Bible
 
 This is the room-by-room plan for the whole game: 27 puzzle rooms and 9 bosses or set pieces, from the lobby to MIL. Each entry gives the "aha," the setup, the one intended solution, each hero's job, what stops the shortcuts, and how every mistake can be undone without restarting the room.
 
-> **Status:** v3, **approved with changes** and reconciled with prototype revision 5. Rooms marked **BUILT** already exist in the prototype. Stage 4 batch 1 built the whole Prologue and Zone 1 (P1–1-B2), and §4–§5 describe those rooms as built.
+> All 36 rooms are built. The solution scripts and replays in `assets/solutions/` show the exact route for each room.
 >
 > **Your decisions:**
 > - 36 rooms.
@@ -130,23 +130,23 @@ Changes from the GDD:
 | 3-3 | Seesaw Session | room | 4 | **BUILT** |
 | 3-B | Ringmaster Squeak | boss | 4 | **BUILT** |
 | 4-1 | Bouldering | room | 3 | **BUILT** |
-| 4-2 | Treadmillipede | room | 4 | new |
-| 4-3 | Web Design | room | 5 | new |
-| 4-4 | All Liars | room (riddle) | 4 | new |
-| 4-B | Hydra-Shawn | boss | 5 | new |
-| 5-1 | Step Class | room | 4 | new |
-| 5-2 | Hot Yoga | room | 4 | new |
-| 5-3 | Couch Potato | room | 4 | new |
-| 5-S | Matchmaking | set piece | 4 | new |
-| 5-B | Rybak's Kitchen | boss | 5 | new |
-| 6-1 | Keycard | room | 4 | new |
-| 6-2 | Quasit Quota | room | 5 | new |
-| 6-3 | Statue Garden | room (riddle) | 4 | new |
-| 6-4 | Panic Button | room | 5 | new |
-| 6-B | DOD | boss | 5 | new |
-| F | MIL | finale | 5 | new |
+| 4-2 | Treadmillipede | room | 4 | **BUILT** |
+| 4-3 | Web Design | room | 5 | **BUILT** |
+| 4-4 | All Liars | room (riddle) | 4 | **BUILT** |
+| 4-B | Hydra-Shawn | boss | 5 | **BUILT** |
+| 5-1 | Step Class | room | 4 | **BUILT** |
+| 5-2 | Hot Yoga | room | 4 | **BUILT** |
+| 5-3 | Couch Potato | room | 4 | **BUILT** |
+| 5-S | Matchmaking | set piece | 4 | **BUILT** |
+| 5-B | Rybak's Kitchen | boss | 5 | **BUILT** |
+| 6-1 | Keycard | room | 4 | **BUILT** |
+| 6-2 | Quasit Quota | room | 5 | **BUILT** |
+| 6-3 | Statue Garden | room (riddle) | 4 | **BUILT** |
+| 6-4 | Panic Button | room | 5 | **BUILT** |
+| 6-B | DOD | boss | 5 | **BUILT** |
+| F | MIL | finale | 5 | **BUILT** |
 
-That's about 36 entries at roughly 8–10 minutes each, so a first playthrough runs about **5–6 hours**.
+That's 36 entries at roughly 8–10 minutes each, so a first playthrough runs about **5–6 hours**.
 
 ---
 
@@ -819,7 +819,7 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
   - Uruk cranks from the deck. Brace Andead on the plate so he stays put when you swap. Felyna and Otto can ride together or separately. If the anchor moves off, the riders drop safely and can try again.
   - Once both are up, the plate reads SOLO. Brace Andead in the sling, switch to Uruk and crank once more.
 
-### 4-2 · Treadmillipede ★4 (new)
+### 4-2 · Treadmillipede ★4
 *Teaches the treadmill generator: Andead charging on a treadmill never arrives, so he runs forever and powers it.*
 - **Setup:**
   - A slow **treadmillipede**, a bug with a conveyor on its back, paces a gap.
@@ -842,7 +842,7 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
 - **If it goes wrong:** a knocked-out Spike naps, so carry him back and wake him again.
 - **Sign:** "CARDIO IS JUST RUNNING AWAY FROM NOTHING."
 
-### 4-3 · Web Design ★5 (new)
+### 4-3 · Web Design ★5
 *Teaches chain-burning webs: fire spreads along connected strands, and frozen strands don't burn.*
 - **Setup:**
   - A web lattice holds up three things:
@@ -862,10 +862,10 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
   - Uruk: the throw.
   - Felyna: the burn.
   - Andead: SMASH.
-- **If it goes wrong:** a burned bridge is regrown by the spiders when nobody is on it, after a reset of that web section only. Felyna refills at the beans by the entrance.
+- **If it goes wrong:** a burned bridge is regrown by the spiders after two seconds. Felyna refills at the beans by the entrance.
 - **Sign:** "WEB DESIGN BY MOTHER. 5 STARS. NO NOTES."
 
-### 4-4 · All Liars ★4 (riddle room, new)
+### 4-4 · All Liars ★4 (riddle room)
 *The Bisnakeles campaign riddle.*
 - **Setup:**
   - Three doors, each with a bisnakeles that speaks only to one hero:
@@ -874,9 +874,10 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
     - C speaks to Andead, in pictogram speech bubbles.
   - Each listening spot needs a teammate's help to reach.
   - The doors are stiff.
-- **The logic:** the statements are written so that **exactly one consistent world exists, and in it all three lie**, which points to a single safe door. The build's solver test proves this.
-- **Roles:** Otto, Felyna and Andead each hear one clue. Uruk carries the heroes to the listening spots and opens the chosen door.
-- **If it goes wrong:** a wrong door drops whoever opened it into a rat pit for a short scuffle, and a ladder leads back. It's never a restart.
+- **Clues in this build** (the campaign notes give the premise). A claims that B tells the truth or A is the exit. B claims that C tells the truth or C is the exit. C shows “A honest AND C lying.” Only B can be the exit.
+- **The logic:** the statements are written so that **exactly one consistent world exists, and in it all three lie**, which points to a single safe door. The solver test checks all 24 combinations of truth values and door choices.
+- **Roles:** Otto, Felyna and Andead each hear one clue. Uruk works each foot pump while the right listener stands at the door. He opens the chosen door.
+- **If it goes wrong:** a wrong door drops whoever opened it into a rat pit with a ladder back. It's never a restart.
 - **Sign:** "THE BISNAKELES: HONEST SINCE NEVER."
 
 ### 4-B · Hydra-Shawn ★5 (boss; rewards the Belt of Hydra Ron)
@@ -890,8 +891,8 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
   1. Otto freezes the two heads guarding the pantry vent.
   2. Jimothy runs the vent and opens the pantry hatch. The beans are fixed in place, so Felyna can now walk in and refill.
   3. Panther Felyna stands as the "nearest hero" in the right spot, so the remaining necks line up.
-  4. Uruk commands "SMASH!" and Andead charges along the line.
-  5. Felyna (as an elf; she shifted earlier, away from the stumps) turns her back on the stumps and burns the whole row at once.
+  4. Uruk uses Command with Andead on START and the panther on PAW. Andead winds up and charges along the line.
+  5. Shift back to elf during the wind-up so the toot precedes the cut. Burn the exposed row with one flame.
   6. Repeat for the remaining heads.
 - **Roles:**
   - Otto: the freezes.
@@ -905,17 +906,17 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
 
 ## 9. Zone 5: Studio, Spa & Kitchen
 
-### 5-1 · Step Class ★4 (new)
+### 5-1 · Step Class ★4
 *Barbarella's jazzercise class: hopping dumbbells, a Sokoban-style puzzle.*
 - **Rules:**
   - Four animated dumbbells, each color-coded to one hero.
   - When **that hero jumps**, their dumbbell hops one tile in the direction the hero is facing.
   - Four plates need four dumbbells.
-- **Solution:** a single move sequence. Every hero's jumps steer their own dumbbell, so everyone is essential.
+- **Solution:** one shortest sequence of 14 moves. The breadth-first search in `campaign.rs` counts shortest paths on the actual gate layout. Every hero's jumps steer their own dumbbell, so everyone is essential.
 - **If it goes wrong:** Barbarella's **"From the top!" cowbell** puts the dumbbells back where they started. This isn't a room restart: heroes and refills stay put. The soft-lock test counts it as recovery.
 - **Sign:** "AND FIVE, SIX, SEVEN, EIGHT, AND SQUAT!"
 
-### 5-2 · Hot Yoga ★4 (new; Silver #2)
+### 5-2 · Hot Yoga ★4 (Silver #2)
 *Yogurt, the yoga slime, and her two-headed dog.*
 - **Rules:**
   - **Upward Dog** fetches anything thrown on its left and carries it **up** to its bed on the top shelf.
@@ -935,7 +936,7 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
 - **If it goes wrong:** if the card goes down, Andead dives again.
 - **Sign:** "NAMASTAY OUT OF THE YOGURT."
 
-### 5-3 · Couch Potato ★4 (new)
+### 5-3 · Couch Potato ★4
 *A procrastination aura: anyone inside it sits and watches TV, and the channel decides what happens.*
 - **Rules:** the channel controls who reacts.
   - **Nature doc** transfixes Felyna.
@@ -989,7 +990,7 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
 
 ## 10. Zone 6: Server Room & Storeroom
 
-### 6-1 · Keycard ★4 (new; teaches Telefart)
+### 6-1 · Keycard ★4 (teaches Telefart)
 *Teaches Telefart: a raccoon can reach the reader, but only a person can swipe.*
 - **Setup:**
   - The exit's card reader is on a high server catwalk.
@@ -1003,7 +1004,7 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
   3. Uruk throws Jimothy into the high vent.
   4. Jimothy steals the keycard and sets it down at the reader.
   5. Felyna **Telefarts**: she's now on the catwalk, and Jimothy is down by the team. *PFFRT.* Chet wakes, but he's frozen.
-  6. Felyna swipes, and the exit opens. She climbs down the catwalk's drop ladder.
+  6. Felyna swipes, and the exit opens. She drops through the open hatch.
 - **Roles:**
   - Andead: the rack.
   - Otto: Freeze.
@@ -1018,7 +1019,7 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
   - Felyna refills at the Gassy Cola by the door.
 - **Sign:** "AUTHORIZED PERSONNEL ONLY. YOU ARE NOT A PERSONNEL."
 
-### 6-2 · Quasit Quota ★5 (new)
+### 6-2 · Quasit Quota ★5
 - **Rules:**
   - Three invisible quasit sales reps (Qzar, Kmart and Xfinity) drift toward Uruk.
   - Any quasit that reaches him **recruits** him: he stands there nodding, and they pin themselves in place to keep pitching.
@@ -1038,7 +1039,7 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
   - Otto: Show Formulas.
 - **Sign:** "ASK US ABOUT SILVER MEMBERSHIP! (PLEASE DON'T.)"
 
-### 6-3 · Statue Garden ★4 (riddle room, new)
+### 6-3 · Statue Garden ★4 (riddle room)
 - **Setup:** two muscle statues ask the campaign riddles.
   - Riddle 1's answer is **weights**: a plate placed on the plinth.
   - Riddle 2 is the ants on the 1-meter table. The answer, **1 second**, is set on a dial.
@@ -1054,7 +1055,7 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
 - **If it goes wrong:** a wrong answer just gets a flex and a "nope."
 - **Sign:** "WE ARE THE GAINS. ANSWER OR DON'T SKIP LEG DAY."
 
-### 6-4 · Panic Button ★5 (new)
+### 6-4 · Panic Button ★5
 *Nobody press it. Then press it.*
 - **Rule:** the emergency exit only opens during an alarm, and the alarm is noise that wakes everything.
 - **Setup:** the big red button sits in the sealed manager's booth, which can only be reached through a vent. It needs a firm press, and raccoons can't press it.
@@ -1065,7 +1066,7 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
   - Uruk parks Andead in line with the glass with "HERE!".
 - **Then:**
   1. Felyna **Telefarts** into the booth and presses the button.
-  2. The rats wake, Andead charges, and he slides along the grease straight through the glass.
+  2. The swap wakes the guard. Andead slides along the grease through the glass. The button press and the break can happen in either order during the eight-second alarm.
   3. The exit and the booth's hatch open.
 - **Roles:**
   - Otto: grease and the Staff.
@@ -1073,7 +1074,7 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
   - Uruk: Command.
   - Andead: the charge.
 - **The trap:** doing it in the wrong order. Any early noise, including the Telefart itself, wakes the rats before the path is greased.
-- **If it goes wrong:** the alarm resets once everyone is clear.
+- **If it goes wrong:** the alarm resets the glass and moves stranded heroes clear.
 - **Sign:** "DO NOT PRESS. SERIOUSLY. WE MEAN IT. (IT'S RIGHT THERE.)"
 
 ### 6-B · DOD ★5 (boss; Hammer of Measure Twice, Silver #4 and the keys)
@@ -1113,7 +1114,7 @@ That's about 36 entries at roughly 8–10 minutes each, so a first playthrough r
 
 ---
 
-## 12. New mechanics the build needs
+## 12. Mechanics by room
 
 | Mechanic | First room | Notes |
 |---|---|---|
@@ -1209,3 +1210,10 @@ Design calls the build made without the user, for review. Each keeps the room's 
 - **Fine Print fix (user playtest):** Otto couldn't read the clauses from where players stand, the door waited on the chalk even with all four plates ticked, and nothing said to chalk the rules. Now reading measures to the clause's whole line of text and needs no Show Formulas toggle; the door's condition is just the signing; plate ticks appear only when it's signed; the invisible-ink clause says so and shimmers, and chalking it is optional.
 - **Spotters pitch (user playtest):** the user wanted Uruk's MLM Pitch, not a Chalk Bullet, to deal with the loft spotter, and Felyna to explain why her fire and gas fail. B and C now wear safety gear (chalk and a nose clip). After about 1¼ s of pitch, an unspotted B signs up and sits with the brochure (asleep to the sim; noise wakes him like any sleeper). The solution swaps Uruk's chalk for the pitch, and the replay was re-recorded. Speech bubbles everywhere now stay below the hero cards, and they sit side by side when there's no room to stack.
 - **Squeak hat and pitch (user playtest):** Uruk's Chalk Bullet now visibly bounces off Squeak's top hat (a *tink*), and Uruk says "It bounced off his hat! Need something stronger." on the first hit and on every fourth after that. Uruk's MLM Pitch reaches Squeak from anywhere on the gallery. Squeak turns it down ("A pyramid? Darling, I RUN a circus."), and Uruk answers "...is that a no on the triangle?". Neither has any mechanical effect, so the solution is unchanged. The replay was re-recorded only because the state hash changed.
+
+
+### Completing the campaign
+
+- Rooms 22–36 store their puzzle state in `World::challenge`. The goal latches, so the party can regroup after solving it. Return hatches use Down + Jump. DOD's clock loops if it expires.
+- Silver comes from four distinct clears in the host's slot. Skipping or watching a Silver room leaves that card unearned. The finale checks the slot on entry, and the trade consumes the room's four cards. This keeps practice and replays independent of the save.
+- Each new room has a walkthrough, a recorded replay and a test replaying the inputs four more times, each time with a different hero absent. The finale also runs with a host and three guests on a simulated network.

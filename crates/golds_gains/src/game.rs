@@ -480,9 +480,17 @@ impl Game {
 
     fn next_room(&mut self) {
         self.rooms = whey_sim::room_files(&self.assets);
-        if self.room_idx + 1 < self.rooms.len() && self.load_room(self.room_idx + 1) {
+        let requested = self.room_idx + 1;
+        let next = if self.slot.is_some() { self.campaign_room(&self.progress, requested) } else { requested };
+        if requested < self.rooms.len() {
+            if !self.load_room(next) {
+                return;
+            }
             self.show_card();
             self.play_room_scenes();
+            if next != requested {
+                self.toast(format!("MIL NEEDS FOUR SILVER. GET ONE IN ROOM {}", next + 1));
+            }
         } else {
             self.save_recording();
             if !self.play_ending() {
@@ -601,6 +609,7 @@ impl Game {
             players,
             reset_hold: (self.reset_hold * 255 / RESET_HOLD_TICKS).min(255) as u8,
             status,
+            banked_silver: self.banked_silver(),
             room_no: self.room_idx,
             room_count: self.rooms.len(),
             card: match self.showing() {
@@ -1908,6 +1917,22 @@ mod tests {
         g.screen = Screen::Credits { t: 0 };
         click(&mut g, FrameInput { pause: true, ..idle() });
         assert!(matches!(g.screen, Screen::Menu { .. }));
+    }
+
+    #[test]
+    fn the_finale_needs_four_earned_cards_and_a_real_clear() {
+        let mut g = slot_lobby();
+        g.progress.reach(&g.rooms, 35);
+        for i in [15, 26, 29, 34] {
+            assert_eq!(g.campaign_room(&g.progress, 35), i);
+            g.progress.clear(&g.rooms, i, 1);
+        }
+        assert_eq!(g.campaign_room(&g.progress, 35), 35);
+        assert!(g.load_room(35));
+        assert!(!g.play_ending(), "skipping MIL isn't a win");
+        g.progress.clear(&g.rooms, 35, 0);
+        assert!(g.play_ending());
+        assert_eq!(g.scene_at().unwrap().0, "ending");
     }
 
     #[test]

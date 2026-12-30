@@ -108,6 +108,13 @@ pub const HEROES: [HeroHelp; 4] = [
                 Pip,
                 "DOWNED FRIENDS WITHIN 4 TILES GET UP, EVEN THROUGH WALLS. FREE IF NOBODY IS DOWN.",
             ),
+            learned(
+                &[Act::Interact],
+                "HYDRA BELT",
+                Free,
+                "LIFT AND THROW ANDEAD TOO. HE MUST STAND UP AND LET GO OF HIS HOOKS.",
+                whey_sim::Ability::Belt,
+            ),
             ab(&[Act::A2], "COMMAND", Free, "SHOUT AT ANDEAD: COME HERE, HEEL, OR STOP CHARGING."),
             learned(
                 &[Act::A3],
@@ -143,7 +150,13 @@ pub const HEROES: [HeroHelp; 4] = [
                 "HOOK A 200 LB CRATE BESIDE HIM; {LR} DRAGS OR PUSHES IT. OVER A GAP IT DROPS IN AS A BRIDGE.",
                 whey_sim::Ability::Meathooks,
             ),
-            ab(&[], "320 LB", Free, "LIFTS NOTHING (HAULING URUK ASIDE), AND NOBODY CAN LIFT HIM. NOT EVEN URUK."),
+            learned(
+                &[Act::Attack],
+                "HAMMER",
+                Pip,
+                "SMASH LAUNCHES NEARBY OBJECTS. CAN STRIKE EVEN WHILE FROZEN.",
+                whey_sim::Ability::Hammer,
+            ),
         ],
     },
     HeroHelp {
@@ -179,6 +192,13 @@ pub const HEROES: [HeroHelp; 4] = [
                 Free,
                 "AS AN ELF: A GLOWING SLUG. HOLD A WAY: HE FOLLOWS FLOORS, WALLS AND CEILINGS ROUND CORNERS AND LIGHTS THE DARK. SALT SENDS HIM HOME.",
                 whey_sim::Ability::Pete,
+            ),
+            learned(
+                &[Act::A2],
+                "TELEFART",
+                Pip,
+                "WHILE STEERING JIMOTHY, SWAP PLACES. BOTH NEED FOOTING AND SPACE. LOUD!",
+                whey_sim::Ability::Telefart,
             ),
         ],
     },

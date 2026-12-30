@@ -4,6 +4,7 @@
 //! uploads as one texture per frame. Keeping rendering engine-free means screenshots and
 //! visual checks can run headlessly (see `examples/snapshot.rs`).
 
+mod challenge;
 pub mod fx;
 pub mod glyph;
 pub mod help;
@@ -51,6 +52,8 @@ pub struct Hud {
     pub reset_hold: u8,
     /// Short status text in the top strip (recording, replaying, ...).
     pub status: String,
+    /// Host save count, or None for standalone practice.
+    pub banked_silver: Option<u32>,
     pub room_no: usize,
     pub room_count: usize,
     /// The room's title card.

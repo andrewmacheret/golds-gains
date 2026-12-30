@@ -126,6 +126,8 @@
             title: "ZONE 6: THE SERVER ROOM",
             at: "zone:6",
             lines: [
+                (text: "RYBAK HANDS OVER THE FORK OF LEFTOVERS. JIMOTHY GRABS THE DAGGER OF TELEPORTATION. PFFRT!"),
+                (who: "felyna", text: "HE'S OVER THERE. I'M OVER HERE. MAKE THAT TELEFARTATION."),
                 (text: "ZONE 6: THE SERVER ROOM. IT HUMS. IT BLINKS. IT SELLS SILVER MEMBERSHIPS."),
                 (who: "otto", text: "THESE QUASITS RUN THE BILLING. QZAR, KMART AND... XFINITY? FIGURES."),
                 (who: "uruk", text: "THAT CRATE SAYS DEFINITELY NOT TNT. I TRUST IT COMPLETELY."),
@@ -136,6 +138,9 @@
             title: "FINALE: MAX EFFORT",
             at: "zone:F",
             lines: [
+                (text: "OTTO RAISES HIS STAFF. DOD GETS BACK UP."),
+                (who: "dod", text: "THAT'S UNDOD TO YOU. I'M STILL ON THE CLOCK."),
+                (text: "TATES, HALF ORC AND HALF CAKE, BLOCKS THE STAIRS. 'MIND THE RINGS. SHE BAKED THEM HERSELF.'"),
                 (text: "THE LAST DOOR. IT'S COLD, AND SOMEONE HAS ALPHABETISED THE DUMBBELLS."),
                 (who: "felyna", text: "DOD WAS ONLY THE MANAGER. THE GYM HAS AN OWNER."),
             ],
@@ -192,8 +197,8 @@
             title: "HYDRA-SHAWN",
             at: "room:4-B",
             lines: [
-                (who: "shawn", text: "SHAWN! JON! XIAN! RON! TRON! VAUGHN! AND HYDRATION! STAY THIRSTY!"),
-                (who: "otto", text: "SEVEN HEADS, ONE WATER BOTTLE. THAT'S A SUPPLY CHAIN PROBLEM."),
+                (who: "shawn", text: "SHAWN! JON! XIAN! RON! TRON! VAUGHN! HYDRATION CHECK! STAY THIRSTY!"),
+                (who: "otto", text: "SIX HEADS, ONE WATER BOTTLE. THAT'S A SUPPLY CHAIN PROBLEM."),
             ],
         ),
         (
@@ -201,6 +206,7 @@
             title: "RYBAK'S KITCHEN",
             at: "room:5-B",
             lines: [
+                (text: "BARBARELLA AND ROGRE SLOW DANCE ALL THE WAY TO THE KITCHEN. THE CHEF CUTS IN."),
                 (who: "rybak", text: "CHEF SUE! TONIGHT'S SPECIAL IS ADVENTURER AU JUS. FOUR COVERS."),
                 (who: "andead", text: "(competitive grunt)", picto: ["food", "star"]),
             ],
@@ -268,7 +274,7 @@
         "DOD, TRENT, LOGAN AND SALMONLEENA",
         "BRODY AND HIS SKELETON CREW",
         "RINGMASTER SQUEAK",
-        "HYDRA-SHAWN (ALL SEVEN OF HIM)",
+        "HYDRA-SHAWN (ALL SIX OF HIM)",
         "HEAD CHEF RYBAK AND CHEF SUE",
         "QZAR, KMART AND XFINITY",
         "AND MIL",

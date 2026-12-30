@@ -153,6 +153,15 @@ impl Save {
         rooms.iter().filter(|p| self.cleared.contains(stem(p))).count()
     }
 
+    /// A skipped Silver room is still playable. Route the party there before
+    /// entering MIL, so every copy (including guests) can start with four cards.
+    pub fn missing_silver(&self, rooms: &[PathBuf]) -> Option<usize> {
+        rooms.iter().enumerate().position(|(i, path)| {
+            whey_sim::ability::silver_reward(stem(path))
+                && !self.silver.iter().any(|(key, n)| *n > 0 && room_index(rooms, key) == Some(i))
+        })
+    }
+
     pub fn silver_total(&self) -> u32 {
         self.silver.values().sum()
     }

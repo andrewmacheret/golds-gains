@@ -8,7 +8,7 @@ and a fragile spreadsheet sorcerer) combine their abilities, and their flaws, to
 dungeon gym. Think *Lost Vikings* or *Trine*: the puzzles are hard and clever, but the controls
 ask for very little dexterity.
 
-**Status:** Play 21 rooms through Bouldering in Zone 4, on one computer or online with a room code.
+**Status:** Play all 36 rooms from Check-In through MIL, on one computer or online with a room code.
 [`docs/HANDOFF.md`](docs/HANDOFF.md) lists what's unfinished and what to do next.
 See [`docs/GDD.md`](docs/GDD.md) for the full design and [`docs/PUZZLES.md`](docs/PUZZLES.md) for
 every room's puzzle.
@@ -37,7 +37,7 @@ cargo run --release
 The first build takes a few minutes; later builds are fast. Useful flags:
 
 ```sh
-cargo run --release -- --room 21         # jump straight to a room (number or name)
+cargo run --release -- --room 36         # jump straight to a room (number or name)
 cargo run --release -- --check           # verify the assets and every room's solution, then exit
 cargo run --release -- --room 3 --watch  # watch the room's solution play itself
 cargo run --release -- --help            # every flag
@@ -99,7 +99,10 @@ Windows, `~/.config/golds-gains` on Linux.
 **Saves.** There are three save slots. Each one remembers the furthest room reached, which
 rooms have been cleared and the Silver cards earned, and saves itself whenever a room is
 cleared. *Skip room* and watching a solution (F10) open the next room but don't count as a
-clear. **Room select** lists only the rooms the slot has reached, marking the cleared ones.
+clear. Earn one Silver card each from Brody, Hot Yoga, Rybak and DOD. If you skipped a card,
+entering MIL sends you to the first missing one. Once you have all four, use Room select to
+return to MIL and trade them for Gold. In online play the host's slot holds the cards.
+**Room select** lists only the rooms the slot has reached, marking the cleared ones.
 Slots live next to the settings file as `slot1.ron` to `slot3.ron`. A damaged slot is set aside
 as `slotN.damaged.ron` the next time that slot is saved, and the game never crashes over a bad
 file. Starting a new game on a used slot asks first.
@@ -150,7 +153,7 @@ walking, jumping, grabbing and basic attacks are free.
 |---|---|---|
 | Uruk | Swoll | Chalk Bullet, Swoll Aura (only if it revives someone) |
 | Andead | Rage | SMASH |
-| Felyna | Gas | Butt Thruster, Thunderous Belch, Fartflame, Sleeping Gas |
+| Felyna | Gas | Butt Thruster, Thunderous Belch, Fartflame, Sleeping Gas, Telefart |
 | Otto | Battery | Protect Sheet, Freeze Panes, Clippy |
 
 Refills are bolted in place: nobody can pick them up, carry or throw them. Touching one charges
@@ -171,11 +174,11 @@ to a refill and goes again, so running out never forces a restart.
 
 The help menu's REFILLS page lists all of this.
 
-**Only Uruk lifts and throws.** He carries friends (everyone but Andead), Jimothy, weight plates
+**Only Uruk lifts and throws.** He carries friends, Jimothy, weight plates
 and napping enemies, up to 150 lb. While he's carrying, Up and Down set the throw power, and an
 arc shows where it will land. Weight plates are the exception: always rerack your weights, so a
-plate is only ever set down in front of you, never thrown. Andead lifts nothing and nobody lifts
-Andead.
+plate is only ever set down in front of you, never thrown. The Belt of Hydra Ron from room 25 lets
+Uruk lift and throw Andead too, once Andead stands up and lets go of his hooks.
 
 **Getting hit.** Heroes have no health. Only a rat's bite, a bonk from DOD's sparring dummy or one
 of Logan's plates knocks a hero down, and only where Uruk can get to them. Arrows and blasts
@@ -244,7 +247,8 @@ room-clear screen.
   (hauling a downed Uruk is the one exception).
   - Grab pulls levers, even rusted stiff ones, and hauls a downed Uruk along the floor.
   - Attack: SMASH (1 Rage) knocks enemies out, flips levers (the heavy ones need it) and breaks
-    cracked walls.
+    cracked walls. After DOD, the Hammer of Measure Twice lets Andead strike even when
+    frozen in midair, and the shockwave launches nearby crates and plates.
   - 1: Back Day. He braces so others can stand on him, and Uruk super-jumps off his back.
     Press 1 again to stand up.
   - *Flaw:* he charges any awake enemy he can see, even through glass, and only Uruk can call
@@ -260,6 +264,9 @@ room-clear screen.
   - Grab as an elf: summons Jimothy the raccoon (10 lb). He fits through vents and mouseholes,
     pulls normal levers, carries one small item, counts on scales and plates, and Uruk can throw
     him. 3 calls him back.
+  - After Rybak, use 2 while steering Jimothy to **Telefart**. Felyna and Jimothy trade
+    places and make noise at both ends. Both need their feet down and room to land. A failed
+    swap costs no Gas.
   - *Flaw:* changing back to elf always toots, and the noise wakes nearby sleepers.
 - **Otto**, the spreadsheet sorcerer.
   - Attack: Apply Slicer.
@@ -391,6 +398,31 @@ any room by number or name.
 
 21. **Bouldering**: Pete lights the holds and Otto freezes a falling rock so Uruk can reach
     the winch. Andead anchors the lift, then rides up alone.
+22. **Treadmillipede**. Freeze a moving bridge and turn Andead's charge into electricity.
+23. **Web Design**. Trace the strands and save the bridge while the cage and eggs fall.
+24. **All Liars**. Help three listeners reach the snakes, then have Uruk pick a door.
+25. **Hydra-Shawn**. Line up the necks and burn the stumps before noise brings them back.
+
+**Zone 5 — Studio, spa and kitchen**
+
+26. **Step Class**. Four lanes of dumbbells move when their owners jump. Ring the bell to reset.
+27. **Hot Yoga**. Dive for Silver and play fetch with Upward Dog and Downward Dog.
+28. **Couch Potato**. Steal the remote, tune in to wrestling and send Andead over the pit.
+29. **Matchmaking**. Clear the dance floor and get Barbarella and Rogre moving.
+30. **Rybak's Kitchen**. Prepare three orders and protect the carrier on the way to the pass.
+
+**Zone 6 — Server room and storeroom**
+
+31. **Keycard**. Block the camera and get someone with thumbs to the reader.
+32. **Quasit Quota**. Lure three invisible sales reps into the cancellation booth.
+33. **Statue Garden**. Answer two riddles with a weight and a dial.
+34. **Panic Button**. Set up the charge before waking the guard.
+35. **DOD**. Pick a pocket, dismantle the shields and put the bomb in the Mimic-rowave.
+
+**Finale**
+
+36. **MIL**. Face the returning bosses, topple the cake towers, light up the ghoulash and
+    crack the almond golem. Trade the four Silver cards for Gold at the vending machine.
 
 Each room has one sign, and it's only there for flavor. Stuck? Open the menu and choose **Show
 hint** (or press F1 while paused) for the next hint, or press F10 to watch the solution. Both are

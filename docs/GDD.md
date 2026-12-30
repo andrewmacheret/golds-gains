@@ -10,7 +10,7 @@
 | Engine | **Bevy** (pinned version) |
 | Multiplayer | **C: local couch co-op + built-in online play with room codes** (§10; Parsec is the fallback) |
 | Platforms | **macOS, Windows, Linux / Steam Deck** |
-| Length | **Medium: ~30 rooms, 4–6 hours** |
+| Length | **Medium: 36 rooms, 4–6 hours** |
 | Art | **AI-authored, palette-indexed text sprites in the repo** (you may touch up later) |
 | Voices | **You'll record Andead's grunts** (and possibly friends' barks). Synthesized babble is the fallback. |
 
@@ -18,7 +18,7 @@
 
 ## 1. Pitch
 
-**Golds Gains: No Whey Out** is a cute pixel-art co-op puzzle platformer for 1–4 players, in the spirit of *The Lost Vikings* and *Trine*. Four heroes with very different (and very flawed) abilities have to cooperate to get through ~35 hand-built puzzle rooms and puzzle-bosses inside Golds Gains Gym. Their goal is to collect four Silver membership cards, trade them for the Gold card, and escape back to the real world.
+**Golds Gains: No Whey Out** is a cute pixel-art co-op puzzle platformer for 1–4 players, in the spirit of *The Lost Vikings* and *Trine*. Four heroes with very different (and very flawed) abilities have to cooperate to get through 36 hand-built puzzle rooms and puzzle-bosses inside Golds Gains Gym. Their goal is to collect four Silver membership cards, trade them for the Gold card, and escape back to the real world.
 
 - **The challenge is thinking, not reflexes.** Puzzles are hard and clever. Execution is forgiving.
 - **Every character's flaw is also a puzzle tool.** Andead charges mindlessly, Otto runs away, Felyna toots, and Uruk can't resist a supplement shake.
@@ -66,16 +66,16 @@ flowchart LR
 |---|---|---|---|---|
 | **Prologue** | Lobby, DOD's workshop classroom (cooking fire, workbench, training dummies), vending machine | Flo; DOD's lessons, with one tutorial room per hero | Training-dummy "final exam" | Base kits; DOD's voucher buys Uruk *Chalk Bullet*, Felyna *Sleeping Gas* and Otto *Protect Sheet* at the vending machine |
 | **1. Free Weights** | Racks, benches, plate trees, mirrors | Gym Rats (Jake, Blake, Chad, Todd, Kyle, Spike); Globolds, including Salmonela + Leena fusing into **Salmonleena** (a friend); healing-juice vat | **Trent's Lifting Competition** (a non-combat weight-logic boss), then **Logan the Broserker** (chained, meathooks, hurls 45-lb plates) | Otto: *Freeze Panes* (Salmonleena); Uruk: *MLM Pitch* (Trent); Andead: *Logan's Meathooks* (Logan) |
-| **2. Locker Room & Office** | Advent-coffin lockers, showers, Brody's desk | Waivers, "Rise and Grind" skeleton rats; the **1-HP rat swarm** (a wink: one clever combo deletes it, no tedium) | **Brody the Necrotrainer** | Otto: **Staff of the Necrotrainer** (raise a skeleton); Andead: *Devour* matters now |
-| **3. The Boxing Ring** | Ring, kettlebell area, bleachers | Globold fight crowd, spotter globolds | **Ringmaster Squeak** (4 floating mage fists, *Split the Decision* position swaps, pocket sand, referee's whistle) | **Ring of Mage Fist → Super Clippy**; Silver card #1 |
-| **4. Climbing Wall & Cardio** | Rope/hold walls, treadmills, rowers | Spider swarm and mother spider, spider eggs (Andead snack); **treadmillipedes**; **Bisnakeles** "all liars" riddle | **Hydra-Shawn** (Shawn, Jon, Xian, Ron, Tron, Vaughn; stumps regrow unless burned) | Felyna: Octopus form; Uruk: Belt of Hydra Ron; Silver card #2 |
-| **5. Studio, Spa & Kitchen** | Aerobics studio, sauna, kitchen, yoga room | **Barbarella** & her globold jazzercise class with animated dumbbells; **Rogre** the masseuse; twin flame elementals; **Head Chef Rybak & Sue**; **Yogurt** the yoga slime with the two-headed dog; the **Couch Potato** (procrastination aura) | Matchmaking puzzle: get Barbarella & Rogre together (80s power-ballad dance cutscene), then the Rybak kitchen siege | Fork of Leftovers; Spoon of Namastir; Silver card #3 |
-| **6. Server Room & Storeroom** | Server racks, keycard doors, muscle statues | Terminal riddles, the **panic button** (nobody press it), statue riddles ("weights", ants-on-a-table), **quasit sales reps Qzar, Kmart & Xfinity** pushing Silver Membership | **DOD** (definitely-not-TNT, Trash Picker-Upper claw, Mechanical Snoopy shields, the Mimic-rowave; disarm the bomb inside the dead mimic) | **Gold card**; Andead: **Hammer of Measure Twice**; Otto raises **UnDOD** |
-| **Finale** | The exit hall | Tates (half-naked orc in a cake) warns them; MIL raises Brody, Logan and the elite rats | **MIL**, in four phases: Kransekake towers → Ghoulash swarm → lights out → **Sweet UnDOD of Mine** (almond golem) | Ending |
+| **2. Locker Room & Office** | Advent-coffin lockers, showers, Brody's desk | Waivers, "Rise and Grind" skeleton rats; the **1-HP rat swarm** (a wink: one clever combo deletes it, no tedium) | **Brody the Necrotrainer** | Otto gets the Staff and Slide. Brody yields Silver #1. |
+| **3. The Boxing Ring** | Ring, kettlebell area, bleachers | Globold fight crowd, spotter globolds | **Ringmaster Squeak** (4 floating mage fists, *Split the Decision* position swaps, pocket sand, referee's whistle) | Ring of Mage Fist → Super Clippy |
+| **4. Climbing Wall & Cardio** | Rope/hold walls, treadmills, rowers | Spider swarm and mother spider, spider eggs (Andead snack); **treadmillipedes**; **Bisnakeles** "all liars" riddle | **Hydra-Shawn** (Shawn, Jon, Xian, Ron, Tron, Vaughn; stumps regrow unless burned) | Uruk gets the Belt of Hydra Ron. |
+| **5. Studio, Spa & Kitchen** | Aerobics studio, sauna, kitchen, yoga room | **Barbarella** & her globold jazzercise class with animated dumbbells; **Rogre** the masseuse; twin flame elementals; **Head Chef Rybak & Sue**; **Yogurt** the yoga slime with the two-headed dog; the **Couch Potato** (procrastination aura) | Matchmaking puzzle: get Barbarella & Rogre together (80s power-ballad dance cutscene), then the Rybak kitchen siege | Hot Yoga grants Silver #2. Rybak grants Telefart, the Fork of Leftovers and Silver #3. |
+| **6. Server Room & Storeroom** | Server racks, keycard doors, muscle statues | Terminal riddles, the **panic button** (nobody press it), statue riddles ("weights", ants-on-a-table), **quasit sales reps Qzar, Kmart & Xfinity** pushing Silver Membership | **DOD** (definitely-not-TNT, Trash Picker-Upper claw, Mechanical Snoopy shields, the Mimic-rowave; disarm the bomb inside the dead mimic) | Silver #4, Hammer of Measure Twice and UnDOD |
+| **Finale** | The exit hall | Tates (half-naked orc in a cake) warns them; MIL raises Brody, Logan and the elite rats | **MIL**, in four phases: Kransekake towers → Ghoulash swarm → lights out → **Sweet UnDOD of Mine** (almond golem) | Four Silver buy Gold and open the exit. |
 
 *Stage 4:* the room-by-room design (setups, solutions, shortcut blockers, recovery and the full unlock table) lives in [`PUZZLES.md`](PUZZLES.md), and the unlocks above follow its §2. A move a hero hasn't learned yet is locked (greyed out on the help page, with where it's learned), and a **reward card** on the room-clear screen announces each new move.
 
-Each zone has about 4–5 puzzle rooms plus its set piece. That's ~30 rooms, 7–8 bosses, and roughly **4–6 hours** for a first playthrough. ❓
+Each zone has about 4–5 puzzle rooms plus its set piece. The 36 rooms include nine bosses and set pieces. Allow roughly **4–6 hours** for a first playthrough.
 
 ### 3.3 Tone
 PG-13 gym-bro comedy: puns, fart jokes, trash talk, MLM pitches, and no real profanity. Gym rules are a running gag and appear as signage and enforcement mechanics ("ALWAYS RERACK YOUR WEIGHTS", "NO SKIPPING LEG DAY", "WIPE DOWN YOUR STATION", "UPLINK SUPPLEMENTS ONLY", "DON'T TOUCH THE FREEZER").
@@ -106,7 +106,7 @@ Every hero holds **at most 1 unit** of their own resource (one pip on the HUD), 
 |---|---|---|---|
 | Uruk | **Swoll** | Chalk Bullet, Swoll Aura (only when it actually revives someone) | Command Andead, Spot Me (every lift and throw), climbing, the Back Day super-jump |
 | Andead | **Rage** | SMASH (the only way to move a heavy lever) | Back Day, pulling levers, the charge |
-| Felyna | **Gas** | Butt Thruster, Thunderous Belch, Fartflame, Sleeping Gas | Wild Shape, Jimothy, the revert toot |
+| Felyna | **Gas** | Butt Thruster, Thunderous Belch, Fartflame, Sleeping Gas, Telefart | Wild Shape, Jimothy, the revert toot |
 | Otto | **Battery** | Protect Sheet, Freeze Panes (unfreezing is free), Clippy | Apply Slicer, Show Formulas |
 
 **Refill items** (single-hero and shared; each charges exactly the heroes listed):
@@ -140,7 +140,7 @@ Every hero holds **at most 1 unit** of their own resource (one pip on the HUD), 
 
 **Plates are set down, never thrown** ("always rerack your weights"). Whatever the throw power, releasing a weight plate places it in front of the carrier. This keeps heavy plates on the floor, where Uruk can always reach them again.
 
-**Only Uruk lifts and throws.** He carries everyone except Andead (320 lb; nobody lifts him), Jimothy, every weight plate and napping or stunned enemies, up to **150 lb**. Andead lifts nothing: his strength shows in Back Day, SMASH and the charge. *Decision:* there is no push or drag; Uruk's 150 lb limit already covers every plate.
+**Only Uruk lifts and throws.** He carries allies, Jimothy, weight plates and napping or stunned enemies up to **150 lb**. After Hydra-Shawn, the Belt also lets him lift Andead when unbraced and unhooked. Andead uses his Meathooks to push and drag heavy objects.
 
 ### 4.1 Dr. Uruk Huge — *The Leader* (Orc War Cleric) — 260 lb
 > "Do you even lift, mortal? …No, seriously, I can get you a discount."
@@ -148,7 +148,7 @@ Every hero holds **at most 1 unit** of their own resource (one pip on the HUD), 
 | Ability | Effect | Puzzle use |
 |---|---|---|
 | *Passive* **Dog Collar of Jump** | Highest jump in the party. Can climb climbing holds. | Reaches ledges nobody else can |
-| **Spot Me** (Interact) | The party's only lifter, up to 150 lb: picks up and throws allies (not Andead), Jimothy, weight plates (set down, never thrown) and napping enemies. Shows an arc preview. Throws made mid-jump release at the apex automatically. | Throw Otto or Jimothy across gaps; carry a napping rat where it's needed |
+| **Spot Me** (Interact) | The party's only lifter, up to 150 lb: picks up and throws allies (Andead requires the Belt), Jimothy, weight plates (set down, never thrown) and napping enemies. Shows an arc preview. Throws made mid-jump release at the apex automatically. | Throw Otto or Jimothy across gaps; carry a napping rat where it's needed |
 | **Swoll Aura** (1 Swoll) | Stands every downed ally nearby back up, on the spot. Free if nobody needed it; any refill that names Uruk recharges it. | Revive a bitten hero where they fell instead of a walk back from the start |
 | **"ANDEAD! HERE!" / "SMASH!"** (free) | Point at a spot or target. Andead goes there, or charges it. This overrides whoever is controlling Andead. | The "aim Andead" puzzles |
 | **Chalk Bullet** *(Prologue end)* (Attack, 1 Swoll) | A fastball of chalk. Knocks out a rat, hits target buttons, briefly blinds, and later **reveals invisible things** (tripwires, hidden platforms, ghost globolds). | Reveal-then-solve rooms; one ranged shot per refill |
@@ -165,11 +165,11 @@ Every hero holds **at most 1 unit** of their own resource (one pip on the HUD), 
 | Ability | Effect | Puzzle use |
 |---|---|---|
 | *Passive* **Undead** | Doesn't breathe: walks along pool bottoms and through gas clouds. Immune to poison. | Underwater and gas-filled routes |
-| *Passive* **320 lb of Dead Weight** | Lifts nothing and nobody lifts him: Uruk does all the carrying. Weighs down any plate he stands on. | Plates; anchors |
+| *Passive* **320 lb of Dead Weight** | Lifts nothing. Only Uruk with the Belt can lift him. Weighs down any plate he stands on. | Plates; anchors |
 | **Pull** (Interact) | Pulls levers, even rusted stiff ones that familiars can't budge. | Stiff levers |
 | **Haul** (Interact, next to a downed Uruk) | Drags a downed Uruk along the floor (no ladders, no jumps). Uruk gets up on touching any of his refills. Drops him to charge an awake enemy. | Reviving the reviver |
 | **Back Day** | Crouches into a sturdy platform that anyone can stand on. **Uruk** (only he has the legs) gets a **super jump** off his back. Press again to stand up, even right next to a wall. | Stacks and launches |
-| **SMASH** (1 Rage) | Big overhead swing that breaks cracked walls, flips heavy levers (nothing else moves them) and knocks enemies out. It's loud: the noise wakes nearby sleepers. After DOD: **Hammer of Measure Twice** (shockwave flips and launches objects). | Breakables; heavy levers |
+| **SMASH** (1 Rage) | Big overhead swing that breaks cracked walls, flips heavy levers (nothing else moves them) and knocks enemies out. It's loud: the noise wakes nearby sleepers. After DOD, the **Hammer of Measure Twice** launches objects and works while frozen. | Breakables; heavy levers |
 
 **Flaw — Mindless Charge:** when an enemy enters his line of sight on the same level, Andead grunts, a big **"!"** pops up, and after a short wind-up he **charges in a straight line** until he hits something.
 - He sees **through glass**, and only his charge breaks a gym mirror (along its whole height). Cobwebs block his view.
@@ -190,23 +190,22 @@ Every hero holds **at most 1 unit** of their own resource (one pip on the HUD), 
 | **Fartflame-thrower** | Short flame jet out the back: burns cobwebs, lights braziers, cooks food, cauterizes Hydra stumps | Fire puzzles |
 | **Sleeping Gas** (Cropdust) *(Prologue end)* | Lingering cloud, left behind her, that puts enemies to sleep. **Sleeping enemies are walkable platforms.** Noise wakes them. | Stealth and platform puzzles |
 
-**Wild Shape** (one button switches forms; the prototype has elf and panther):
+**Wild Shape** switches between elf and panther.
 
 | Form | Traits |
 |---|---|
 | **Panther** ("Feline-a"), 95 lb | Fast, long horizontal leap, pounce attack. Lighter than the elf. **Only the panther fits a cat flap.** |
-| **Octopus** *(Zone 4)* | Swims, squeezes through underwater bars, suction-climbs glass, ink cloud blinds enemies |
 
 **Familiars.** Felyna sits and channels while you drive the familiar, *Lost Vikings*-style. One familiar at a time.
 - **Jimothy** (Seattle raccoon cryptid), 10 lb (*the armadillo form was cut; Jimothy took over its jobs*):
   - Squeezes through 1-tile vents and mouseholes. He counts on scales and plates like anyone else.
   - Uruk can carry and throw him like any light object (the fastball).
   - Pulls normal levers (not stiff ones), and carries one small item (key, keycard, fuse); later he steals from sleeping enemies.
-  - Late unlock, the **Dagger of Teleportation**: Felyna swaps places with Jimothy.
+  - After Rybak, press 2 while steering Jimothy to use **Telefart** (1 Gas). Both need standing room. The swap is loud at both ends.
 - **Sweet Pete** (giant banana slug):
   - Crawls on walls and **ceilings**, and **glows** to light dark rooms for everyone.
   - Leaves a banana-scented trail. Enemies stop to lick it and get poisoned.
-  - **Salt kills him** (salt piles, Rybak's kitchen).
+  - **Salt sends him home** in Rybak's kitchen.
 
 **Flaw — Involuntary Emissions:**
 - **Every time she shifts back to elf form, she toots.** It's loud: it wakes sleepers, alerts guards in a radius, and gently pushes tiny objects.
