@@ -455,7 +455,7 @@ fn voice_sample(v: &mut Voice, inst: &Inst, c: &Consts, sr: f32, rng: &mut Rng) 
     let n = inst.voices as usize;
     let mut out = [0.0f32; 4];
     let idx = inst.index * if inst.idecay > 0.0 { (-(v.age as f32) / (inst.idecay * sr)).exp() } else { 1.0 };
-    for i in 0..n {
+    for (i, sample) in out[..n].iter_mut().enumerate() {
         let p = v.phases[i];
         let dt = v.incs[i];
         let s = match inst.wave {
@@ -492,7 +492,7 @@ fn voice_sample(v: &mut Voice, inst: &Inst, c: &Consts, sr: f32, rng: &mut Rng) 
         };
         let step = if inst.wave == Wave::Organ { dt * 0.5 } else { dt };
         v.phases[i] = (p + step).fract();
-        out[i] = s;
+        *sample = s;
     }
     if inst.wave == Wave::Fm {
         v.mod_phase = (v.mod_phase + v.incs[0] * inst.ratio).fract();
@@ -501,9 +501,9 @@ fn voice_sample(v: &mut Voice, inst: &Inst, c: &Consts, sr: f32, rng: &mut Rng) 
     // Mix unison voices, then filter / drive / crush as one mono signal per side.
     let mut l = 0.0;
     let mut r = 0.0;
-    for i in 0..n {
-        l += out[i] * c.pans[i].0;
-        r += out[i] * c.pans[i].1;
+    for (&sample, &(left, right)) in out[..n].iter().zip(&c.pans) {
+        l += sample * left;
+        r += sample * right;
     }
     let mut amp = inst.vol * v.vel * v.env * c.uni_gain;
     if inst.trem > 0.0 {

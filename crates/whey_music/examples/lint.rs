@@ -52,17 +52,13 @@ fn main() {
         for a in 0..n {
             for b in a + 1..n {
                 let mut run: Option<(usize, i32, i32)> = None;
-                for s in 0..=total {
-                    let hit = (s < total)
-                        .then(|| {
-                            sounding[a][s].iter().find_map(|&pa| {
-                                sounding[b][s]
-                                    .iter()
-                                    .find(|&&pb| matches!((pa - pb).rem_euclid(12), 1 | 11))
-                                    .map(|&pb| (pa, pb))
-                            })
-                        })
-                        .flatten();
+                let hits = sounding[a].iter().zip(&sounding[b]).map(|(left, right)| {
+                    left.iter().find_map(|&pa| {
+                        right.iter().find(|&&pb| matches!((pa - pb).rem_euclid(12), 1 | 11)).map(|&pb| (pa, pb))
+                    })
+                });
+                // Flush a run that extends to the end of the song.
+                for (s, hit) in hits.chain([None]).enumerate() {
                     match (hit, run) {
                         (Some((pa, pb)), None) => run = Some((s, pa, pb)),
                         (Some((pa, pb)), Some((_, ra, rb))) if (pa, pb) == (ra, rb) => {}

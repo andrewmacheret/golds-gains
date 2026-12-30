@@ -703,9 +703,9 @@ fn a_bite_downs_a_hero_who_stays_down_for_good() {
     }
     let at: Vec<i32> = (0..4).map(|h| w.bodies[h].x).collect();
     idle(&mut w, 1800);
-    for h in 0..4 {
+    for (h, &x) in at.iter().enumerate() {
         assert!(w.heroes[h].downed, "hero {h}: nobody gets up on their own, Uruk included");
-        assert_eq!(w.bodies[h].x, at[h]);
+        assert_eq!(w.bodies[h].x, x);
     }
     assert!(w.rest_day(), "Uruk and Andead both down: nobody left to get anyone up");
     assert!(!w.cleared);
